@@ -1,0 +1,495 @@
+<?php
+
+use App\Models\ContentReport;
+use App\Models\DirectMessage;
+use App\Models\Friendship;
+use App\Models\PhotoAlbum;
+use App\Models\ProfilePhoto;
+use App\Models\ProfileTheme;
+use App\Models\SocialPost;
+use App\Models\Testimonial;
+use App\Models\User;
+use App\Models\UserBlock;
+use App\Notifications\SocialActivityNotification;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+
+it('gives registered members a unique username and renders their public profile', function () {
+    $first = User::create([
+        'name' => 'Vibe Member',
+        'email' => 'first-vibe@example.com',
+        'password' => 'password',
+    ]);
+    $second = User::create([
+        'name' => 'Vibe Member',
+        'email' => 'second-vibe@example.com',
+        'password' => 'password',
+    ]);
+
+    expect($first->username)->toBe('vibe-member')
+        ->and($second->username)->toBe('vibe-member-1');
+
+    $response = $this->get('http://myvibe-social.test'.route('profiles.show', $first->username, false))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('profiles/show')
+            ->where('profile.username', 'vibe-member'),
+        );
+
+    expect(strlen('Link: '.$response->headers->get('Link')))->toBeLessThan(8192);
+});
+
+it('shows only visible active friends in the private sidebar of your own profile', function () {
+    $owner = User::factory()->create();
+    [$active, $hidden, $away, $blocked, $pending] = User::factory()->count(5)->create([
+        'last_active_at' => now(),
+        'show_online_status' => true,
+    ]);
+    $hidden->update(['show_online_status' => false]);
+    $away->update(['last_active_at' => now()->subMinutes(6)]);
+    foreach ([$active, $hidden, $away, $blocked] as $friend) {
+        Friendship::factory()->create([
+            'requester_id' => $friend->id, 'addressee_id' => $owner->id, 'status' => 'accepted',
+        ]);
+    }
+    Friendship::factory()->create(['requester_id' => $owner->id, 'addressee_id' => $pending->id]);
+    UserBlock::factory()->create(['blocker_id' => $blocked->id, 'blocked_id' => $owner->id]);
+
+    $url = route('profiles.show', $owner->username);
+    $this->actingAs($owner)->get($url)->assertInertia(fn (Assert $page) => $page
+        ->has('onlineFriends', 1)
+        ->where('onlineFriends.0.id', $active->id)
+        ->where('profile.online', true));
+
+    $this->get(route('friends.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('profilePanel.section', 'profile-friends')
+        ->where('profilePanel.username', $owner->username)
+        ->has('profilePanel.onlineFriends', 1)
+        ->where('profilePanel.onlineFriends.0.id', $active->id));
+    $this->get(route('notifications.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('profilePanel.section', 'notifications')
+        ->where('profilePanel.id', $owner->id));
+    $this->get(route('profile-themes.edit'))->assertInertia(fn (Assert $page) => $page
+        ->where('profilePanel', null));
+    $this->actingAs($active)->get($url)->assertInertia(fn (Assert $page) => $page
+        ->where('profilePanel', null)
+        ->where('onlineFriends', []));
+});
+
+it('hides private profiles from non-friends and blocked members', function () {
+    $owner = User::factory()->create(['profile_is_private' => true]);
+    $visitor = User::factory()->create();
+
+    $this->get(route('profiles.show', $owner->username))->assertNotFound();
+
+    $this->actingAs($visitor)
+        ->post(route('blocks.store', $owner))
+        ->assertRedirect();
+
+    $this->actingAs($visitor)
+        ->get(route('profiles.show', $owner->username))
+        ->assertNotFound();
+});
+
+it('creates friend requests and notifies the recipient before acceptance', function () {
+    Notification::fake();
+    $requester = User::factory()->create();
+    $recipient = User::factory()->create();
+
+    $this->actingAs($requester)
+        ->post(route('friends.store', $recipient))
+        ->assertRedirect();
+
+    $friendship = Friendship::query()
+        ->where('requester_id', $requester->id)
+        ->where('addressee_id', $recipient->id)
+        ->firstOrFail();
+
+    expect($friendship->status)->toBe('pending');
+    Notification::assertSentTo($recipient, SocialActivityNotification::class);
+
+    $this->actingAs($recipient)
+        ->patch(route('friend-requests.update', $friendship))
+        ->assertRedirect();
+
+    expect($friendship->fresh()->status)->toBe('accepted');
+    Notification::assertSentTo($requester, SocialActivityNotification::class);
+});
+
+it('publishes a post to the home feed without exposing private posts to strangers', function () {
+    $author = User::factory()->create();
+    $stranger = User::factory()->create();
+
+    $this->actingAs($author)
+        ->post(route('posts.store'), [
+            'body' => 'A hello from MyVibe.',
+            'visibility' => 'public',
+        ])
+        ->assertRedirect();
+
+    $publicPost = SocialPost::query()->where('body', 'A hello from MyVibe.')->firstOrFail();
+    $this->actingAs($stranger)
+        ->get(route('profiles.show', $author->username))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('profile.posts.0.body', 'A hello from MyVibe.'),
+        );
+
+    $this->actingAs($author)
+        ->post(route('posts.store'), [
+            'body' => 'Only my friends can see this.',
+            'visibility' => 'friends',
+        ])
+        ->assertRedirect();
+
+    expect($publicPost->visibility)->toBe('public');
+    $this->actingAs($stranger)
+        ->get(route('profiles.show', $author->username))
+        ->assertDontSee('Only my friends can see this.');
+});
+
+it('rejects custom theme keys outside the approved design controls', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->post(route('profile-themes.store'), [
+            'name' => 'My theme',
+            'styles' => [
+                'background' => '#ffffff',
+                'custom_css' => 'body { display: none; }',
+            ],
+        ])
+        ->assertSessionHasErrors('styles');
+
+    expect(ProfileTheme::query()->where('user_id', $user->id)->exists())->toBeFalse();
+});
+
+it('allows theme owners to delete their themes and forbids deleting another members theme', function () {
+    $owner = User::factory()->create();
+    $otherMember = User::factory()->create();
+    $ownedTheme = ProfileTheme::factory()->create([
+        'user_id' => $owner->id,
+        'is_active' => true,
+    ]);
+    $otherTheme = ProfileTheme::factory()->create([
+        'user_id' => $otherMember->id,
+    ]);
+
+    $this->actingAs($owner)
+        ->delete(route('profile-themes.destroy', $ownedTheme))
+        ->assertRedirect(route('profile-themes.edit'));
+
+    $this->assertModelMissing($ownedTheme);
+
+    $this->actingAs($owner)
+        ->delete(route('profile-themes.destroy', $otherTheme))
+        ->assertForbidden();
+
+    $this->assertModelExists($otherTheme);
+});
+
+it('counts only incoming unread messages and keeps notification reads separate', function () {
+    $this->getJson(route('notifications.counts'))->assertUnauthorized();
+    $recipient = User::factory()->create();
+    $sender = User::factory()->create();
+    Friendship::factory()->create([
+        'requester_id' => $sender->id,
+        'addressee_id' => $recipient->id,
+        'status' => 'accepted',
+        'accepted_at' => now(),
+    ]);
+
+    $this->actingAs($sender)->post(route('messages.store', $recipient), ['body' => 'Hello'])->assertRedirect();
+    $this->getJson(route('notifications.counts'))->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 0]);
+    $recipient->notify(new SocialActivityNotification('friend_request', $sender, 'New request'));
+    $this->actingAs($recipient)->getJson(route('notifications.counts'))->assertExactJson([
+        'messages' => 1,
+        'latest' => DirectMessage::query()->sole()->id,
+        'notifications' => 2,
+    ]);
+    $this->get(route('messages.show', $sender))->assertOk();
+    $this->getJson(route('notifications.counts'))->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 2]);
+    $this->patch(route('notifications.read'))->assertRedirect();
+    $this->getJson(route('notifications.counts'))->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 0]);
+});
+
+it('keeps the inbox visible while reading one chat and only offers eligible friends', function () {
+    $member = User::factory()->create();
+    [$first, $second, $new, $blocked, $stranger] = User::factory()->count(5)->create();
+    foreach ([$first, $second, $new, $blocked] as $friend) {
+        Friendship::factory()->create(['requester_id' => $friend->id, 'addressee_id' => $member->id, 'status' => 'accepted']);
+    }
+    UserBlock::factory()->create(['blocker_id' => $blocked->id, 'blocked_id' => $member->id]);
+    foreach ([$first, $second, $second, $blocked, $stranger] as $sender) {
+        DirectMessage::factory()->create(['sender_id' => $sender->id, 'recipient_id' => $member->id]);
+    }
+    DirectMessage::factory()->create(['sender_id' => $member->id, 'recipient_id' => $first->id, 'body' => 'Latest']);
+    $this->actingAs($member)->get(route('messages.index'))->assertInertia(fn (Assert $page) => $page
+        ->component('social/messages')->has('friends', 3)
+        ->where('friends', fn ($friends): bool => $friends->pluck('id')->sort()->values()->all() === [$first->id, $second->id, $new->id])
+        ->where('contact', null)->has('threads', 2)->where('threads.0.lastMessage', 'Latest')
+        ->where('threads.0.unread', 1)->where('threads.1.unread', 2));
+    $this->get(route('messages.show', $first))->assertInertia(fn (Assert $page) => $page
+        ->component('social/messages')->where('contact.id', $first->id)->has('messages', 2)
+        ->where('threads.0.unread', 0)->where('threads.1.unread', 2));
+    $this->getJson(route('notifications.counts'))->assertJsonPath('messages', 2);
+    $this->get(route('messages.show', $new))->assertInertia(fn (Assert $page) => $page
+        ->where('contact.id', $new->id)->has('messages', 0)->has('threads', 2));
+    $this->post(route('messages.store', $new), ['body' => 'Hello'])->assertRedirect(route('messages.show', $new));
+    $this->get(route('messages.show', $new))->assertInertia(fn (Assert $page) => $page
+        ->has('threads', 3)->where('threads.0.user.id', $new->id)->where('messages.0.body', 'Hello'));
+    foreach ([$blocked, $stranger] as $excluded) {
+        $this->get(route('messages.show', $excluded))->assertForbidden();
+        $this->post(route('messages.store', $excluded), ['body' => 'Hello'])->assertForbidden();
+    }
+});
+
+it('allows only friends to exchange private messages', function () {
+    Notification::fake();
+    $sender = User::factory()->create();
+    $recipient = User::factory()->create();
+
+    $this->actingAs($sender)
+        ->post(route('messages.store', $recipient), ['body' => 'Hi there!'])
+        ->assertForbidden();
+
+    expect(DirectMessage::query()->count())->toBe(0);
+
+    $friendship = Friendship::factory()->create([
+        'requester_id' => $sender->id,
+        'addressee_id' => $recipient->id,
+        'status' => 'accepted',
+        'accepted_at' => now(),
+    ]);
+
+    $this->actingAs($sender)
+        ->post(route('messages.store', $recipient), ['body' => 'Hi there!'])
+        ->assertRedirect();
+
+    $message = DirectMessage::query()->firstOrFail();
+    expect($message->body)->toBe('Hi there!');
+    Notification::assertSentTo($recipient, SocialActivityNotification::class);
+});
+
+it('counts visible characters and protects legacy bios through both editors', function () {
+    $legacy = str_repeat('Long bio ', 30);
+    $member = User::factory()->create(['bio' => $legacy]);
+    $this->actingAs($member)->get(route('profiles.show', $member->username))
+        ->assertInertia(fn (Assert $page) => $page->where('profile.bio', $legacy));
+    $settings = [
+        'username' => 'bio-test', 'location' => 'London', 'profile_is_private' => false,
+        'show_online_status' => true, 'allow_profile_visits' => true, 'show_profile_visits' => true,
+    ];
+    $this->post(route('profile-settings.update'), $settings)->assertSessionHasNoErrors();
+    expect($member->refresh()->bio)->toBe($legacy);
+    $valid = str_repeat("👩🏽‍💻🇮🇪e\u{0301}👨‍👩‍👧‍👦", 30);
+    foreach (['about' => 'patch', 'update' => 'post'] as $action => $method) {
+        $url = route('profile-settings.'.$action);
+        $before = $member->bio;
+        foreach ([$valid.'x', '<b>Hi</b>', ['text']] as $invalid) {
+            $this->{$method}($url, [...$settings, 'bio' => $invalid])->assertSessionHasErrors('bio');
+            expect($member->refresh()->bio)->toBe($before);
+        }
+        $this->{$method}($url, [...$settings, 'bio' => $valid])->assertSessionHasNoErrors();
+        expect($member->refresh()->bio)->toBe($valid);
+    }
+});
+
+it('edits only the signed-in member’s about details from the profile', function () {
+    $member = User::factory()->create(['profile_is_private' => true]);
+    $other = User::factory()->create(['bio' => 'Original']);
+    $url = route('profile-settings.about');
+    $this->patchJson($url)->assertUnauthorized();
+    $this->actingAs($member)->patch($url, [
+        'bio' => str_repeat('a', 501), 'location' => str_repeat('a', 121),
+    ])->assertSessionHasErrors(['bio', 'location']);
+    $this->patch($url, [
+        'user_id' => $other->id, 'profile_is_private' => false,
+        'bio' => 'Hello there', 'location' => 'London',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    expect($member->refresh()->bio)->toBe('Hello there')
+        ->and($member->location)->toBe('London')
+        ->and($member->profile_is_private)->toBeTrue()
+        ->and($other->refresh()->bio)->toBe('Original');
+    $this->patch($url, ['bio' => '', 'location' => ''])->assertSessionHasNoErrors();
+    expect($member->refresh()->bio)->toBeNull()->and($member->location)->toBeNull();
+});
+
+it('stores photos privately and rejects unsupported image formats', function () {
+    Storage::fake('local');
+    $owner = User::factory()->create();
+    $album = PhotoAlbum::factory()->create(['user_id' => $owner->id]);
+
+    $this->actingAs($owner)
+        ->post(route('albums.photos.store', $album), [
+            'photo' => UploadedFile::fake()->create('script.svg', 2, 'image/svg+xml'),
+        ])
+        ->assertSessionHasErrors('photo');
+
+    $this->actingAs($owner)
+        ->post(route('albums.photos.store', $album), [
+            'photo' => UploadedFile::fake()->image('summer.webp'),
+            'caption' => 'Summer afternoon',
+        ])
+        ->assertRedirect();
+
+    $photo = ProfilePhoto::query()->firstOrFail();
+    expect(Storage::disk('local')->exists($photo->path))->toBeTrue();
+});
+
+it('stores profile avatars and updates the member avatar path', function () {
+    Storage::fake('local');
+    $member = User::factory()->create(['username' => 'avatar-member']);
+
+    $this->actingAs($member)
+        ->post(route('profile-settings.update'), [
+            'username' => $member->username,
+            'bio' => 'A little about me.',
+            'location' => 'London',
+            'profile_is_private' => false,
+            'show_online_status' => true,
+            'allow_profile_visits' => true,
+            'show_profile_visits' => true,
+            'avatar' => UploadedFile::fake()->image('avatar.png'),
+        ])
+        ->assertRedirect(route('profile-settings.edit'));
+
+    $member->refresh();
+
+    expect($member->avatar_path)->not->toBeNull()
+        ->and(Storage::disk('local')->exists($member->avatar_path))->toBeTrue();
+});
+
+it('shows protected avatar links for friend posts, comments and recent visitors', function () {
+    $member = User::factory()->create(['allow_profile_visits' => true, 'show_profile_visits' => true]);
+    $friend = User::factory()->create(['avatar_path' => 'profiles/avatars/example.jpg', 'show_profile_visits' => true]);
+    Friendship::factory()->create(['requester_id' => $member->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
+    $post = SocialPost::factory()->for($friend, 'author')->create(['kind' => 'post', 'visibility' => 'friends']);
+    $post->comments()->create(['user_id' => $friend->id, 'body' => 'Hi']);
+    $this->actingAs($friend)->get(route('profiles.show', $member->username))->assertOk();
+    $avatar = $friend->avatarUrl();
+    expect($avatar)->toStartWith(route('media.avatar', $friend->username))->not->toContain('example.jpg');
+    $this->actingAs($member)->get(route('dashboard', $member->currentTeam->slug))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('activity.0.author.avatarUrl', $avatar)
+            ->where('activity.0.discussion.thread.items.0.author.avatarUrl', $avatar));
+    $this->get(route('profiles.show', $member->username))
+        ->assertInertia(fn (Assert $page) => $page->where('visitors.0.avatarUrl', $avatar));
+});
+
+it('keeps new testimonials pending until the profile owner approves them', function () {
+    $author = User::factory()->create();
+    $profileOwner = User::factory()->create();
+    Friendship::factory()->create([
+        'requester_id' => $author->id,
+        'addressee_id' => $profileOwner->id,
+        'status' => 'accepted',
+        'accepted_at' => now(),
+    ]);
+
+    $this->actingAs($author)
+        ->post(route('testimonials.store', $profileOwner), [
+            'body' => 'A lovely friend.',
+        ])
+        ->assertRedirect();
+
+    $testimonial = Testimonial::query()->firstOrFail();
+    expect($testimonial->status)->toBe('pending');
+
+    $this->actingAs($author)
+        ->patch(route('testimonials.update', $testimonial), ['status' => 'approved'])
+        ->assertForbidden();
+
+    $this->actingAs($profileOwner)
+        ->patch(route('testimonials.update', $testimonial), ['status' => 'approved'])
+        ->assertRedirect();
+
+    expect($testimonial->fresh()->status)->toBe('approved');
+});
+
+it('lets members report content while reserving the moderation queue for moderators', function () {
+    $reporter = User::factory()->create();
+    $reported = User::factory()->create();
+
+    $this->actingAs($reporter)
+        ->post(route('content-reports.store'), [
+            'target_type' => 'profile',
+            'target_id' => $reported->id,
+            'reason' => 'harassment',
+            'details' => 'Repeated unwanted contact.',
+        ])
+        ->assertRedirect();
+
+    $report = ContentReport::query()->firstOrFail();
+    expect($report->status)->toBe('pending');
+
+    $this->actingAs($reporter)
+        ->get(route('moderation.reports.index'))
+        ->assertForbidden();
+
+    $moderator = User::factory()->create();
+    $moderator->forceFill(['is_moderator' => true])->save();
+    $this->actingAs($moderator)
+        ->get(route('moderation.reports.index'))
+        ->assertOk();
+
+    $this->actingAs($moderator)
+        ->patch(route('moderation.reports.update', $report), ['status' => 'dismissed'])
+        ->assertRedirect();
+
+    expect($report->fresh()->status)->toBe('dismissed');
+});
+
+it('lets members feature friends on their public profile', function () {
+    $member = User::factory()->create();
+    $friend = User::factory()->create();
+    Friendship::factory()->create([
+        'requester_id' => $member->id,
+        'addressee_id' => $friend->id,
+        'status' => 'accepted',
+        'accepted_at' => now(),
+    ]);
+
+    $this->actingAs($member)
+        ->post(route('friends.feature', $friend))
+        ->assertRedirect();
+
+    $this->get(route('profiles.show', $member->username))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('featuredFriends.0.username', $friend->username),
+        );
+
+    $this->actingAs($member)
+        ->delete(route('friends.unfeature', $friend))
+        ->assertRedirect();
+
+    expect(DB::table('featured_friends')
+        ->where('user_id', $member->id)
+        ->where('friend_id', $friend->id)
+        ->exists())->toBeFalse();
+});
+
+it('replaces only the signed-in member picture and stays on the current page', function () {
+    Storage::fake('local');
+    $owner = User::factory()->create(['avatar_path' => 'profiles/avatars/old.jpg', 'bio' => 'Keep me']);
+    $other = User::factory()->create();
+    Storage::disk('local')->put($owner->avatar_path, 'old');
+    $url = route('profile-settings.avatar');
+    $this->post($url)->assertRedirect(route('login'));
+    $this->actingAs($owner)->post($url, ['avatar' => UploadedFile::fake()->create('file.txt', 10, 'text/plain')])->assertSessionHasErrors('avatar');
+    Storage::disk('local')->assertExists($owner->avatar_path);
+    $this->from(route('notifications.index'))->post($url, [
+        'avatar' => UploadedFile::fake()->image('photo.png'),
+        'user_id' => $other->id,
+        'bio' => 'Ignore me',
+    ])->assertSessionHasNoErrors()->assertRedirect(route('notifications.index'));
+    Storage::disk('local')->assertMissing('profiles/avatars/old.jpg');
+    Storage::disk('local')->assertExists($owner->refresh()->avatar_path);
+    expect($owner->bio)->toBe('Keep me')->and($other->refresh()->avatar_path)->toBeNull();
+    $this->get(route('notifications.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('profilePanel.avatarUrl', $owner->avatarUrl())
+        ->where('auth.avatarUrl', $owner->avatarUrl()));
+});

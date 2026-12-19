@@ -8,9 +8,12 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
@@ -24,6 +27,17 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
  * @property int|null $current_team_id
+ * @property string $username
+ * @property string|null $bio
+ * @property string|null $location
+ * @property string|null $avatar_path
+ * @property array{source: string, path: string|null, x: int, y: int}|null $profile_cover
+ * @property bool $profile_is_private
+ * @property bool $show_online_status
+ * @property bool $allow_profile_visits
+ * @property bool $show_profile_visits
+ * @property Carbon|null $last_active_at
+ * @property bool $is_moderator
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Team|null $currentTeam
@@ -31,12 +45,82 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property-read Collection<int, Membership> $teamMemberships
  * @property-read Collection<int, Team> $teams
  */
-#[Fillable(['name', 'email', 'password', 'current_team_id'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Fillable([
+    'name',
+    'email',
+    'password',
+    'current_team_id',
+    'username',
+    'bio',
+    'location',
+    'avatar_path',
+    'profile_is_private',
+    'show_online_status',
+    'allow_profile_visits',
+    'show_profile_visits',
+    'last_active_at',
+])]
+#[Hidden([
+    'password',
+    'two_factor_secret',
+    'two_factor_recovery_codes',
+    'remember_token',
+    'profile_cover',
+    'soundtrack',
+    'bio',
+    'location',
+    'avatar_path',
+    'profile_is_private',
+    'show_online_status',
+    'allow_profile_visits',
+    'show_profile_visits',
+    'last_active_at',
+    'is_moderator',
+])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasTeams, Notifiable, TwoFactorAuthenticatable;
+
+    public const COVER_IMAGES = [
+        'dreamy-cloud' => 'Dreamy Cloud',
+        'music-beat' => 'Music Beat',
+        'rock-rebel' => 'Rock Rebel',
+        'blue-sadness' => 'Blue Sadness',
+    ];
+
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path ? route('media.avatar', [$this->username, 'v' => substr(sha1($this->avatar_path), 0, 12)]) : null;
+    }
+
+    protected static function booted(): void
+    {
+        static::deleting(function (User $user): void {
+            $paths = PlaylistTrack::query()->whereIn('playlist_id', $user->playlists()->select('id'))
+                ->whereNotNull('audio_path')->pluck('audio_path');
+            if ($paths->isNotEmpty()) {
+                Storage::disk('local')->delete($paths->all());
+            }
+        });
+
+        static::creating(function (User $user): void {
+            if ($user->username) {
+                return;
+            }
+
+            $baseUsername = Str::limit(Str::slug($user->name) ?: 'member', 24, '');
+            $username = $baseUsername;
+            $suffix = 1;
+
+            while (static::query()->where('username', $username)->exists()) {
+                $number = '-'.$suffix++;
+                $username = Str::substr($baseUsername, 0, 30 - Str::length($number)).$number;
+            }
+
+            $user->username = $username;
+        });
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -48,7 +132,139 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'profile_cover' => 'array',
+            'soundtrack' => 'array',
             'two_factor_confirmed_at' => 'datetime',
+            'profile_is_private' => 'boolean',
+            'show_online_status' => 'boolean',
+            'allow_profile_visits' => 'boolean',
+            'show_profile_visits' => 'boolean',
+            'last_active_at' => 'datetime',
+            'is_moderator' => 'boolean',
         ];
+    }
+
+    /**
+     * Get the social posts authored by the user.
+     *
+     * @return HasMany<SocialPost, $this>
+     */
+    public function socialPosts(): HasMany
+    {
+        return $this->hasMany(SocialPost::class);
+    }
+
+    /**
+     * Get the bulletins authored by the user.
+     *
+     * @return HasMany<Bulletin, $this>
+     */
+    public function bulletins(): HasMany
+    {
+        return $this->hasMany(Bulletin::class);
+    }
+
+    /**
+     * Get testimonials left by the user.
+     *
+     * @return HasMany<Testimonial, $this>
+     */
+    public function writtenTestimonials(): HasMany
+    {
+        return $this->hasMany(Testimonial::class, 'author_id');
+    }
+
+    /**
+     * Get testimonials displayed on the user's profile.
+     *
+     * @return HasMany<Testimonial, $this>
+     */
+    public function testimonials(): HasMany
+    {
+        return $this->hasMany(Testimonial::class, 'profile_user_id');
+    }
+
+    /**
+     * Get the user's photo albums.
+     *
+     * @return HasMany<PhotoAlbum, $this>
+     */
+    public function photoAlbums(): HasMany
+    {
+        return $this->hasMany(PhotoAlbum::class);
+    }
+
+    /**
+     * Get the user's playlists.
+     *
+     * @return HasMany<Playlist, $this>
+     */
+    public function playlists(): HasMany
+    {
+        return $this->hasMany(Playlist::class);
+    }
+
+    /**
+     * Get profile themes owned by the user.
+     *
+     * @return HasMany<ProfileTheme, $this>
+     */
+    public function profileThemes(): HasMany
+    {
+        return $this->hasMany(ProfileTheme::class);
+    }
+
+    /**
+     * Get friend requests sent by the user.
+     *
+     * @return HasMany<Friendship, $this>
+     */
+    public function sentFriendRequests(): HasMany
+    {
+        return $this->hasMany(Friendship::class, 'requester_id');
+    }
+
+    /**
+     * Get friend requests received by the user.
+     *
+     * @return HasMany<Friendship, $this>
+     */
+    public function receivedFriendRequests(): HasMany
+    {
+        return $this->hasMany(Friendship::class, 'addressee_id');
+    }
+
+    /**
+     * Determine whether a user is a friend.
+     */
+    public function isFriendWith(self $other): bool
+    {
+        return Friendship::query()
+            ->where('status', 'accepted')
+            ->where(function ($query) use ($other): void {
+                $query->where('requester_id', $this->id)
+                    ->where('addressee_id', $other->id);
+            })
+            ->orWhere(function ($query) use ($other): void {
+                $query->where('status', 'accepted')
+                    ->where('requester_id', $other->id)
+                    ->where('addressee_id', $this->id);
+            })
+            ->exists();
+    }
+
+    /**
+     * Determine whether either user has blocked the other.
+     */
+    public function hasBlockedRelationshipWith(self $other): bool
+    {
+        return UserBlock::query()
+            ->where(fn ($query) => $query
+                ->where('blocker_id', $this->id)
+                ->where('blocked_id', $other->id))
+            ->orWhere(fn ($query) => $query
+                ->where('blocker_id', $other->id)
+                ->where('blocked_id', $this->id))
+            ->exists();
     }
 }

@@ -1,3 +1,4 @@
+import MessageSoundSwitch from '@/components/message-sound-switch';
 import { Form, Head, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
@@ -29,6 +30,12 @@ export default function Profile() {
                     description="Update your name and email address"
                 />
 
+                <div>
+                    <MessageSoundSwitch />
+                    <p className="text-sm">
+                        Play a soft chime for new messages on this browser.
+                    </p>
+                </div>
                 <Form
                     {...ProfileController.update.form()}
                     options={{

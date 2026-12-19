@@ -1,0 +1,298 @@
+import MessageSoundSwitch from '@/components/message-sound-switch';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    Bell,
+    ChevronDown,
+    Home,
+    Image,
+    MessageCircle,
+    Settings,
+    UserRound,
+    Users,
+} from 'lucide-react';
+import AkonNiLogo from '@/components/myvibe-logo';
+import PeopleSearch from '@/components/people-search';
+import ProfileSidebar, {
+    type ProfileIdentity,
+    type ProfilePanel,
+} from '@/components/profile-sidebar';
+import ProfileWallpaper from '@/components/profile-wallpaper';
+import { useInbox } from '@/hooks/use-inbox';
+import { useInitials } from '@/hooks/use-initials';
+import { useProfilePreview } from '@/hooks/use-profile-preview';
+import { useProfileMotion } from '@/hooks/use-profile-motion';
+import { backgroundMotion, getProfileThemeStyle } from '@/lib/profile-theme';
+import { dashboard, logout } from '@/routes';
+import { index as albumsIndex } from '@/routes/albums';
+import { index as messagesIndex } from '@/routes/messages';
+import { index as notificationsIndex } from '@/routes/notifications';
+import { edit as profileEdit } from '@/routes/profile';
+import { index as teamsIndex } from '@/routes/teams';
+import type { AppLayoutProps } from '@/types';
+
+export default function MyVibeLayout({ children }: AppLayoutProps) {
+    const page = usePage<{
+        profile?: ProfileIdentity & {
+            theme?: Record<string, string | number | null>;
+            testimonials: unknown[];
+            playlists: unknown[];
+        };
+        profilePanel?: ProfilePanel | null;
+        onlineFriends?: ProfilePanel['onlineFriends'];
+        isOwner?: boolean;
+        threads?: { unread: number }[];
+    }>();
+    const { auth, currentTeam } = page.props;
+    const initials = useInitials();
+    const user = (
+        auth as
+            | { user?: { id: number; name: string; username?: string } | null }
+            | undefined
+    )?.user;
+    const profileUrl = user?.username ? `/members/${user.username}` : null;
+    const home = currentTeam ? dashboard(currentTeam.slug) : '/';
+    const homePath = typeof home === 'string' ? home : home.url;
+    const path = page.url.split('?')[0];
+    const isProfilePage = page.component === 'profiles/show';
+    const isEditorPage = page.component === 'social/customize';
+    const { profile, profilePanel, onlineFriends, isOwner } = page.props;
+    const panel =
+        isProfilePage && profile
+            ? {
+                  ...profile,
+                  hasTestimonials: profile.testimonials.length > 0,
+                  hasMusic: profile.playlists.length > 0,
+                  onlineFriends: onlineFriends ?? [],
+              }
+            : profilePanel;
+    const previewing = isProfilePage && page.props.previewing === true;
+    const { inbox } = useInbox(
+        previewing ? undefined : user?.id,
+        page.props,
+        page.component === 'social/messages'
+            ? page.props.threads?.reduce(
+                  (sum, thread) => sum + thread.unread,
+                  0,
+              )
+            : undefined,
+    );
+
+    const draft = useProfilePreview(previewing);
+    const playback = useProfileMotion();
+    const selected = isProfilePage
+        ? (draft?.styles ?? profile?.theme)
+        : page.props.activeTheme?.styles;
+    const motion = backgroundMotion(isProfilePage ? selected : null);
+    const paused = previewing ? (draft?.paused ?? true) : playback.paused;
+    const theme = getProfileThemeStyle(selected ?? (panel ? {} : null));
+    const links = [
+        {
+            label: 'Home',
+            href: homePath,
+            icon: Home,
+            active: path === homePath || path.endsWith('/dashboard'),
+        },
+        ...(profileUrl
+            ? [
+                  {
+                      label: 'My Profile',
+                      href: profileUrl,
+                      icon: UserRound,
+                      active: path === profileUrl,
+                  },
+              ]
+            : []),
+        {
+            label: 'Notifications',
+            unread: inbox?.notifications,
+            href: notificationsIndex.url(),
+            icon: Bell,
+            active: path === notificationsIndex.url(),
+        },
+        {
+            label: 'Messages',
+            unread: inbox?.messages,
+            href: messagesIndex.url(),
+            icon: MessageCircle,
+            active: path.startsWith(messagesIndex.url()),
+        },
+        {
+            label: 'Photos',
+            href: albumsIndex.url(),
+            icon: Image,
+            active: path === albumsIndex.url(),
+        },
+    ];
+
+    return (
+        <div
+            style={theme}
+            className={`min-h-screen bg-[#f7f5ff] text-[#20213d]${selected ? ' myvibe-site-theme' : ''}${panel ? ' myvibe-profile-layout' : ''}${isEditorPage ? ' myvibe-editor-layout' : ''}`}
+        >
+            <a
+                inert={previewing}
+                href="#main-content"
+                className="sr-only z-50 rounded-md bg-white p-3 text-indigo-900 focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+            >
+                Skip to content
+            </a>
+            <header className="myvibe-site-header" inert={previewing}>
+                <div className="myvibe-site-header-inner">
+                    <Link
+                        href={home}
+                        aria-label="AkonNi home"
+                        className="myvibe-site-logo"
+                    >
+                        <AkonNiLogo className="h-auto w-full" />
+                    </Link>
+                    {user && (
+                        <nav
+                            aria-label="Main navigation"
+                            className="myvibe-site-nav"
+                        >
+                            {links.map(
+                                ({
+                                    label,
+                                    href,
+                                    icon: Icon,
+                                    active,
+                                    unread,
+                                }) => (
+                                    <Link
+                                        key={label}
+                                        href={href}
+                                        aria-current={
+                                            active ? 'page' : undefined
+                                        }
+                                    >
+                                        <span className="relative">
+                                            <Icon
+                                                size={18}
+                                                aria-hidden="true"
+                                            />
+                                            {!!unread && (
+                                                <span
+                                                    className="myvibe-unread"
+                                                    aria-hidden="true"
+                                                >
+                                                    {unread > 99
+                                                        ? '99+'
+                                                        : unread}
+                                                </span>
+                                            )}
+                                        </span>
+                                        <span>{label}</span>
+                                        <span
+                                            className="sr-only"
+                                            aria-live="polite"
+                                        >
+                                            {unread ? `, ${unread} unread` : ''}
+                                        </span>
+                                    </Link>
+                                ),
+                            )}
+                        </nav>
+                    )}
+                    {user && <PeopleSearch key={path} />}
+                    {user ? (
+                        <details className="myvibe-account-menu">
+                            <summary>
+                                <span className="myvibe-account-avatar">
+                                    {initials(user.name)}
+                                    {auth.avatarUrl && (
+                                        <img src={auth.avatarUrl} alt="" />
+                                    )}
+                                </span>
+                                <span className="myvibe-account-name">
+                                    {user.name}
+                                </span>
+                                <ChevronDown size={16} aria-hidden="true" />
+                            </summary>
+                            <div className="myvibe-account-dropdown">
+                                <Link href="/profile/settings">
+                                    <UserRound size={16} aria-hidden="true" />{' '}
+                                    Edit profile
+                                </Link>
+                                <Link href={profileEdit()}>
+                                    <Settings size={16} aria-hidden="true" />{' '}
+                                    Account settings
+                                </Link>
+                                <Link href={teamsIndex()}>
+                                    <Users size={16} aria-hidden="true" /> Teams
+                                </Link>
+
+                                <Link href={logout()} method="post" as="button">
+                                    Sign out
+                                </Link>
+                            </div>
+                        </details>
+                    ) : (
+                        <div className="flex items-center gap-2">
+                            <Link
+                                href="/login"
+                                className="rounded-full px-3 py-2 text-sm font-semibold"
+                            >
+                                Sign in
+                            </Link>
+                            <Link
+                                href="/register"
+                                className="rounded-full bg-[#ffcf70] px-4 py-2 text-sm font-bold text-[#292550]"
+                            >
+                                Join AkonNi
+                            </Link>
+                        </div>
+                    )}
+                    {user && <MessageSoundSwitch compact />}
+                </div>
+            </header>
+            <div className="myvibe-welcome-strip">
+                <span>Welcome to your corner of the internet</span>
+                {currentTeam && (
+                    <span className="ml-auto">{currentTeam.name}</span>
+                )}
+            </div>
+            <main
+                id="main-content"
+                className={
+                    isEditorPage
+                        ? 'myvibe-editor-main'
+                        : panel
+                          ? 'myvibe-profile-scroll'
+                          : `mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8${theme ? ' myvibe-theme-scope myvibe-social-content' : ''}`
+                }
+                scroll-region={panel ? '' : undefined}
+                data-profile-scroll={panel ? '' : undefined}
+                tabIndex={previewing ? 0 : undefined}
+            >
+                {panel ? (
+                    <div
+                        inert={previewing}
+                        className="myvibe-theme-scope myvibe-themed-profile myvibe-profile-canvas"
+                    >
+                        <ProfileWallpaper motion={motion} paused={paused} />
+                        <div className="myvibe-profile-content myvibe-profile-arrangement mx-auto">
+                            <ProfileSidebar
+                                key={panel.id}
+                                profile={panel}
+                                motion={
+                                    motion.motion_effect !== 'none'
+                                        ? { paused, toggle: playback.toggle }
+                                        : undefined
+                                }
+                                isOwner={isProfilePage ? !!isOwner : true}
+                            />
+                            {children}
+                        </div>
+                    </div>
+                ) : (
+                    children
+                )}
+            </main>
+            {!panel && !isEditorPage && (
+                <footer className="mx-auto max-w-7xl px-4 pb-8 text-center text-xs text-indigo-950/45 sm:px-6 lg:px-8">
+                    AkonNi is just getting started. Make yourself at home.
+                </footer>
+            )}
+        </div>
+    );
+}

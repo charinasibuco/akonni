@@ -1,0 +1,71 @@
+<?php
+
+use App\Models\User;
+use Database\Seeders\MyVibeBackgroundsBatchASeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+
+it('keeps a built-in cover and its position when the theme changes', function () {
+    $this->seed(MyVibeBackgroundsBatchASeeder::class);
+    $owner = User::factory()->create();
+    $profile = route('profiles.show', $owner->username);
+
+    $this->actingAs($owner)->get($profile)->assertInertia(fn (Assert $page) => $page
+        ->where('profile.cover.source', 'default')
+        ->where('coverImages.music-beat', 'Music Beat'));
+
+    $this->from($profile)->post(route('profiles.cover', $owner->username), [
+        'source' => 'music-beat', 'x' => 50, 'y' => 0,
+    ])->assertRedirect($profile)->assertSessionHasNoErrors();
+    $this->post(route('profile-themes.presets.apply', 'rock-rebel'))->assertSessionHasNoErrors();
+
+    $this->actingAs(User::factory()->create())->get($profile)->assertInertia(fn (Assert $page) => $page
+        ->where('isOwner', false)
+        ->where('coverImages', [])
+        ->where('profile.theme.preset_slug', 'rock-rebel')
+        ->where('profile.cover.url', '/images/themes/music-beat.webp')
+        ->where('profile.cover.y', 0));
+});
+
+it('protects uploaded covers, allows repositioning and removes replaced images', function () {
+    Storage::fake('local');
+    $owner = User::factory()->create(['profile_is_private' => true]);
+    $update = route('profiles.cover', $owner->username);
+    $media = route('media.cover', $owner->username);
+    $position = ['source' => 'upload', 'x' => 25, 'y' => 50];
+
+    $this->actingAs($owner)->post($update, [
+        ...$position, 'image' => UploadedFile::fake()->image('cover.jpg'),
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    $path = $owner->fresh()->profile_cover['path'];
+    Storage::disk('local')->assertExists($path);
+    $this->get($media)->assertOk();
+
+    $this->post($update, [...$position, 'x' => 100])->assertSessionHasNoErrors();
+    expect($owner->fresh()->profile_cover)->toMatchArray(['path' => $path, 'x' => 100]);
+
+    $visitor = User::factory()->create();
+    $this->actingAs($visitor)->get($media)->assertNotFound();
+    $this->post($update, [...$position, 'source' => 'default'])->assertForbidden();
+    expect($owner->fresh()->profile_cover['path'])->toBe($path);
+
+    $this->actingAs($owner)->post($update, [...$position, 'source' => 'default'])->assertSessionHasNoErrors();
+    Storage::disk('local')->assertMissing($path);
+    $this->get($media)->assertNotFound();
+});
+
+it('rejects invalid images, unknown covers and positions outside the crop', function () {
+    $owner = User::factory()->create();
+    $update = route('profiles.cover', $owner->username);
+    $this->post($update)->assertRedirect(route('login'));
+    $this->actingAs($owner)->post($update, [
+        'source' => '../file', 'x' => -1, 'y' => 101,
+    ])->assertInvalid(['source', 'x', 'y']);
+
+    $data = ['source' => 'upload', 'x' => 0, 'y' => 50];
+    $this->post($update, $data)->assertInvalid('image');
+    $this->post($update, [...$data, 'image' => UploadedFile::fake()->create('file.txt')])->assertInvalid('image');
+    $this->post($update, [...$data, 'image' => UploadedFile::fake()->image('cover.png')->size(5121)])->assertInvalid('image');
+    expect($owner->fresh()->profile_cover)->toBeNull();
+});

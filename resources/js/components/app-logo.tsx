@@ -1,20 +1,22 @@
 import { usePage } from '@inertiajs/react';
-
 import AppLogoIcon from '@/components/app-logo-icon';
+import AkonNiLogo from '@/components/myvibe-logo';
+import { getProfileThemeStyle } from '@/lib/profile-theme';
 
 export default function AppLogo() {
-    const { name } = usePage().props;
+    // The mobile sidebar renders in a portal outside the themed shell.
+    const theme = getProfileThemeStyle(usePage().props.activeTheme?.styles);
 
     return (
-        <>
-            <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-                <AppLogoIcon className="size-5 fill-current text-white dark:text-black" />
-            </div>
-            <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="mb-0.5 truncate leading-tight font-semibold">
-                    {name}
-                </span>
-            </div>
-        </>
+        <span
+            style={{
+                ...theme,
+                backgroundColor: 'var(--myvibe-panel-color, white)',
+            }}
+            className="block rounded-md p-1 group-data-[collapsible=icon]:p-0"
+        >
+            <AppLogoIcon className="hidden size-6 group-data-[collapsible=icon]:block" />
+            <AkonNiLogo className="h-auto w-36 group-data-[collapsible=icon]:hidden" />
+        </span>
     );
 }

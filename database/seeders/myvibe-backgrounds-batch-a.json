@@ -1,0 +1,534 @@
+[
+    {
+        "slug": "sweet-hearts",
+        "name": "Sweet Hearts",
+        "description": "Glowing hearts, pink clouds and cherry blossoms; sweet and romantic.",
+        "background": {
+            "file": "backgrounds/sweet-hearts.webp",
+            "suggested_public_url": "/images/themes/sweet-hearts.webp",
+            "color": "#F9B8D5",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [1672, 941]
+        },
+        "fonts": {
+            "heading": "Fredoka",
+            "body": "Nunito",
+            "heading_fallback": "Arial, sans-serif",
+            "body_fallback": "Arial, sans-serif"
+        },
+        "colors": {
+            "surface": "#FFF5FA",
+            "text": "#57213D",
+            "muted_text": "#75415B",
+            "primary": "#B91C63",
+            "primary_hover": "#97154F",
+            "accent": "#F58BB6",
+            "border": "#EBA9C5",
+            "link": "#B91C63",
+            "on_primary": "#FFFFFF",
+            "input_background": "#FFF5FA",
+            "input_text": "#57213D",
+            "focus_ring": "#B91C63"
+        },
+        "panel": {
+            "radius_px": 18,
+            "opacity": 0.94,
+            "border_width_px": 1,
+            "shadow": "0 4px 16px rgba(0,0,0,0.12)"
+        },
+        "button": {
+            "radius_px": 999,
+            "font_weight": 600,
+            "background": "#B91C63",
+            "hover_background": "#97154F",
+            "text": "#FFFFFF",
+            "secondary_background": "#FFF5FA",
+            "secondary_text": "#57213D",
+            "secondary_border": "#EBA9C5"
+        },
+        "appearance": "light",
+        "style_notes": "Soft heart-inspired rounded cards; pink pill buttons."
+    },
+    {
+        "slug": "lavender-diary",
+        "name": "Lavender Diary",
+        "description": "Lavender flowers, journals, ribbons and vintage stationery; elegant and thoughtful.",
+        "background": {
+            "file": "backgrounds/lavender-diary.webp",
+            "suggested_public_url": "/images/themes/lavender-diary.webp",
+            "color": "#E8D8F8",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [1672, 941]
+        },
+        "fonts": {
+            "heading": "Playfair Display",
+            "body": "Lora",
+            "heading_fallback": "Georgia, serif",
+            "body_fallback": "Georgia, serif"
+        },
+        "colors": {
+            "surface": "#FCF8FF",
+            "text": "#382351",
+            "muted_text": "#655276",
+            "primary": "#69429C",
+            "primary_hover": "#54317E",
+            "accent": "#BA94E5",
+            "border": "#CDB5E6",
+            "link": "#69429C",
+            "on_primary": "#FFFFFF",
+            "input_background": "#FCF8FF",
+            "input_text": "#382351",
+            "focus_ring": "#69429C"
+        },
+        "panel": {
+            "radius_px": 14,
+            "opacity": 0.94,
+            "border_width_px": 1,
+            "shadow": "0 4px 16px rgba(0,0,0,0.12)"
+        },
+        "button": {
+            "radius_px": 10,
+            "font_weight": 600,
+            "background": "#69429C",
+            "hover_background": "#54317E",
+            "text": "#FFFFFF",
+            "secondary_background": "#FCF8FF",
+            "secondary_text": "#382351",
+            "secondary_border": "#CDB5E6"
+        },
+        "appearance": "light",
+        "style_notes": "Paper-like cards, refined serif headings, subtle shadows and purple buttons."
+    },
+    {
+        "slug": "sakura-bloom",
+        "name": "Sakura Bloom",
+        "description": "Cherry blossom branches and a tranquil mountain lake; floral and peaceful.",
+        "background": {
+            "file": "backgrounds/sakura-bloom.webp",
+            "suggested_public_url": "/images/themes/sakura-bloom.webp",
+            "color": "#FCDCE7",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [1672, 941]
+        },
+        "fonts": {
+            "heading": "Nunito",
+            "body": "Nunito",
+            "heading_fallback": "Arial, sans-serif",
+            "body_fallback": "Arial, sans-serif"
+        },
+        "colors": {
+            "surface": "#FFF7FA",
+            "text": "#59263D",
+            "muted_text": "#795064",
+            "primary": "#B82F65",
+            "primary_hover": "#98224F",
+            "accent": "#F4A8C2",
+            "border": "#E7B8C9",
+            "link": "#B82F65",
+            "on_primary": "#FFFFFF",
+            "input_background": "#FFF7FA",
+            "input_text": "#59263D",
+            "focus_ring": "#B82F65"
+        },
+        "panel": {
+            "radius_px": 16,
+            "opacity": 0.94,
+            "border_width_px": 1,
+            "shadow": "0 4px 16px rgba(0,0,0,0.12)"
+        },
+        "button": {
+            "radius_px": 999,
+            "font_weight": 600,
+            "background": "#B82F65",
+            "hover_background": "#98224F",
+            "text": "#FFFFFF",
+            "secondary_background": "#FFF7FA",
+            "secondary_text": "#59263D",
+            "secondary_border": "#E7B8C9"
+        },
+        "appearance": "light",
+        "style_notes": "Light translucent panels, delicate floral borders and rose pill buttons."
+    },
+    {
+        "slug": "bubble-pop",
+        "name": "Bubble Pop",
+        "description": "Turquoise sky, glossy iridescent bubbles and pastel ribbons; cheerful and energetic.",
+        "background": {
+            "file": "backgrounds/bubble-pop.webp",
+            "suggested_public_url": "/images/themes/bubble-pop.webp",
+            "color": "#A8F5F5",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [1672, 941]
+        },
+        "fonts": {
+            "heading": "Baloo 2",
+            "body": "Nunito",
+            "heading_fallback": "Arial, sans-serif",
+            "body_fallback": "Arial, sans-serif"
+        },
+        "colors": {
+            "surface": "#F4FFFF",
+            "text": "#164451",
+            "muted_text": "#41616B",
+            "primary": "#A91B73",
+            "primary_hover": "#89145D",
+            "accent": "#26CCD0",
+            "border": "#9BE5E6",
+            "link": "#A91B73",
+            "on_primary": "#FFFFFF",
+            "input_background": "#F4FFFF",
+            "input_text": "#164451",
+            "focus_ring": "#A91B73"
+        },
+        "panel": {
+            "radius_px": 22,
+            "opacity": 0.94,
+            "border_width_px": 1,
+            "shadow": "0 4px 16px rgba(0,0,0,0.12)"
+        },
+        "button": {
+            "radius_px": 999,
+            "font_weight": 600,
+            "background": "#A91B73",
+            "hover_background": "#89145D",
+            "text": "#FFFFFF",
+            "secondary_background": "#F4FFFF",
+            "secondary_text": "#164451",
+            "secondary_border": "#9BE5E6"
+        },
+        "appearance": "light",
+        "style_notes": "Bubbly rounded cards, glossy accents and bright magenta pill buttons."
+    },
+    {
+        "slug": "dreamy-cloud",
+        "name": "Dreamy Cloud",
+        "description": "Pastel sky, billowing clouds, rainbow and twinkling stars; calm and dreamy.",
+        "background": {
+            "file": "backgrounds/dreamy-cloud.webp",
+            "suggested_public_url": "/images/themes/dreamy-cloud.webp",
+            "color": "#B9DBFF",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [1672, 941]
+        },
+        "fonts": {
+            "heading": "Quicksand",
+            "body": "Nunito",
+            "heading_fallback": "Arial, sans-serif",
+            "body_fallback": "Arial, sans-serif"
+        },
+        "colors": {
+            "surface": "#F4F9FF",
+            "text": "#263C68",
+            "muted_text": "#4A6285",
+            "primary": "#3159B7",
+            "primary_hover": "#264796",
+            "accent": "#A49AE9",
+            "border": "#B9D2F1",
+            "link": "#3159B7",
+            "on_primary": "#FFFFFF",
+            "input_background": "#F4F9FF",
+            "input_text": "#263C68",
+            "focus_ring": "#3159B7"
+        },
+        "panel": {
+            "radius_px": 20,
+            "opacity": 0.94,
+            "border_width_px": 1,
+            "shadow": "0 4px 16px rgba(0,0,0,0.12)"
+        },
+        "button": {
+            "radius_px": 999,
+            "font_weight": 600,
+            "background": "#3159B7",
+            "hover_background": "#264796",
+            "text": "#FFFFFF",
+            "secondary_background": "#F4F9FF",
+            "secondary_text": "#263C68",
+            "secondary_border": "#B9D2F1",
+            "gradient": "linear-gradient(135deg, #3159B7, #6744B8)"
+        },
+        "appearance": "light",
+        "style_notes": "Airy cloud-white panels and soft blue-to-purple button gradients."
+    },
+    {
+        "slug": "kawaii-candy",
+        "name": "Kawaii Candy",
+        "description": "Pastel candyland, cupcakes, rainbows and shiny sweets; cute and playful.",
+        "background": {
+            "file": "backgrounds/kawaii-candy.webp",
+            "suggested_public_url": "/images/themes/kawaii-candy.webp",
+            "color": "#FBD9EE",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [1672, 941]
+        },
+        "fonts": {
+            "heading": "Fredoka",
+            "body": "Nunito",
+            "heading_fallback": "Arial, sans-serif",
+            "body_fallback": "Arial, sans-serif"
+        },
+        "colors": {
+            "surface": "#FFF8FD",
+            "text": "#58285F",
+            "muted_text": "#744F78",
+            "primary": "#AD226C",
+            "primary_hover": "#8B1956",
+            "accent": "#8FE1EE",
+            "border": "#EAC3E8",
+            "link": "#AD226C",
+            "on_primary": "#FFFFFF",
+            "input_background": "#FFF8FD",
+            "input_text": "#58285F",
+            "focus_ring": "#AD226C"
+        },
+        "panel": {
+            "radius_px": 24,
+            "opacity": 0.94,
+            "border_width_px": 1,
+            "shadow": "0 4px 16px rgba(0,0,0,0.12)"
+        },
+        "button": {
+            "radius_px": 999,
+            "font_weight": 600,
+            "background": "#AD226C",
+            "hover_background": "#8B1956",
+            "text": "#FFFFFF",
+            "secondary_background": "#FFF8FD",
+            "secondary_text": "#58285F",
+            "secondary_border": "#EAC3E8"
+        },
+        "appearance": "light",
+        "style_notes": "Candy-colored chips, thick rounded borders and playful pink buttons."
+    },
+    {
+        "slug": "emo-glow",
+        "name": "Emo Glow",
+        "description": "Black and plum grunge, neon pink hearts, stars and checkerboard; expressive alternative style.",
+        "background": {
+            "file": "backgrounds/emo-glow.webp",
+            "suggested_public_url": "/images/themes/emo-glow.webp",
+            "color": "#170D20",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [832, 466]
+        },
+        "fonts": {
+            "heading": "Oswald",
+            "body": "Inter",
+            "heading_fallback": "Arial, sans-serif",
+            "body_fallback": "Arial, sans-serif"
+        },
+        "colors": {
+            "surface": "#241527",
+            "text": "#FCECF9",
+            "muted_text": "#D0B6D1",
+            "primary": "#B82478",
+            "primary_hover": "#9B1C66",
+            "accent": "#FF78CB",
+            "border": "#835174",
+            "link": "#FF78CB",
+            "on_primary": "#FFFFFF",
+            "input_background": "#241527",
+            "input_text": "#FCECF9",
+            "focus_ring": "#FF78CB"
+        },
+        "panel": {
+            "radius_px": 10,
+            "opacity": 0.96,
+            "border_width_px": 1,
+            "shadow": "0 4px 16px rgba(0,0,0,0.32)"
+        },
+        "button": {
+            "radius_px": 8,
+            "font_weight": 600,
+            "background": "#B82478",
+            "hover_background": "#9B1C66",
+            "text": "#FFFFFF",
+            "secondary_background": "#241527",
+            "secondary_text": "#FCECF9",
+            "secondary_border": "#835174"
+        },
+        "appearance": "dark",
+        "style_notes": "Dark panels, fine magenta outlines, restrained glow and punchy pink buttons."
+    },
+    {
+        "slug": "rock-rebel",
+        "name": "Rock Rebel",
+        "description": "Dark brick stage, guitars, red spotlights and graffiti; bold rock aesthetic.",
+        "background": {
+            "file": "backgrounds/rock-rebel.webp",
+            "suggested_public_url": "/images/themes/rock-rebel.webp",
+            "color": "#141414",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [832, 466]
+        },
+        "fonts": {
+            "heading": "Bebas Neue",
+            "body": "Barlow",
+            "heading_fallback": "Arial, sans-serif",
+            "body_fallback": "Arial, sans-serif"
+        },
+        "colors": {
+            "surface": "#222222",
+            "text": "#F5F3F3",
+            "muted_text": "#C4BFBF",
+            "primary": "#B91C24",
+            "primary_hover": "#991B22",
+            "accent": "#FF7474",
+            "border": "#595454",
+            "link": "#FF7474",
+            "on_primary": "#FFFFFF",
+            "input_background": "#222222",
+            "input_text": "#F5F3F3",
+            "focus_ring": "#FF7474"
+        },
+        "panel": {
+            "radius_px": 6,
+            "opacity": 0.96,
+            "border_width_px": 1,
+            "shadow": "0 4px 16px rgba(0,0,0,0.32)"
+        },
+        "button": {
+            "radius_px": 4,
+            "font_weight": 600,
+            "background": "#B91C24",
+            "hover_background": "#991B22",
+            "text": "#FFFFFF",
+            "secondary_background": "#222222",
+            "secondary_text": "#F5F3F3",
+            "secondary_border": "#595454"
+        },
+        "appearance": "dark",
+        "style_notes": "Industrial cards, charcoal surfaces, red buttons and metallic-looking borders."
+    },
+    {
+        "slug": "music-beat",
+        "name": "Music Beat",
+        "description": "Neon equalizer bars, speakers and headphones on deep navy; vibrant music-lover aesthetic.",
+        "background": {
+            "file": "backgrounds/music-beat.webp",
+            "suggested_public_url": "/images/themes/music-beat.webp",
+            "color": "#0A1534",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [832, 467]
+        },
+        "fonts": {
+            "heading": "Montserrat",
+            "body": "Inter",
+            "heading_fallback": "Arial, sans-serif",
+            "body_fallback": "Arial, sans-serif"
+        },
+        "colors": {
+            "surface": "#152347",
+            "text": "#F2F5FF",
+            "muted_text": "#BFC9E6",
+            "primary": "#6435C5",
+            "primary_hover": "#5126A8",
+            "accent": "#46E4F4",
+            "border": "#7355B1",
+            "link": "#46E4F4",
+            "on_primary": "#FFFFFF",
+            "input_background": "#152347",
+            "input_text": "#F2F5FF",
+            "focus_ring": "#46E4F4"
+        },
+        "panel": {
+            "radius_px": 14,
+            "opacity": 0.96,
+            "border_width_px": 1,
+            "shadow": "0 4px 16px rgba(0,0,0,0.32)"
+        },
+        "button": {
+            "radius_px": 999,
+            "font_weight": 600,
+            "background": "#6435C5",
+            "hover_background": "#5126A8",
+            "text": "#FFFFFF",
+            "secondary_background": "#152347",
+            "secondary_text": "#F2F5FF",
+            "secondary_border": "#7355B1",
+            "gradient": "linear-gradient(135deg, #6435C5, #9C237F)"
+        },
+        "appearance": "dark",
+        "style_notes": "Dark glass panels, restrained cyan-purple glow and purple pill buttons."
+    },
+    {
+        "slug": "blue-sadness",
+        "name": "Blue Sadness",
+        "description": "Rainy moonlit window, books, tea and a cat silhouette; quiet and reflective.",
+        "background": {
+            "file": "backgrounds/blue-sadness.webp",
+            "suggested_public_url": "/images/themes/blue-sadness.webp",
+            "color": "#112B48",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [832, 467]
+        },
+        "fonts": {
+            "heading": "Lora",
+            "body": "Lora",
+            "heading_fallback": "Georgia, serif",
+            "body_fallback": "Georgia, serif"
+        },
+        "colors": {
+            "surface": "#223E5B",
+            "text": "#F1F6FF",
+            "muted_text": "#C1D2E5",
+            "primary": "#3D6288",
+            "primary_hover": "#315274",
+            "accent": "#9BC8EE",
+            "border": "#6686A6",
+            "link": "#9BC8EE",
+            "on_primary": "#FFFFFF",
+            "input_background": "#223E5B",
+            "input_text": "#F1F6FF",
+            "focus_ring": "#9BC8EE"
+        },
+        "panel": {
+            "radius_px": 12,
+            "opacity": 0.96,
+            "border_width_px": 1,
+            "shadow": "0 4px 16px rgba(0,0,0,0.32)"
+        },
+        "button": {
+            "radius_px": 10,
+            "font_weight": 600,
+            "background": "#3D6288",
+            "hover_background": "#315274",
+            "text": "#FFFFFF",
+            "secondary_background": "#223E5B",
+            "secondary_text": "#F1F6FF",
+            "secondary_border": "#6686A6"
+        },
+        "appearance": "dark",
+        "style_notes": "Muted blue frosted panels, calm serif typography and understated blue buttons."
+    }
+]

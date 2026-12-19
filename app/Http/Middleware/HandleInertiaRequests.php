@@ -2,11 +2,15 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Testimonial;
+use App\Services\FriendDirectory;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    public function __construct(private FriendDirectory $friends) {}
+
     /**
      * The root template that's loaded on the first page visit.
      *
@@ -36,13 +40,38 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $section = match ($request->route()?->getName()) {
+            'notifications.index' => 'notifications',
+            'friends.index' => 'profile-friends',
+            'messages.index', 'messages.show' => 'messages',
+            'albums.index' => 'profile-media',
+            'music.index' => 'profile-music',
+            'profile-settings.edit' => 'settings',
+            default => null,
+        };
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user,
+                'avatarUrl' => $user?->avatarUrl(),
             ],
+            'profilePanel' => fn () => $section && $user ? [
+                'section' => $section,
+                'id' => $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'avatarUrl' => $user->avatarUrl(),
+                'online' => $user->show_online_status,
+                'hasTestimonials' => Testimonial::query()->where('profile_user_id', $user->id)
+                    ->whereIn('status', ['approved', 'pending'])->exists(),
+                'onlineFriends' => $this->friends->online($this->friends->friendIds($user), 5),
+            ] : null,
+            'activeTheme' => fn () => $request->routeIs('profiles.show', 'profiles.preview') ? null : $user?->profileThemes()
+                ->where('is_active', true)
+                ->first(['id', 'name', 'styles'])
+                ?->only(['id', 'name', 'styles']),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'currentTeam' => fn () => $user?->currentTeam ? $user->toUserTeam($user->currentTeam) : null,
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],

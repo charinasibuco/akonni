@@ -1,0 +1,45 @@
+<?php
+
+use App\Models\Friendship;
+use App\Models\User;
+use App\Models\UserBlock;
+
+it('finds people by partial display name and handle without sharing private fields', function () {
+    $viewer = User::factory()->create(['name' => 'Morgan Viewer']);
+    User::factory()->create(['name' => 'Morgan Lee', 'username' => 'sunbeam']);
+    $url = route('people.search');
+    $this->getJson($url.'?q=morgan')->assertUnauthorized();
+    $this->actingAs($viewer);
+    foreach (['mOrGa', '@SUNbeam', 'beam'] as $term) {
+        $this->getJson($url.'?q='.$term)->assertExactJson([
+            'people' => [['name' => 'Morgan Lee', 'username' => 'sunbeam', 'avatarUrl' => null]],
+            'more' => false,
+        ]);
+    }
+    foreach (['%', '_', '@'] as $term) {
+        $this->getJson($url.'?q='.urlencode($term))->assertJsonCount(0, 'people');
+    }
+    $this->getJson($url.'?q='.str_repeat('a', 81))->assertInvalid('q');
+});
+
+it('hides private strangers and blocks in either direction but shows private friends', function () {
+    $viewer = User::factory()->create();
+    [$friend, $stranger, $blocked, $blocker] = User::factory()->count(4)->create(['name' => 'Search Match']);
+    $friend->update(['profile_is_private' => true]);
+    $stranger->update(['profile_is_private' => true]);
+    Friendship::factory()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
+    UserBlock::factory()->create(['blocker_id' => $viewer->id, 'blocked_id' => $blocked->id]);
+    UserBlock::factory()->create(['blocker_id' => $blocker->id, 'blocked_id' => $viewer->id]);
+    $this->actingAs($viewer)->getJson(route('people.search', ['q' => 'Match']))
+        ->assertOk()->assertJsonCount(1, 'people')->assertJsonPath('people.0.username', $friend->username);
+});
+
+it('ranks an exact handle first and pages through matching people', function () {
+    User::factory()->count(8)->create(['name' => 'Alex Brown']);
+    User::factory()->create(['name' => 'Zoe', 'username' => 'alex']);
+    $this->actingAs(User::factory()->create());
+    $url = route('people.search', ['q' => 'alex']);
+    $first = $this->getJson($url)->assertJsonPath('people.0.username', 'alex')->assertJsonPath('more', true)->json('people');
+    $last = $this->getJson($url.'&page=2')->assertJsonCount(1, 'people')->assertJsonPath('more', false)->json('people.0');
+    expect($first)->not->toContain($last);
+});

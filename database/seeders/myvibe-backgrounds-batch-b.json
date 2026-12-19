@@ -1,0 +1,328 @@
+[
+    {
+        "slug": "broken-hearted",
+        "name": "Broken Hearted",
+        "description": "Rain-streaked glass, wilted roses and fractured hearts.",
+        "background": {
+            "file": "backgrounds/broken-hearted.webp",
+            "suggested_public_url": "/images/themes/broken-hearted.webp",
+            "color": "#27171D",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [
+                1672,
+                941
+            ]
+        },
+        "fonts": {
+            "heading": "Playfair Display",
+            "body": "Inter"
+        },
+        "colors": {
+            "surface": "#351E28",
+            "text": "#F9EAF0",
+            "muted_text": "#E6C6CF",
+            "primary": "#8F5167",
+            "primary_hover": "#743D52",
+            "accent": "#E6C6CF",
+            "border": "#A76A82",
+            "link": "#F6BBD1",
+            "on_primary": "#FFFFFF",
+            "input_background": "#351E28",
+            "input_text": "#F9EAF0",
+            "focus_ring": "#F6BBD1"
+        },
+        "panel": {
+            "radius_px": 18,
+            "opacity": 0.95,
+            "border_width_px": 1,
+            "shadow_style": "glow"
+        },
+        "button": {
+            "radius_px": 999,
+            "font_weight": 700,
+            "background": "#8F5167",
+            "hover_background": "#743D52",
+            "text": "#FFFFFF",
+            "secondary_background": "#4A2A35",
+            "secondary_text": "#F9EAF0",
+            "secondary_border": "#A76A82"
+        },
+        "appearance": "dark",
+        "style_notes": "Dusty rose pill buttons and deep plum panels."
+    },
+    {
+        "slug": "moving-on",
+        "name": "Moving On",
+        "description": "A winding path through a meadow at sunrise.",
+        "background": {
+            "file": "backgrounds/moving-on.webp",
+            "suggested_public_url": "/images/themes/moving-on.webp",
+            "color": "#FFF6E7",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [
+                1672,
+                941
+            ]
+        },
+        "fonts": {
+            "heading": "Poppins",
+            "body": "Nunito"
+        },
+        "colors": {
+            "surface": "#FFFAF0",
+            "text": "#402C21",
+            "muted_text": "#74513F",
+            "primary": "#F8D98A",
+            "primary_hover": "#F6A99A",
+            "accent": "#7DBF8A",
+            "border": "#E4BB86",
+            "link": "#28603A",
+            "on_primary": "#402314",
+            "input_background": "#FFFAF0",
+            "input_text": "#402C21",
+            "focus_ring": "#28603A"
+        },
+        "panel": {
+            "radius_px": 20,
+            "opacity": 0.95,
+            "border_width_px": 1,
+            "shadow_style": "soft"
+        },
+        "button": {
+            "radius_px": 18,
+            "font_weight": 700,
+            "background": "#F8D98A",
+            "hover_background": "#F6A99A",
+            "text": "#402314",
+            "secondary_background": "#FFF6E7",
+            "secondary_text": "#402C21",
+            "secondary_border": "#E4BB86",
+            "gradient": "#f6a99a"
+        },
+        "appearance": "light",
+        "style_notes": "Sunrise buttons, warm cream panels and leaf green accents."
+    },
+    {
+        "slug": "in-love",
+        "name": "In Love",
+        "description": "Pink roses and ribbons around a glowing sky.",
+        "background": {
+            "file": "backgrounds/in-love.webp",
+            "suggested_public_url": "/images/themes/in-love.webp",
+            "color": "#FFD6E8",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [
+                1672,
+                941
+            ]
+        },
+        "fonts": {
+            "heading": "Fredoka",
+            "body": "Quicksand"
+        },
+        "colors": {
+            "surface": "#FFF1F7",
+            "text": "#541B37",
+            "muted_text": "#803657",
+            "primary": "#FF96C2",
+            "primary_hover": "#F28AB8",
+            "accent": "#F7B3CB",
+            "border": "#ED9DBF",
+            "link": "#9B1554",
+            "on_primary": "#4B112E",
+            "input_background": "#FFF1F7",
+            "input_text": "#541B37",
+            "focus_ring": "#9B1554"
+        },
+        "panel": {
+            "radius_px": 24,
+            "opacity": 0.95,
+            "border_width_px": 1,
+            "shadow_style": "soft"
+        },
+        "button": {
+            "radius_px": 999,
+            "font_weight": 700,
+            "background": "#FF96C2",
+            "hover_background": "#F28AB8",
+            "text": "#4B112E",
+            "secondary_background": "#FFD6E8",
+            "secondary_text": "#541B37",
+            "secondary_border": "#ED9DBF",
+            "gradient": "#ffd6e8"
+        },
+        "appearance": "light",
+        "style_notes": "Glossy pink buttons with softly rounded blush panels."
+    },
+    {
+        "slug": "skull-rebel",
+        "name": "Skull Rebel",
+        "description": "Skulls and torn paper with neon purple paint.",
+        "background": {
+            "file": "backgrounds/skull-rebel.webp",
+            "suggested_public_url": "/images/themes/skull-rebel.webp",
+            "color": "#111111",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [
+                1672,
+                941
+            ]
+        },
+        "fonts": {
+            "heading": "Bebas Neue",
+            "body": "Rajdhani"
+        },
+        "colors": {
+            "surface": "#19171E",
+            "text": "#F4F2F8",
+            "muted_text": "#D9D9D9",
+            "primary": "#B8144A",
+            "primary_hover": "#98113A",
+            "accent": "#D7265E",
+            "border": "#8B5CF6",
+            "link": "#C7ABFF",
+            "on_primary": "#FFFFFF",
+            "input_background": "#19171E",
+            "input_text": "#F4F2F8",
+            "focus_ring": "#C7ABFF"
+        },
+        "panel": {
+            "radius_px": 4,
+            "opacity": 0.95,
+            "border_width_px": 2,
+            "shadow_style": "industrial"
+        },
+        "button": {
+            "radius_px": 4,
+            "font_weight": 700,
+            "background": "#B8144A",
+            "hover_background": "#98113A",
+            "text": "#FFFFFF",
+            "secondary_background": "#282230",
+            "secondary_text": "#F4F2F8",
+            "secondary_border": "#8B5CF6"
+        },
+        "appearance": "dark",
+        "style_notes": "Sharp charcoal panels with neon violet edges and crimson buttons."
+    },
+    {
+        "slug": "gothic-rose",
+        "name": "Gothic Rose",
+        "description": "Candlelight, crimson roses and antique gold filigree.",
+        "background": {
+            "file": "backgrounds/gothic-rose.webp",
+            "suggested_public_url": "/images/themes/gothic-rose.webp",
+            "color": "#2A0F16",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [
+                1672,
+                941
+            ]
+        },
+        "fonts": {
+            "heading": "Cinzel",
+            "body": "Lora"
+        },
+        "colors": {
+            "surface": "#2A0F16",
+            "text": "#F1E4E7",
+            "muted_text": "#E5C2C8",
+            "primary": "#7B1025",
+            "primary_hover": "#600D20",
+            "accent": "#D7B56D",
+            "border": "#D7B56D",
+            "link": "#F1CA7E",
+            "on_primary": "#FFF6ED",
+            "input_background": "#2A0F16",
+            "input_text": "#F1E4E7",
+            "focus_ring": "#F1CA7E"
+        },
+        "panel": {
+            "radius_px": 10,
+            "opacity": 0.95,
+            "border_width_px": 1,
+            "shadow_style": "dark"
+        },
+        "button": {
+            "radius_px": 8,
+            "font_weight": 700,
+            "background": "#7B1025",
+            "hover_background": "#600D20",
+            "text": "#FFF6ED",
+            "secondary_background": "#481624",
+            "secondary_text": "#F1E4E7",
+            "secondary_border": "#D7B56D"
+        },
+        "appearance": "dark",
+        "style_notes": "Burgundy buttons with gold-trimmed panels."
+    },
+    {
+        "slug": "moonlight-diary",
+        "name": "Moonlight Diary",
+        "description": "A moonlit lake framed by curtains and an open journal.",
+        "background": {
+            "file": "backgrounds/moonlight-diary.webp",
+            "suggested_public_url": "/images/themes/moonlight-diary.webp",
+            "color": "#1F2950",
+            "size": "cover",
+            "position": "center center",
+            "repeat": "no-repeat",
+            "attachment": "fixed",
+            "dimensions_px": [
+                1672,
+                941
+            ]
+        },
+        "fonts": {
+            "heading": "Cormorant Garamond",
+            "body": "Nunito"
+        },
+        "colors": {
+            "surface": "#1F2950",
+            "text": "#F7F2FF",
+            "muted_text": "#C9D4FF",
+            "primary": "#C9D4FF",
+            "primary_hover": "#ADB9FA",
+            "accent": "#8F99D6",
+            "border": "#8F99D6",
+            "link": "#D7DCFF",
+            "on_primary": "#1F2950",
+            "input_background": "#1F2950",
+            "input_text": "#F7F2FF",
+            "focus_ring": "#D7DCFF"
+        },
+        "panel": {
+            "radius_px": 18,
+            "opacity": 0.91,
+            "border_width_px": 1,
+            "shadow_style": "glow"
+        },
+        "button": {
+            "radius_px": 999,
+            "font_weight": 700,
+            "background": "#C9D4FF",
+            "hover_background": "#ADB9FA",
+            "text": "#1F2950",
+            "secondary_background": "#303D6D",
+            "secondary_text": "#F7F2FF",
+            "secondary_border": "#8F99D6"
+        },
+        "appearance": "dark",
+        "style_notes": "Navy glass panels and luminous lavender pill buttons."
+    }
+]

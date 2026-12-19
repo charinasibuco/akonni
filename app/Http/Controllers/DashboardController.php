@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SocialPost;
 use App\Models\TeamInvitation;
+use App\Services\FriendDirectory;
+use App\Services\PostDiscussions;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, FriendDirectory $friends, PostDiscussions $discussions): Response
     {
         $email = strtolower($request->user()->email);
 
@@ -31,8 +34,41 @@ class DashboardController extends Controller
                 ],
             ]);
 
+        $user = $request->user();
+        $user->forceFill(['last_active_at' => now()])->save();
+
+        $friendIds = $discussions->friendIds();
+        $feedUserIds = $friendIds->concat([$user->id])->unique()->values();
+
+        $posts = $discussions->posts()
+            ->with('author:id,name,username,avatar_path')
+            ->where('kind', 'post')
+            ->whereIn('user_id', $feedUserIds)
+            ->latest('id')
+            ->limit(30)
+            ->get();
+        $discussions->load($posts);
+        $activity = $posts
+            ->map(fn (SocialPost $post): array => [
+                'id' => $post->id,
+                'discussion' => $discussions->discussion($post),
+                'body' => $post->body,
+                'createdAt' => $post->created_at?->diffForHumans(),
+                'visibility' => $post->visibility,
+                'author' => [
+                    'name' => $post->author->name,
+                    'username' => $post->author->username,
+                    'avatarUrl' => $post->author->avatarUrl(),
+                    'profileUrl' => route('profiles.show', $post->author->username),
+                ],
+            ]);
+
         return Inertia::render('dashboard', [
             'pendingInvitations' => $pendingInvitations,
+            'activity' => $activity,
+            'onlineFriends' => $friends->online($friendIds),
+            'friendCount' => $friendIds->count(),
+            'unreadNotifications' => $user->unreadNotifications()->count(),
         ]);
     }
 }

@@ -1,0 +1,167 @@
+<?php
+
+use App\Models\ContentReport;
+use App\Models\Friendship;
+use App\Models\PostComment;
+use App\Models\PostReaction;
+use App\Models\SocialPost;
+use App\Models\User;
+use App\Models\UserBlock;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Inertia\Testing\AssertableInertia as Assert;
+
+it('toggles and replaces only the signed-in member reaction', function () {
+    $post = SocialPost::factory()->create(['visibility' => 'public']);
+    $url = route('posts.react', $post);
+    PostReaction::factory()->create(['social_post_id' => $post->id, 'type' => 'love']);
+    $this->postJson($url, ['type' => 'wow'])->assertUnauthorized();
+    $viewer = User::factory()->create();
+    $this->actingAs($viewer)->postJson($url, ['type' => 'angry'])->assertInvalid('type');
+    $this->postJson($url, ['type' => 'love'])->assertOk()->assertJsonPath('counts.love', 2)->assertJsonPath('reaction', 'love');
+    $this->postJson($url, ['type' => 'support'])->assertOk()
+        ->assertJsonPath('counts.love', 1)->assertJsonPath('counts.support', 1)->assertJsonPath('reaction', 'support');
+    expect($post->reactions()->count())->toBe(2);
+    $this->postJson($url, ['type' => 'support'])->assertOk()->assertJsonPath('counts.support', 0)->assertJsonPath('reaction', null);
+    expect($post->reactions()->count())->toBe(1);
+});
+
+it('toggles comment and reply reactions independently and filters blocked members', function () {
+    $post = SocialPost::factory()->create(['visibility' => 'public']);
+    $comment = $post->comments()->create(['user_id' => $post->user_id, 'body' => 'Hello']);
+    $reply = $post->comments()->create(['user_id' => $post->user_id, 'parent_id' => $comment->id, 'body' => 'Reply']);
+    $url = route('posts.comments.react', [$post, $reply->id]);
+    $viewer = User::factory()->create();
+    $hidden = User::factory()->create();
+    $this->postJson($url, ['type' => 'love'])->assertUnauthorized();
+    $this->actingAs($hidden)->postJson($url, ['type' => 'wow'])->assertOk();
+    UserBlock::factory()->create(['blocked_id' => $viewer->id, 'blocker_id' => $hidden->id]);
+    $this->actingAs($viewer)->postJson($url, ['type' => 'other'])->assertInvalid('type');
+    $this->postJson($url, ['type' => 'wow'])->assertJsonPath('counts.wow', 1);
+    $this->postJson($url, ['type' => 'happy'])->assertJsonPath('counts.wow', 0)->assertJsonPath('reaction', 'happy');
+    $this->postJson(route('posts.comments.react', [$post, $comment->id]), ['type' => 'love'])->assertOk();
+    $this->getJson(route('posts.comments.index', $post))->assertOk()
+        ->assertJsonPath('items.0.counts.love', 1)
+        ->assertJsonPath('items.0.replies.items.0.reaction', 'happy')
+        ->assertJsonPath('items.0.replies.items.0.counts.wow', 0);
+    $this->postJson($url, ['type' => 'happy'])->assertJsonPath('reaction', null)->assertJsonPath('counts.happy', 0);
+    $other = SocialPost::factory()->create(['visibility' => 'public']);
+    $this->postJson(route('posts.comments.react', [$other, $reply->id]), ['type' => 'love'])->assertNotFound();
+    $post->update(['visibility' => 'private']);
+    $this->postJson($url, ['type' => 'love'])->assertNotFound();
+    $reply->delete();
+    $this->assertDatabaseMissing('comment_reactions', ['post_comment_id' => $reply->id]);
+});
+
+it('prevents duplicate reactions at the database boundary', function () {
+    $reaction = PostReaction::factory()->create();
+    expect(fn () => $reaction->replicate()->save())->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('threads replies, validates text and preserves replies after the owner deletes a comment', function () {
+    $post = SocialPost::factory()->create(['visibility' => 'public']);
+    $url = route('posts.comments.store', $post);
+    $owner = $post->author;
+    $visitor = User::factory()->create();
+    $this->postJson($url, ['body' => 'hello'])->assertUnauthorized();
+    $this->actingAs($owner)->postJson($url, ['body' => '   '])->assertInvalid('body');
+    $this->postJson($url, ['body' => str_repeat('x', 1001)])->assertInvalid('body');
+    $id = $this->postJson($url, ['body' => 'Hello'])->assertCreated()->assertJsonPath('mine', true)->json('id');
+    $item = route('posts.comments.update', [$post, $id]);
+    $this->patchJson($item, ['body' => 'Edited'])->assertOk()->assertJsonPath('body', 'Edited');
+    $this->actingAs($visitor)->patchJson($item, ['body' => 'forged'])->assertForbidden();
+    $this->deleteJson($item)->assertForbidden();
+    $reply = $this->postJson($url, ['body' => 'Reply', 'parent_id' => $id])->assertCreated()->json('id');
+    $this->postJson($url, ['body' => 'Nested', 'parent_id' => $reply])->assertCreated();
+    $this->get(route('profiles.show', $owner->username))->assertInertia(fn (Assert $page) => $page
+        ->where('profile.posts.0.discussion.commentCount', 3)
+        ->where('profile.posts.0.discussion.thread.items.0.body', 'Edited')
+        ->where('profile.posts.0.discussion.thread.items.0.mine', false)
+        ->where('profile.posts.0.discussion.thread.items.0.replies.items.0.body', 'Reply')
+        ->where('profile.posts.0.discussion.thread.items.0.replies.items.0.replies.more', true));
+    $this->actingAs($owner)->deleteJson($item)->assertOk()
+        ->assertJsonPath('commentCount', 2)->assertJsonPath('thread.items.0.id', $reply);
+    expect(PostComment::find($reply)->parent_id)->toBeNull();
+});
+
+it('does not allow comments to cross post boundaries', function () {
+    $owner = User::factory()->create();
+    $posts = SocialPost::factory()->count(2)->for($owner, 'author')->create();
+    $comment = PostComment::factory()->create(['user_id' => $owner->id, 'social_post_id' => $posts[0]->id]);
+    $this->actingAs($owner)->postJson(route('posts.comments.store', $posts[1]), ['body' => 'Reply', 'parent_id' => $comment->id])->assertNotFound();
+    $this->patchJson(route('posts.comments.update', [$posts[1], $comment]), ['body' => 'Edited'])->assertNotFound();
+    $this->deleteJson(route('posts.comments.destroy', [$posts[1], $comment]))->assertNotFound();
+    expect($comment->fresh()->body)->toBe($comment->body);
+});
+
+it('denies access to private, non-friend and blocked posts even for a past commenter', function () {
+    $owner = User::factory()->create();
+    $viewer = User::factory()->create();
+    $post = SocialPost::factory()->for($owner, 'author')->create(['visibility' => 'public']);
+    $url = route('posts.comments.store', $post);
+    $id = $this->actingAs($viewer)->postJson($url, ['body' => 'Before'])->assertCreated()->json('id');
+    $post->update(['visibility' => 'private']);
+    $this->getJson($url)->assertNotFound();
+    $this->postJson($url, ['body' => 'After'])->assertNotFound();
+    $this->postJson(route('posts.react', $post), ['type' => 'happy'])->assertNotFound();
+    $this->patchJson(route('posts.comments.update', [$post, $id]), ['body' => 'Edit'])->assertNotFound();
+    $this->deleteJson(route('posts.comments.destroy', [$post, $id]))->assertNotFound();
+    $post->update(['visibility' => 'friends']);
+    $this->getJson($url)->assertNotFound();
+    Friendship::factory()->create(['requester_id' => $owner->id, 'addressee_id' => $viewer->id, 'status' => 'accepted']);
+    $this->getJson($url)->assertOk();
+    $post->update(['visibility' => 'public']);
+    UserBlock::factory()->create(['blocked_id' => $viewer->id, 'blocker_id' => $owner->id]);
+    $this->getJson($url)->assertNotFound();
+    $this->postJson(route('posts.react', $post), ['type' => 'love'])->assertNotFound();
+});
+
+it('respects both profiles for shoutouts and hides blocked participants from totals', function () {
+    $viewer = User::factory()->create();
+    $hidden = User::factory()->create();
+    $recipient = User::factory()->create(['profile_is_private' => true]);
+    $post = SocialPost::factory()->create(['visibility' => 'public', 'kind' => 'shoutout', 'profile_user_id' => $recipient->id]);
+    $url = route('posts.comments.index', $post);
+    $this->actingAs($viewer)->getJson($url)->assertNotFound();
+    $recipient->update(['profile_is_private' => false]);
+    $post->author->update(['profile_is_private' => true]);
+    $this->getJson($url)->assertNotFound();
+    $post->author->update(['profile_is_private' => false]);
+    $fields = ['user_id' => $hidden->id, 'social_post_id' => $post->id];
+    $comment = PostComment::factory()->create($fields);
+    PostReaction::factory()->create([...$fields, 'type' => 'love']);
+    UserBlock::factory()->create(['blocker_id' => $viewer->id, 'blocked_id' => $hidden->id]);
+    $this->getJson($url)->assertOk()->assertJsonCount(0, 'items');
+    $this->postJson($url, ['parent_id' => $comment->id, 'body' => 'Hi'])->assertNotFound();
+    $this->postJson(route('posts.react', $post), ['type' => 'wow'])->assertOk()
+        ->assertJsonPath('counts.love', 0)->assertJsonPath('commentCount', 0);
+});
+
+it('pages older comments and replies without duplicates and cascades post deletion', function () {
+    $post = SocialPost::factory()->create(['visibility' => 'public']);
+    $fields = ['social_post_id' => $post->id, 'user_id' => $post->user_id];
+    $roots = PostComment::factory()->count(6)->create($fields);
+    PostComment::factory()->count(6)->create([...$fields, 'parent_id' => $roots->last()->id]);
+    PostReaction::factory()->create($fields);
+    $url = route('posts.comments.index', $post);
+    $this->getJson($url)->assertOk()->assertJsonCount(5, 'items')->assertJsonPath('more', true)
+        ->assertJsonCount(2, 'items.0.replies.items')->assertJsonPath('items.0.replies.more', true);
+    $this->getJson($url.'?before='.$roots[1]->id)->assertOk()->assertJsonCount(1, 'items')
+        ->assertJsonPath('items.0.id', $roots[0]->id)->assertJsonPath('more', false);
+    $this->getJson($url.'?parent_id='.$roots->last()->id)->assertOk()->assertJsonCount(5, 'items');
+    $post->delete();
+    $this->assertDatabaseCount('post_comments', 0);
+    $this->assertDatabaseCount('post_reactions', 0);
+});
+
+it('lets moderators remove a reported comment through the existing queue', function () {
+    $comment = PostComment::factory()->for(SocialPost::factory()->state(['visibility' => 'public']), 'post')->create();
+    $reporter = User::factory()->create();
+    $this->actingAs($reporter)->post(route('content-reports.store'), [
+        'target_type' => 'comment', 'target_id' => $comment->id, 'reason' => 'spam',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    $report = ContentReport::sole();
+    $moderator = User::factory()->create(['is_moderator' => true]);
+    $this->actingAs($moderator)->get(route('moderation.reports.index'))->assertInertia(fn (Assert $page) => $page->where('reports.0.summary', $comment->body));
+    $this->patch(route('moderation.reports.update', $report), ['status' => 'resolved'])->assertRedirect();
+    $this->assertModelMissing($comment);
+});

@@ -21,7 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,
-            AddLinkHeadersForPreloadedAssets::class,
+            // Keep the Link header below Apache FastCGI's response line limit.
+            AddLinkHeadersForPreloadedAssets::using(20),
             SetTeamUrlDefaults::class,
         ]);
     })

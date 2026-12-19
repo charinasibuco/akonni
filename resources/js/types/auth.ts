@@ -11,6 +11,7 @@ export type User = {
 };
 
 export type Auth = {
+    avatarUrl?: string | null;
     user: User;
 };
 

@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { getProfileThemeStyle } from '@/lib/profile-theme';
 import type { AppVariant } from '@/types';
 
 type Props = {
@@ -9,7 +10,8 @@ type Props = {
 };
 
 export function AppShell({ children, variant = 'sidebar' }: Props) {
-    const isOpen = usePage().props.sidebarOpen;
+    const { sidebarOpen, activeTheme } = usePage().props;
+    const theme = getProfileThemeStyle(activeTheme?.styles);
 
     if (variant === 'header') {
         return (
@@ -17,5 +19,15 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
         );
     }
 
-    return <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>;
+    return (
+        <SidebarProvider
+            defaultOpen={sidebarOpen}
+            style={theme}
+            className={
+                theme ? 'myvibe-site-theme myvibe-account-theme' : undefined
+            }
+        >
+            {children}
+        </SidebarProvider>
+    );
 }

@@ -12,6 +12,11 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            activeTheme: {
+                id: number;
+                name: string;
+                styles: Record<string, string | number | null>;
+            } | null;
             sidebarOpen: boolean;
             currentTeam: Team | null;
             teams: Team[];

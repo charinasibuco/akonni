@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Http\Controllers\Social;
+
+use App\Http\Controllers\Controller;
+use App\Models\PostComment;
+use App\Models\PostReaction;
+use App\Models\SocialPost;
+use App\Services\PostDiscussions;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class PostDiscussionController extends Controller
+{
+    public function react(Request $request, SocialPost $socialPost, PostDiscussions $discussions): JsonResponse
+    {
+        $discussions->authorize($socialPost);
+        $data = $request->validate(['type' => ['required', 'string', Rule::in(PostReaction::TYPES)]]);
+        $userId = $request->user()->id;
+
+        DB::transaction(function () use ($socialPost, $data, $userId): void {
+            SocialPost::query()->lockForUpdate()->findOrFail($socialPost->id);
+            $reaction = $socialPost->reactions()->firstOrNew(['user_id' => $userId]);
+            if ($reaction->type === $data['type']) {
+                $reaction->delete();
+            } else {
+                $reaction->type = $data['type'];
+                $reaction->save();
+            }
+        });
+
+        return $this->snapshot($socialPost, $discussions);
+    }
+
+    public function reactToComment(Request $request, SocialPost $socialPost, int $comment, PostDiscussions $discussions): JsonResponse
+    {
+        $discussions->authorize($socialPost);
+        $data = $request->validate(['type' => ['required', 'string', Rule::in(PostReaction::TYPES)]]);
+        $userId = $request->user()->id;
+
+        $item = DB::transaction(function () use ($socialPost, $comment, $discussions, $data, $userId): PostComment {
+            $item = $discussions->comment($socialPost, $comment, lock: true);
+            $reactors = $item->reactors();
+            $current = $reactors->whereKey($userId)->first();
+            if ($current?->pivot->type === $data['type']) {
+                $reactors->detach($userId);
+            } elseif ($current) {
+                $reactors->updateExistingPivot($userId, $data);
+            } else {
+                $reactors->attach($userId, $data);
+            }
+
+            return $item;
+        });
+
+        return response()->json($discussions->commentReactions($item));
+    }
+
+    public function index(Request $request, SocialPost $socialPost, PostDiscussions $discussions): JsonResponse
+    {
+        $discussions->authorize($socialPost);
+        $request->validate([
+            'parent_id' => ['nullable', 'integer', 'min:1'],
+            'before' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        return response()->json($discussions->more($socialPost, $request->integer('parent_id') ?: null, $request->integer('before') ?: null));
+    }
+
+    public function store(Request $request, SocialPost $socialPost, PostDiscussions $discussions): JsonResponse
+    {
+        $discussions->authorize($socialPost);
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:1000'],
+            'parent_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+        if (isset($data['parent_id'])) {
+            $discussions->comment($socialPost, (int) $data['parent_id']);
+        }
+
+        $comment = $socialPost->comments()->create([...$data, 'user_id' => $request->user()->id]);
+        $comment->setRelation('author', $request->user());
+
+        return response()->json($discussions->serializeComment($comment), 201);
+    }
+
+    public function update(Request $request, SocialPost $socialPost, int $comment, PostDiscussions $discussions): JsonResponse
+    {
+        $discussions->authorize($socialPost);
+        $item = $discussions->comment($socialPost, $comment);
+        abort_unless($item->user_id === $request->user()->id, 403);
+        $item->update($request->validate(['body' => ['required', 'string', 'max:1000']]));
+
+        return response()->json(['body' => $item->body]);
+    }
+
+    public function destroy(Request $request, SocialPost $socialPost, int $comment, PostDiscussions $discussions): JsonResponse
+    {
+        $discussions->authorize($socialPost);
+        $item = $discussions->comment($socialPost, $comment);
+        abort_unless($item->user_id === $request->user()->id, 403);
+        $item->delete();
+
+        return $this->snapshot($socialPost, $discussions);
+    }
+
+    private function snapshot(SocialPost $post, PostDiscussions $discussions): JsonResponse
+    {
+        $discussions->load($post->newCollection([$post]));
+
+        return response()->json($discussions->discussion($post));
+    }
+}

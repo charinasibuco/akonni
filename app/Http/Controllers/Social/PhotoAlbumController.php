@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Http\Controllers\Social;
+
+use App\Http\Controllers\Controller;
+use App\Models\PhotoAlbum;
+use App\Models\ProfilePhoto;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class PhotoAlbumController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        return Inertia::render('social/photos', [
+            'albums' => $request->user()->photoAlbums()
+                ->with('photos')
+                ->withCount('photos')
+                ->latest('id')
+                ->get()
+                ->map(fn (PhotoAlbum $album): array => [
+                    'id' => $album->id,
+                    'name' => $album->name,
+                    'description' => $album->description,
+                    'visibility' => $album->visibility,
+                    'photoCount' => $album->photos_count,
+                    'photos' => $album->photos->map(fn (ProfilePhoto $photo): array => [
+                        'id' => $photo->id,
+                        'caption' => $photo->caption,
+                        'url' => route('media.photos.show', $photo),
+                    ]),
+                ]),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'visibility' => ['required', 'in:public,friends,private'],
+        ]);
+
+        $request->user()->photoAlbums()->create($validated);
+
+        return back();
+    }
+
+    public function storePhoto(Request $request, PhotoAlbum $photoAlbum): RedirectResponse
+    {
+        abort_unless($photoAlbum->user_id === $request->user()->id, 403);
+        $validated = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
+            'caption' => ['nullable', 'string', 'max:180'],
+        ]);
+        try {
+            $path = $validated['photo']->store('profiles/albums/'.$request->user()->id, 'local');
+        } catch (\ValueError $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([
+                'photo' => 'The uploaded photo could not be read. Please try uploading it again.',
+            ]);
+        }
+
+        if (! is_string($path)) {
+            throw ValidationException::withMessages([
+                'photo' => 'The uploaded photo could not be saved. Please try again.',
+            ]);
+        }
+
+        $photoAlbum->photos()->create([
+            'user_id' => $request->user()->id,
+            'path' => $path,
+            'caption' => $validated['caption'] ?? null,
+        ]);
+
+        return back();
+    }
+
+    public function destroy(Request $request, PhotoAlbum $photoAlbum): RedirectResponse
+    {
+        abort_unless($photoAlbum->user_id === $request->user()->id, 403);
+
+        $photoAlbum->photos()->pluck('path')->each(
+            fn (string $path): bool => Storage::disk('local')->delete($path),
+        );
+        $photoAlbum->delete();
+
+        return back();
+    }
+
+    public function destroyPhoto(Request $request, ProfilePhoto $profilePhoto): RedirectResponse
+    {
+        abort_unless($profilePhoto->user_id === $request->user()->id, 403);
+
+        Storage::disk('local')->delete($profilePhoto->path);
+        $profilePhoto->delete();
+
+        return back();
+    }
+}

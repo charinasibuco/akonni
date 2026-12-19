@@ -47,6 +47,7 @@ export default function Register({ passwordRules, teamInvitation }: Props) {
                                     autoComplete="name"
                                     name="name"
                                     placeholder="Full name"
+                                    className="h-11 rounded-xl border-[#dedbef] bg-white focus-visible:border-[#7462c5] focus-visible:ring-[#7462c5]/20"
                                 />
                                 <InputError
                                     message={errors.name}
@@ -64,6 +65,7 @@ export default function Register({ passwordRules, teamInvitation }: Props) {
                                     autoComplete="email"
                                     name="email"
                                     placeholder="email@example.com"
+                                    className="h-11 rounded-xl border-[#dedbef] bg-white focus-visible:border-[#7462c5] focus-visible:ring-[#7462c5]/20"
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -78,6 +80,7 @@ export default function Register({ passwordRules, teamInvitation }: Props) {
                                     name="password"
                                     placeholder="Password"
                                     passwordrules={passwordRules}
+                                    className="h-11 rounded-xl border-[#dedbef] bg-white focus-visible:border-[#7462c5] focus-visible:ring-[#7462c5]/20"
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -94,6 +97,7 @@ export default function Register({ passwordRules, teamInvitation }: Props) {
                                     name="password_confirmation"
                                     placeholder="Confirm password"
                                     passwordrules={passwordRules}
+                                    className="h-11 rounded-xl border-[#dedbef] bg-white focus-visible:border-[#7462c5] focus-visible:ring-[#7462c5]/20"
                                 />
                                 <InputError
                                     message={errors.password_confirmation}
@@ -102,7 +106,7 @@ export default function Register({ passwordRules, teamInvitation }: Props) {
 
                             <Button
                                 type="submit"
-                                className="mt-2 w-full"
+                                className="mt-2 h-11 w-full rounded-xl bg-gradient-to-r from-[#286ce0] to-[#704dc5] font-bold text-white shadow-md shadow-indigo-900/15 hover:brightness-110"
                                 tabIndex={5}
                                 data-test="register-user-button"
                             >

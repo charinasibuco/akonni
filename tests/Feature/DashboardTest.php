@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\TeamRole;
+use App\Models\Friendship;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
@@ -23,6 +24,30 @@ test('authenticated users can visit the dashboard', function () {
         ->get(route('dashboard'));
 
     $response->assertOk();
+});
+
+test('dashboard counts and lists only friends, never the signed-in member', function () {
+    $member = User::factory()->create();
+    $friend = User::factory()->create([
+        'show_online_status' => true,
+        'last_active_at' => now(),
+    ]);
+    Friendship::factory()->create([
+        'requester_id' => $member->id,
+        'addressee_id' => $friend->id,
+        'status' => 'accepted',
+        'accepted_at' => now(),
+    ]);
+
+    $this->actingAs($member)
+        ->get(route('dashboard', $member->currentTeam->slug))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->where('friendCount', 1)
+            ->has('onlineFriends', 1)
+            ->where('onlineFriends.0.username', $friend->username),
+        );
 });
 
 test('dashboard includes pending invitations for the authenticated user', function () {

@@ -1,0 +1,221 @@
+<?php
+
+namespace App\Http\Controllers\Social;
+
+use App\Http\Controllers\Controller;
+use App\Models\Bulletin;
+use App\Models\Friendship;
+use App\Models\ProfileVisit;
+use App\Models\SocialPost;
+use App\Models\Testimonial;
+use App\Models\User;
+use App\Services\FriendDirectory;
+use App\Services\PostDiscussions;
+use App\Services\ProfileAccess;
+use App\Services\ProfileSoundtrack;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ProfileController extends Controller
+{
+    public function preview(Request $request, ProfileAccess $access, FriendDirectory $friends, PostDiscussions $discussions): Response
+    {
+        return $this->show($request, $request->user(), $access, $friends, $discussions);
+    }
+
+    public function show(Request $request, User $user, ProfileAccess $access, FriendDirectory $friends, PostDiscussions $discussions): Response
+    {
+        $viewer = $request->user();
+        abort_unless($access->canViewProfile($user, $viewer), 404);
+
+        $isOwner = $viewer?->is($user) ?? false;
+        $previewing = $request->routeIs('profiles.preview');
+        if ($viewer && ! $previewing) {
+            $activeUser = $isOwner ? $user : $viewer;
+            $activeUser->forceFill(['last_active_at' => now()])->save();
+
+            if (! $isOwner && $user->allow_profile_visits && $viewer->show_profile_visits) {
+                ProfileVisit::query()->updateOrCreate(
+                    [
+                        'profile_user_id' => $user->id,
+                        'visitor_user_id' => $viewer->id,
+                    ],
+                    ['visited_at' => now()],
+                );
+            }
+        }
+
+        $isFriend = $viewer ? $user->isFriendWith($viewer) : false;
+        $posts = $discussions->posts()
+            ->with('author:id,name,username,avatar_path')
+            ->where(fn ($query) => $query
+                ->where('user_id', $user->id)
+                ->orWhere('profile_user_id', $user->id))
+            ->latest('id')
+            ->limit(40)
+            ->get();
+        $discussions->load($posts);
+        $posts = $posts
+            ->map(fn (SocialPost $post): array => [
+                'id' => $post->id,
+                'discussion' => $discussions->discussion($post),
+                'visibility' => $post->visibility,
+                'kind' => $post->kind,
+                'body' => $post->body,
+                'createdAt' => $post->created_at?->toIso8601String(),
+                'author' => [
+                    'name' => $post->author->name,
+                    'username' => $post->author->username,
+                    'avatarUrl' => $post->author->avatarUrl(),
+                ],
+            ])
+            ->values();
+
+        $bulletins = Bulletin::query()
+            ->where('user_id', $user->id)
+            ->latest('id')
+            ->limit(20)
+            ->get()
+            ->filter(fn (Bulletin $bulletin): bool => $access->canViewContent(
+                $user,
+                $bulletin->visibility,
+                $viewer,
+            ))
+            ->map(fn (Bulletin $bulletin): array => [
+                'id' => $bulletin->id,
+                'title' => $bulletin->title,
+                'body' => $bulletin->body,
+                'createdAt' => $bulletin->created_at?->toIso8601String(),
+            ])
+            ->values();
+
+        $testimonials = Testimonial::query()
+            ->with('author:id,name,username,avatar_path')
+            ->where('profile_user_id', $user->id)
+            ->where(fn ($query) => $query
+                ->where('status', 'approved')
+                ->when($isOwner, fn ($pendingQuery) => $pendingQuery->orWhere('status', 'pending')))
+            ->latest('id')
+            ->limit(12)
+            ->get()
+            ->map(fn (Testimonial $testimonial): array => [
+                'id' => $testimonial->id,
+                'body' => $testimonial->body,
+                'status' => $testimonial->status,
+                'author' => [
+                    'name' => $testimonial->author->name,
+                    'username' => $testimonial->author->username,
+                    'avatarUrl' => $testimonial->author->avatarUrl(),
+                ],
+            ]);
+
+        $albums = $user->photoAlbums()
+            ->withCount('photos')
+            ->latest('id')
+            ->get()
+            ->filter(fn ($album): bool => $access->canViewContent(
+                $user,
+                $album->visibility,
+                $viewer,
+            ))
+            ->map(fn ($album): array => [
+                'id' => $album->id,
+                'name' => $album->name,
+                'description' => $album->description,
+                'photoCount' => $album->photos_count,
+                'visibility' => $album->visibility,
+                'photos' => $album->photos()
+                    ->latest('id')
+                    ->limit(6)
+                    ->get()
+                    ->map(fn ($photo): array => [
+                        'id' => $photo->id,
+                        'caption' => $photo->caption,
+                        'url' => route('media.photos.show', $photo),
+                    ]),
+            ])
+            ->values();
+
+        $playlists = ProfileSoundtrack::playlists($user, $isOwner);
+
+        $activeTheme = $user->profileThemes()->where('is_active', true)->first();
+        $pendingFriendRequest = $viewer && ! $isOwner && ! $isFriend
+            ? Friendship::query()->where('status', 'pending')
+                ->whereIn('requester_id', [$viewer->id, $user->id])
+                ->whereIn('addressee_id', [$viewer->id, $user->id])
+                ->whereColumn('requester_id', '!=', 'addressee_id')
+                ->first()
+            : null;
+
+        $cover = $user->profile_cover;
+        $source = $cover['source'] ?? 'default';
+
+        return Inertia::render('profiles/show', [
+            'coverImages' => $isOwner ? User::COVER_IMAGES : [],
+            'profile' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'bio' => $user->bio,
+                'location' => $user->location,
+                'avatarUrl' => $user->avatarUrl(),
+                'cover' => [
+                    'source' => $source,
+                    'url' => match ($source) {
+                        'default' => null,
+                        'upload' => route('media.cover', [$user->username, 'v' => substr(sha1($cover['path']), 0, 12)]),
+                        default => "/images/themes/{$source}.webp",
+                    },
+                    'x' => $cover['x'] ?? 50,
+                    'y' => $cover['y'] ?? 50,
+                ],
+                'isPrivate' => $user->profile_is_private,
+                'online' => $user->show_online_status
+                    && ($isOwner || $user->last_active_at?->greaterThan(now()->subMinutes(5))),
+                'posts' => $posts,
+                'bulletins' => $bulletins,
+                'testimonials' => $testimonials,
+                'albums' => $albums,
+                'playlists' => $playlists,
+                'soundtrack' => ProfileSoundtrack::resolve($user, $playlists),
+                'theme' => $activeTheme?->styles,
+            ],
+            'isOwner' => $isOwner,
+            'previewing' => $previewing,
+            ...($isOwner ? $friends->presence($discussions->friendIds()) : ['onlineFriends' => []]),
+            'isFriend' => $isFriend,
+            'pendingFriendRequest' => $pendingFriendRequest ? [
+                'requestId' => $pendingFriendRequest->id,
+                'incoming' => $pendingFriendRequest->addressee_id === $viewer->id,
+            ] : null,
+            'canLeaveTestimonial' => $viewer !== null && $isFriend && ! $isOwner,
+            'featuredFriends' => User::query()
+                ->join('featured_friends', 'users.id', '=', 'featured_friends.friend_id')
+                ->where('featured_friends.user_id', $user->id)
+                ->orderBy('featured_friends.created_at')
+                ->limit(12)
+                ->get(['users.id', 'users.name', 'users.username', 'users.avatar_path'])
+                ->map(fn (User $friend): array => [
+                    'id' => $friend->id,
+                    'name' => $friend->name,
+                    'username' => $friend->username,
+                    'avatarUrl' => $friend->avatarUrl(),
+                ]),
+            'visitors' => $isOwner && $user->show_profile_visits
+                ? ProfileVisit::query()
+                    ->with('visitorUser:id,name,username,avatar_path')
+                    ->where('profile_user_id', $user->id)
+                    ->latest('visited_at')
+                    ->limit(12)
+                    ->get()
+                    ->map(fn (ProfileVisit $visit): array => [
+                        'name' => $visit->visitorUser->name,
+                        'username' => $visit->visitorUser->username,
+                        'avatarUrl' => $visit->visitorUser->avatarUrl(),
+                        'visitedAt' => $visit->visited_at->diffForHumans(),
+                    ])
+                : [],
+        ]);
+    }
+}
