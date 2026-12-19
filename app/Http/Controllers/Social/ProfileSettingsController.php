@@ -43,7 +43,7 @@ class ProfileSettingsController extends Controller
 
         $path = $data['source'] === 'upload' ? $oldPath : null;
         if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('profiles/covers', 'local');
+            $path = $request->file('image')->store('profiles/covers');
             if (! $path) {
                 throw ValidationException::withMessages(['image' => 'The cover could not be saved. Please try again.']);
             }
@@ -58,7 +58,7 @@ class ProfileSettingsController extends Controller
         $user->save();
 
         if ($oldPath && $oldPath !== $path) {
-            Storage::disk('local')->delete($oldPath);
+            Storage::disk()->delete($oldPath);
         }
 
         return back();
@@ -129,7 +129,7 @@ class ProfileSettingsController extends Controller
 
         if ($avatar) {
             try {
-                $avatarPath = $avatar->store('profiles/avatars', 'local');
+                $avatarPath = $avatar->store('profiles/avatars');
             } catch (\ValueError $exception) {
                 report($exception);
 
@@ -150,7 +150,7 @@ class ProfileSettingsController extends Controller
         $user->fill($validated)->save();
 
         if ($avatar && $oldAvatarPath) {
-            Storage::disk('local')->delete($oldAvatarPath);
+            Storage::disk()->delete($oldAvatarPath);
         }
 
     }

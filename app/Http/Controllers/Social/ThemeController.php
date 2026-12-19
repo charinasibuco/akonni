@@ -58,7 +58,7 @@ class ThemeController extends Controller
         $url = $request->boolean('remove_wallpaper') ? null : $previous;
 
         if ($request->hasFile('wallpaper')) {
-            $path = $request->file('wallpaper')->store('profiles/wallpapers', 'local');
+            $path = $request->file('wallpaper')->store('profiles/wallpapers');
             if (! $path) {
                 throw ValidationException::withMessages(['wallpaper' => 'Could not store the wallpaper. Please try again.']);
             }
@@ -78,13 +78,13 @@ class ThemeController extends Controller
             });
         } catch (\Throwable $error) {
             if (isset($path)) {
-                Storage::disk('local')->delete($path);
+                Storage::disk()->delete($path);
             }
             throw $error;
         }
 
         if ($previous && $previous !== $url) {
-            Storage::disk('local')->delete('profiles/wallpapers/'.basename($previous));
+            Storage::disk()->delete('profiles/wallpapers/'.basename($previous));
         }
 
         return to_route('profile-themes.edit');
@@ -157,7 +157,7 @@ class ThemeController extends Controller
 
         $profileTheme->delete();
         if ($url = $profileTheme->styles['wallpaper_url'] ?? null) {
-            Storage::disk('local')->delete('profiles/wallpapers/'.basename($url));
+            Storage::disk()->delete('profiles/wallpapers/'.basename($url));
         }
 
         return to_route('profile-themes.edit');

@@ -100,7 +100,7 @@ class MusicController extends Controller
             isset($data['audio']) => '',
             default => ProfileSoundtrack::validatedUrl($data['url']),
         };
-        $path = $request->file('audio')?->store('profile-audio/'.$user->id, 'local');
+        $path = $request->file('audio')?->store('profile-audio/'.$user->id);
         abort_if($path === false, 500);
 
         try {
@@ -125,7 +125,7 @@ class MusicController extends Controller
             });
         } catch (Throwable $exception) {
             if ($path) {
-                Storage::disk('local')->delete($path);
+                Storage::disk()->delete($path);
             }
             throw $exception;
         }
@@ -142,7 +142,7 @@ class MusicController extends Controller
         if (($user->soundtrack['playlistId'] ?? null) === $playlist->id) {
             $user->forceFill(['soundtrack' => null])->save();
         }
-        Storage::disk('local')->delete($paths->all());
+        Storage::disk()->delete($paths->all());
 
         return back();
     }
@@ -156,7 +156,7 @@ class MusicController extends Controller
             $user->forceFill(['soundtrack' => null])->save();
         }
         if ($playlistTrack->audio_path) {
-            Storage::disk('local')->delete($playlistTrack->audio_path);
+            Storage::disk()->delete($playlistTrack->audio_path);
         }
 
         return back();

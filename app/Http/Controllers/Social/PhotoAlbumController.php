@@ -58,7 +58,7 @@ class PhotoAlbumController extends Controller
             'caption' => ['nullable', 'string', 'max:180'],
         ]);
         try {
-            $path = $validated['photo']->store('profiles/albums/'.$request->user()->id, 'local');
+            $path = $validated['photo']->store('profiles/albums/'.$request->user()->id);
         } catch (\ValueError $exception) {
             report($exception);
 
@@ -87,7 +87,7 @@ class PhotoAlbumController extends Controller
         abort_unless($photoAlbum->user_id === $request->user()->id, 403);
 
         $photoAlbum->photos()->pluck('path')->each(
-            fn (string $path): bool => Storage::disk('local')->delete($path),
+            fn (string $path): bool => Storage::disk()->delete($path),
         );
         $photoAlbum->delete();
 
@@ -98,7 +98,7 @@ class PhotoAlbumController extends Controller
     {
         abort_unless($profilePhoto->user_id === $request->user()->id, 403);
 
-        Storage::disk('local')->delete($profilePhoto->path);
+        Storage::disk()->delete($profilePhoto->path);
         $profilePhoto->delete();
 
         return back();

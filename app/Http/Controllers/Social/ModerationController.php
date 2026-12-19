@@ -97,7 +97,7 @@ class ModerationController extends Controller
         $photo = ProfilePhoto::query()->find($photoId);
 
         if ($photo) {
-            Storage::disk('local')->delete($photo->path);
+            Storage::disk()->delete($photo->path);
             $photo->delete();
         }
     }

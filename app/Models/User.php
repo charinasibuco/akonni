@@ -100,7 +100,7 @@ class User extends Authenticatable
             $paths = PlaylistTrack::query()->whereIn('playlist_id', $user->playlists()->select('id'))
                 ->whereNotNull('audio_path')->pluck('audio_path');
             if ($paths->isNotEmpty()) {
-                Storage::disk('local')->delete($paths->all());
+                Storage::disk()->delete($paths->all());
             }
         });
 

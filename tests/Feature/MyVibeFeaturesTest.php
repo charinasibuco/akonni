@@ -319,9 +319,10 @@ it('edits only the signed-in member’s about details from the profile', functio
 });
 
 it('stores photos privately and rejects unsupported image formats', function () {
-    Storage::fake('local');
+    config(['filesystems.default' => 's3']);
+    Storage::fake('s3');
     $owner = User::factory()->create();
-    $album = PhotoAlbum::factory()->create(['user_id' => $owner->id]);
+    $album = PhotoAlbum::factory()->create(['user_id' => $owner->id, 'visibility' => 'private']);
 
     $this->actingAs($owner)
         ->post(route('albums.photos.store', $album), [
@@ -337,7 +338,13 @@ it('stores photos privately and rejects unsupported image formats', function () 
         ->assertRedirect();
 
     $photo = ProfilePhoto::query()->firstOrFail();
-    expect(Storage::disk('local')->exists($photo->path))->toBeTrue();
+    Storage::disk('s3')->assertExists($photo->path);
+    $media = route('media.photos.show', $photo);
+    $this->actingAs($owner)->get($media)
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertStreamedContent(Storage::disk('s3')->get($photo->path));
+    $this->actingAs(User::factory()->create())->get($media)->assertNotFound();
 });
 
 it('stores profile avatars and updates the member avatar path', function () {

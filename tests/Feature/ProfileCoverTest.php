@@ -29,7 +29,8 @@ it('keeps a built-in cover and its position when the theme changes', function ()
 });
 
 it('protects uploaded covers, allows repositioning and removes replaced images', function () {
-    Storage::fake('local');
+    config(['filesystems.default' => 's3']);
+    Storage::fake('s3');
     $owner = User::factory()->create(['profile_is_private' => true]);
     $update = route('profiles.cover', $owner->username);
     $media = route('media.cover', $owner->username);
@@ -39,8 +40,11 @@ it('protects uploaded covers, allows repositioning and removes replaced images',
         ...$position, 'image' => UploadedFile::fake()->image('cover.jpg'),
     ])->assertSessionHasNoErrors()->assertRedirect();
     $path = $owner->fresh()->profile_cover['path'];
-    Storage::disk('local')->assertExists($path);
-    $this->get($media)->assertOk();
+    Storage::disk('s3')->assertExists($path);
+    $this->get($media)
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertStreamedContent(Storage::disk('s3')->get($path));
 
     $this->post($update, [...$position, 'x' => 100])->assertSessionHasNoErrors();
     expect($owner->fresh()->profile_cover)->toMatchArray(['path' => $path, 'x' => 100]);
@@ -51,7 +55,7 @@ it('protects uploaded covers, allows repositioning and removes replaced images',
     expect($owner->fresh()->profile_cover['path'])->toBe($path);
 
     $this->actingAs($owner)->post($update, [...$position, 'source' => 'default'])->assertSessionHasNoErrors();
-    Storage::disk('local')->assertMissing($path);
+    Storage::disk('s3')->assertMissing($path);
     $this->get($media)->assertNotFound();
 });
 
