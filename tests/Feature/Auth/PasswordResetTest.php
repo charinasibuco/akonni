@@ -25,6 +25,19 @@ test('reset password link can be requested', function () {
     Notification::assertSentTo($user, ResetPassword::class);
 });
 
+test('password reset link requests are limited by email and client address', function () {
+    Notification::fake();
+
+    $user = User::factory()->create();
+
+    for ($attempt = 0; $attempt < 3; $attempt++) {
+        $this->post(route('password.email'), ['email' => $user->email]);
+    }
+
+    $this->post(route('password.email'), ['email' => $user->email])
+        ->assertTooManyRequests();
+});
+
 test('reset password screen can be rendered', function () {
     Notification::fake();
 

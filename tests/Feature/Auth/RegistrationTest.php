@@ -57,4 +57,13 @@ class RegistrationTest extends TestCase
         $user = User::where('email', 'test@example.com')->first();
         $response->assertRedirect(route('dashboard'));
     }
+
+    public function test_registration_requests_are_rate_limited_per_ip(): void
+    {
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post(route('register.store'), [])->assertSessionHasErrors();
+        }
+
+        $this->post(route('register.store'), [])->assertTooManyRequests();
+    }
 }

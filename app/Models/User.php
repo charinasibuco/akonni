@@ -115,10 +115,29 @@ class User extends Authenticatable
     protected static function booted(): void
     {
         static::deleting(function (User $user): void {
-            $paths = PlaylistTrack::query()->whereIn('playlist_id', $user->playlists()->select('id'))
-                ->whereNotNull('audio_path')->pluck('audio_path');
-            if ($paths->isNotEmpty()) {
-                Storage::disk()->delete($paths->all());
+            $paths = collect([
+                $user->avatar_path,
+                $user->profile_cover['path'] ?? null,
+            ])
+                ->merge(ProfilePhoto::query()->where('user_id', $user->id)->pluck('path'))
+                ->merge(
+                    PlaylistTrack::query()->whereIn('playlist_id', $user->playlists()->select('id'))
+                        ->whereNotNull('audio_path')->pluck('audio_path')
+                )
+                ->merge($user->profileThemes()->get(['styles'])->map(function (ProfileTheme $theme): ?string {
+                    $wallpaperUrl = $theme->styles['wallpaper_url'] ?? null;
+                    $wallpaperPath = is_string($wallpaperUrl) ? parse_url($wallpaperUrl, PHP_URL_PATH) : null;
+
+                    return is_string($wallpaperPath)
+                        ? 'profiles/wallpapers/'.basename($wallpaperPath)
+                        : null;
+                }))
+                ->filter(static fn (mixed $path): bool => is_string($path) && $path !== '')
+                ->unique()
+                ->values();
+
+            if ($paths->isNotEmpty() && ! Storage::disk()->delete($paths->all())) {
+                throw new \RuntimeException('Unable to delete all user media.');
             }
         });
 

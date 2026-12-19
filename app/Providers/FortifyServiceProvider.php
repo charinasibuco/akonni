@@ -107,6 +107,20 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($throttleKey);
         });
 
+        RateLimiter::for('registration', function (Request $request): Limit {
+            return Limit::perMinute(5)->by('registration|'.$request->ip());
+        });
+
+        RateLimiter::for('password-reset', function (Request $request): array {
+            $email = $request->input('email');
+            $emailKey = is_string($email) ? hash('sha256', Str::lower($email)) : 'invalid';
+
+            return [
+                Limit::perMinute(3)->by('email|'.$emailKey.'|'.$request->ip()),
+                Limit::perMinute(10)->by('ip|'.$request->ip()),
+            ];
+        });
+
     }
 
     /**

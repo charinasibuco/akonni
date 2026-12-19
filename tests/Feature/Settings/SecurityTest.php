@@ -48,7 +48,7 @@ test('password can be updated', function () {
     $response = $this
         ->actingAs($user)
         ->from(route('security.edit'))
-        ->put(route('user-password.update'), [
+        ->put(route('settings.password.update'), [
             'current_password' => 'password',
             'password' => 'new-password',
             'password_confirmation' => 'new-password',
@@ -67,7 +67,7 @@ test('correct password must be provided to update password', function () {
     $response = $this
         ->actingAs($user)
         ->from(route('security.edit'))
-        ->put(route('user-password.update'), [
+        ->put(route('settings.password.update'), [
             'current_password' => 'wrong-password',
             'password' => 'new-password',
             'password_confirmation' => 'new-password',
