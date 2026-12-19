@@ -10,6 +10,7 @@ type Person = { name: string; username: string; avatarUrl: string | null };
 export default function PeopleSearch() {
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState(false);
+    const trigger = useRef<HTMLButtonElement>(null);
     const input = useRef<HTMLInputElement>(null);
     const root = useRef<HTMLDivElement>(null);
     const term = query.trim().replace(/^@+/, '').trim();
@@ -36,6 +37,7 @@ export default function PeopleSearch() {
         <div
             ref={root}
             className="people-search"
+            data-open={open || undefined}
             role="search"
             aria-label="People"
             onBlur={(event) => {
@@ -48,7 +50,11 @@ export default function PeopleSearch() {
             onKeyDown={(event) => {
                 if (event.key === 'Escape') {
                     event.preventDefault();
-                    input.current?.focus();
+                    if (trigger.current?.offsetWidth) {
+                        trigger.current.focus();
+                    } else {
+                        input.current?.focus();
+                    }
                     close();
                     return;
                 }
@@ -75,7 +81,24 @@ export default function PeopleSearch() {
                 }
             }}
         >
-            <label className="flex items-center gap-2 rounded-[inherit] px-3">
+            <button
+                type="button"
+                ref={trigger}
+                className="akonni-search-trigger"
+                aria-label="Search people"
+                aria-expanded={open}
+                onClick={() => {
+                    if (open) {
+                        close();
+                        return;
+                    }
+                    setOpen(true);
+                    requestAnimationFrame(() => input.current?.focus());
+                }}
+            >
+                <Search size={19} aria-hidden="true" />
+            </button>
+            <label className="akonni-search-field flex items-center gap-2 rounded-[inherit] px-3">
                 <Search size={17} className="shrink-0" aria-hidden />
                 <input
                     ref={input}

@@ -1,3 +1,7 @@
+import ProfileCover from '@/components/profile-cover';
+import { index as friendsIndex } from '@/routes/friends';
+import { index as musicIndex } from '@/routes/music';
+import { edit as customizeProfile } from '@/routes/profile-themes';
 import MessageSoundSwitch from '@/components/message-sound-switch';
 import { Link, usePage } from '@inertiajs/react';
 import {
@@ -98,7 +102,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                       label: 'My Profile',
                       href: profileUrl,
                       icon: UserRound,
-                      active: path === profileUrl,
+                      active: path === profileUrl || isEditorPage,
                   },
               ]
             : []),
@@ -124,10 +128,25 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
         },
     ];
 
+    const mobileLinks = [
+        links[0],
+        {
+            label: 'Friends',
+            href: friendsIndex.url(),
+            icon: Users,
+            active: path === friendsIndex.url(),
+            unread: undefined,
+        },
+        ...['Messages', 'Notifications', 'My Profile'].flatMap((label) =>
+            links.filter((link) => link.label === label),
+        ),
+    ];
+    const mobileNavigation = Boolean(user && !previewing);
+
     return (
         <div
             style={theme}
-            className={`min-h-screen bg-[#f7f5ff] text-[#20213d]${selected ? ' myvibe-site-theme' : ''}${panel ? ' myvibe-profile-layout' : ''}${isEditorPage ? ' myvibe-editor-layout' : ''}`}
+            className={`${mobileNavigation ? 'akonni-mobile-layout ' : ''}${previewing ? 'akonni-preview-layout ' : ''}min-h-screen bg-[#f7f5ff] text-[#20213d]${selected ? ' myvibe-site-theme' : ''}${panel ? ' myvibe-profile-layout' : ''}${isEditorPage ? ' myvibe-editor-layout' : ''}`}
         >
             <a
                 inert={previewing}
@@ -193,10 +212,13 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                             )}
                         </nav>
                     )}
-                    {user && <PeopleSearch key={path} />}
+                    {user && <PeopleSearch key={`people-search:${path}`} />}
                     {user ? (
-                        <details className="myvibe-account-menu">
-                            <summary>
+                        <details
+                            key={`account-menu:${path}`}
+                            className="myvibe-account-menu"
+                        >
+                            <summary aria-label="Account and page menu">
                                 <span className="myvibe-account-avatar">
                                     {initials(user.name)}
                                     {auth.avatarUrl && (
@@ -209,6 +231,24 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                 <ChevronDown size={16} aria-hidden="true" />
                             </summary>
                             <div className="myvibe-account-dropdown">
+                                <Link
+                                    className="akonni-mobile-only"
+                                    href={albumsIndex()}
+                                >
+                                    Photos
+                                </Link>
+                                <Link
+                                    className="akonni-mobile-only"
+                                    href={musicIndex()}
+                                >
+                                    Music
+                                </Link>
+                                <Link
+                                    className="akonni-mobile-only"
+                                    href={customizeProfile()}
+                                >
+                                    Customize profile
+                                </Link>
                                 <Link href="/profile/settings">
                                     <UserRound size={16} aria-hidden="true" />{' '}
                                     Edit profile
@@ -271,6 +311,19 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                     >
                         <ProfileWallpaper motion={motion} paused={paused} />
                         <div className="myvibe-profile-content myvibe-profile-arrangement mx-auto">
+                            {!isProfilePage && profilePanel?.cover && (
+                                <div className="myvibe-profile-hero akonni-shared-cover">
+                                    <ProfileCover
+                                        key={profilePanel.id}
+                                        saved={profilePanel.cover}
+                                        bio={profilePanel.bio ?? null}
+                                        location={profilePanel.location ?? null}
+                                        username={profilePanel.username}
+                                        images={profilePanel.coverImages ?? {}}
+                                        isOwner
+                                    />
+                                </div>
+                            )}
                             <ProfileSidebar
                                 key={panel.id}
                                 profile={panel}
@@ -288,6 +341,46 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                     children
                 )}
             </main>
+            {mobileNavigation && (
+                <nav
+                    aria-label="Mobile navigation"
+                    className="akonni-bottom-nav"
+                >
+                    {mobileLinks.map(
+                        ({ label, href, icon: Icon, active, unread }) => (
+                            <Link
+                                key={label}
+                                href={href}
+                                aria-current={active ? 'page' : undefined}
+                            >
+                                <span className="relative">
+                                    <Icon size={20} aria-hidden="true" />
+                                    {!!unread && (
+                                        <span
+                                            className="myvibe-unread"
+                                            aria-hidden="true"
+                                        >
+                                            {unread > 99 ? '99+' : unread}
+                                        </span>
+                                    )}
+                                </span>
+                                <span>
+                                    {label === 'My Profile'
+                                        ? 'Profile'
+                                        : label === 'Notifications'
+                                          ? 'Alerts'
+                                          : label}
+                                </span>
+                                {!!unread && (
+                                    <span className="sr-only">
+                                        , {unread} unread
+                                    </span>
+                                )}
+                            </Link>
+                        ),
+                    )}
+                </nav>
+            )}
             {!panel && !isEditorPage && (
                 <footer className="mx-auto max-w-7xl px-4 pb-8 text-center text-xs text-indigo-950/45 sm:px-6 lg:px-8">
                     AkonNi is just getting started. Make yourself at home.

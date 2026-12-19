@@ -1,41 +1,43 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import {
-    ArrowDown,
-    ArrowRight,
-    Heart,
-    Music2,
-    Sparkles,
-    Users,
-} from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { ArrowDown, ArrowRight, Music2 } from 'lucide-react';
 import AkonNiLogo from '@/components/myvibe-logo';
 import { Button } from '@/components/ui/button';
 import { getProfileThemeStyle } from '@/lib/profile-theme';
 import { dashboard, home, login, register } from '@/routes';
 
+const landingLogoColors = {
+    '--logo-primary': '#373260',
+    '--logo-secondary': '#6954af',
+    '--logo-accent': '#b53779',
+    '--logo-smiley': '#b53779',
+    '--logo-face': '#ffffff',
+} as CSSProperties;
+
 const highlights = [
     {
-        icon: Sparkles,
+        image: '/images/feature-profile.webp',
+        imageAlt: 'A personalized profile on a phone beside colour swatches',
         eyebrow: 'MAKE IT YOURS',
         title: 'A page with your personality',
         description:
             'Build a profile that feels like you, from the colours to the little details.',
-        color: 'bg-[#f3eaff] text-[#8151bd]',
     },
     {
-        icon: Music2,
+        image: '/images/feature-music.webp',
+        imageAlt: 'Blue headphones resting beside a vinyl record',
         eyebrow: 'SET THE MOOD',
         title: 'Your music, your moment',
         description:
             'Give your space a soundtrack and share the songs you have on repeat.',
-        color: 'bg-[#e8f1ff] text-[#3472c5]',
     },
     {
-        icon: Users,
+        image: '/images/feature-friends.webp',
+        imageAlt: 'Three friends laughing together at an outdoor café',
         eyebrow: 'FIND YOUR PEOPLE',
         title: 'Keep your circle close',
         description:
             'Reconnect with friends and catch up on the things they want to share.',
-        color: 'bg-[#fff0f5] text-[#c25483]',
     },
 ];
 
@@ -48,7 +50,7 @@ export default function Welcome() {
         <>
             <Head title="Your space. Your music. Your vibe." />
             <div
-                style={theme}
+                style={theme ?? landingLogoColors}
                 className={`min-h-screen overflow-hidden bg-[#faf9ff] text-[#242144]${theme ? ' myvibe-site-theme myvibe-welcome-theme' : ''}`}
             >
                 <header className="relative z-10 border-b border-indigo-100/80 bg-white/90 backdrop-blur">
@@ -107,23 +109,17 @@ export default function Welcome() {
                         <div className="pointer-events-none absolute top-32 -right-36 -z-10 size-96 rounded-full bg-[#f7c4dd]/35 blur-3xl" />
                         <div className="mx-auto grid min-h-[620px] max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:py-20">
                             <div className="myvibe-welcome-intro max-w-2xl">
-                                <div className="inline-flex items-center gap-2 rounded-full border border-[#ded8ff] bg-white/80 px-4 py-2 text-xs font-extrabold tracking-[0.14em] text-[#6b61a5] shadow-sm">
-                                    <Heart
-                                        className="size-3.5 fill-[#dc78aa] text-[#dc78aa]"
-                                        aria-hidden="true"
-                                    />
-                                    A LITTLE OLD SCHOOL. A LOT OF YOU.
-                                </div>
-                                <h1 className="mt-6 text-4xl leading-[1.08] font-black tracking-tight text-[#28244f] sm:text-5xl lg:text-6xl">
-                                    The internet feels better when it feels like{' '}
+                                <h1 className="text-4xl leading-[1.08] font-black tracking-tight text-[#28244f] sm:text-5xl lg:text-6xl">
+                                    A space for{' '}
                                     <span className="bg-gradient-to-r from-[#2675ec] via-[#8b4ed5] to-[#cf42aa] bg-clip-text text-transparent">
-                                        you.
+                                        being you.
                                     </span>
                                 </h1>
                                 <p className="mt-6 max-w-xl text-base leading-7 text-[#666482] sm:text-lg sm:leading-8">
-                                    AkonNi is your space to share what you love,
-                                    keep up with your people, and make a corner
-                                    of the internet feel like home.
+                                    AkonNi means “This is mine” in Ilonggo. Make
+                                    this corner of the internet your own with
+                                    the music, colours, and moments that feel
+                                    like you.
                                 </p>
                                 <div className="mt-8 flex flex-wrap items-center gap-3">
                                     {auth.user ? (
@@ -210,36 +206,36 @@ export default function Welcome() {
                             <div className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
                                 {highlights.map(
                                     ({
-                                        icon: Icon,
+                                        image,
+                                        imageAlt,
                                         eyebrow,
                                         title,
                                         description,
-                                        color,
                                     }) => (
                                         <article
                                             key={title}
-                                            className="rounded-3xl border border-indigo-100/80 bg-white p-6 shadow-sm shadow-indigo-950/[0.03] transition hover:-translate-y-1 hover:shadow-lg hover:shadow-indigo-950/[0.07]"
+                                            className="overflow-hidden rounded-3xl border border-indigo-100/80 bg-white shadow-sm shadow-indigo-950/[0.03]"
                                         >
-                                            <span
-                                                className={`flex size-12 items-center justify-center rounded-2xl ${color}`}
-                                            >
-                                                <Icon
-                                                    className="size-5"
-                                                    aria-hidden="true"
-                                                />
-                                            </span>
-                                            <p className="mt-5 text-[10px] font-extrabold tracking-[0.16em] text-[#837ca9]">
-                                                {eyebrow}
-                                            </p>
-                                            <h3 className="mt-2 text-lg font-extrabold text-[#302c59]">
-                                                {title}
-                                            </h3>
-                                            <p className="mt-2 text-sm leading-6 text-[#77748f]">
-                                                {description}
-                                            </p>
-                                            <p className="mt-4 text-[11px] font-bold text-[#9b80bd]">
-                                                COMING SOON
-                                            </p>
+                                            <img
+                                                src={image}
+                                                alt={imageAlt}
+                                                width={768}
+                                                height={512}
+                                                loading="lazy"
+                                                decoding="async"
+                                                className="aspect-[3/2] w-full border-b border-indigo-100/80 bg-indigo-50 object-cover"
+                                            />
+                                            <div className="p-5 sm:p-6">
+                                                <p className="text-[10px] font-extrabold tracking-[0.16em] text-[#837ca9]">
+                                                    {eyebrow}
+                                                </p>
+                                                <h3 className="mt-2 text-lg font-extrabold text-[#302c59]">
+                                                    {title}
+                                                </h3>
+                                                <p className="mt-2 text-sm leading-6 text-[#77748f]">
+                                                    {description}
+                                                </p>
+                                            </div>
                                         </article>
                                     ),
                                 )}
@@ -255,8 +251,7 @@ export default function Welcome() {
                             Your next favourite place is yours to make.
                         </h2>
                         <p className="mt-3 max-w-xl text-sm leading-6 text-[#74718e] sm:text-base">
-                            Come be part of the beginning. Your account is ready
-                            for the good stuff ahead.
+                            Create your profile and make yourself at home.
                         </p>
                         {!auth.user && (
                             <Button

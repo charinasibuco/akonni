@@ -46,7 +46,8 @@ class HandleInertiaRequests extends Middleware
             'messages.index', 'messages.show' => 'messages',
             'albums.index' => 'profile-media',
             'music.index' => 'profile-music',
-            'profile-settings.edit' => 'settings',
+            'profile-settings.edit', 'profile.edit', 'security.edit', 'appearance.edit', 'teams.index', 'teams.edit' => 'settings',
+            'moderation.reports.index', 'themes.show' => 'other',
             default => null,
         };
 
@@ -59,6 +60,10 @@ class HandleInertiaRequests extends Middleware
             ],
             'profilePanel' => fn () => $section && $user ? [
                 'section' => $section,
+                'cover' => $user->profileCover(),
+                'coverImages' => $user::COVER_IMAGES,
+                'bio' => $user->bio,
+                'location' => $user->location,
                 'id' => $user->id,
                 'name' => $user->name,
                 'username' => $user->username,

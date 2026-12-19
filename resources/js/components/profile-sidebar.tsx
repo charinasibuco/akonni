@@ -1,3 +1,4 @@
+import type { Cover } from '@/components/profile-cover';
 import AvatarEditor from '@/components/avatar-editor';
 import { Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
@@ -32,6 +33,10 @@ export type ProfileIdentity = {
 };
 export type ProfilePanel = ProfileIdentity & {
     section?: string;
+    cover?: Cover;
+    coverImages?: Record<string, string>;
+    bio?: string | null;
+    location?: string | null;
 
     hasTestimonials: boolean;
     hasMusic?: boolean;
@@ -157,8 +162,54 @@ export default function ProfileSidebar({
         return () => window.removeEventListener('hashchange', syncSection);
     }, [profile.id, profile.section]);
 
+    const mobileSections = [
+        'profile-top',
+        'profile-friends',
+        'profile-media',
+        'profile-music',
+    ];
+
+    function renderSection(
+        { id, label, icon: Icon, route }: (typeof sections)[number],
+        showIcon = true,
+    ) {
+        const content = (
+            <>
+                {showIcon && <Icon size={19} aria-hidden="true" />} {label}
+            </>
+        );
+        const hash = '#' + id;
+        if (route || profile.section) {
+            return (
+                <Link
+                    key={id}
+                    href={
+                        route ??
+                        show.url(profile.username) +
+                            (id === 'profile-top' ? '' : hash)
+                    }
+                    aria-current={profile.section === id ? 'page' : undefined}
+                >
+                    {content}
+                </Link>
+            );
+        }
+        return (
+            <a
+                key={id}
+                href={hash}
+                aria-current={activeSection === id ? 'location' : undefined}
+            >
+                {content}
+            </a>
+        );
+    }
+
     return (
-        <aside className="myvibe-profile-sidebar">
+        <aside
+            className="myvibe-profile-sidebar"
+            data-section-page={!!profile.section || undefined}
+        >
             <div
                 className="myvibe-panel myvibe-profile-menu"
                 data-profile-page={!profile.section || undefined}
@@ -175,47 +226,32 @@ export default function ProfileSidebar({
                     )}
                     <ProfileStatus profile={profile} />
                     <p className="myvibe-muted">@{profile.username}</p>
+                    {isOwner && (
+                        <Link
+                            href={customize()}
+                            className="myvibe-primary akonni-customize-profile"
+                            aria-label="Customize profile"
+                            title="Customize profile"
+                        >
+                            <Palette size={21} aria-hidden="true" />
+                        </Link>
+                    )}
                 </div>
                 <nav
                     aria-label="Profile navigation"
                     className="myvibe-profile-side-nav"
                 >
-                    {sections.map(({ id, label, icon: Icon, route }) =>
-                        route ? (
-                            <Link
-                                key={id}
-                                href={route}
-                                aria-current={
-                                    profile.section === id ? 'page' : undefined
-                                }
-                            >
-                                <Icon size={19} aria-hidden="true" /> {label}
-                            </Link>
-                        ) : profile.section ? (
-                            <Link
-                                key={id}
-                                href={
-                                    show.url(profile.username) +
-                                    (id === 'profile-top' ? '' : '#' + id)
-                                }
-                            >
-                                <Icon size={19} aria-hidden="true" /> {label}
-                            </Link>
-                        ) : (
-                            <a
-                                key={id}
-                                href={`#${id}`}
-                                aria-current={
-                                    activeSection === id
-                                        ? 'location'
-                                        : undefined
-                                }
-                            >
-                                <Icon size={19} aria-hidden="true" /> {label}
-                            </a>
-                        ),
-                    )}
+                    {sections.map((section) => renderSection(section))}
                 </nav>
+                <nav
+                    aria-label="Profile sections"
+                    className="akonni-profile-tabs"
+                >
+                    {sections
+                        .filter(({ id }) => mobileSections.includes(id))
+                        .map((section) => renderSection(section, false))}
+                </nav>
+
                 {motion && (
                     <div className="mt-2 text-center">
                         <button

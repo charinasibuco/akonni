@@ -89,6 +89,24 @@ class User extends Authenticatable
         'blue-sadness' => 'Blue Sadness',
     ];
 
+    /** @return array{source: string, url: string|null, x: int, y: int} */
+    public function profileCover(): array
+    {
+        $cover = $this->profile_cover;
+        $source = $cover['source'] ?? 'default';
+
+        return [
+            'source' => $source,
+            'url' => match ($source) {
+                'default' => null,
+                'upload' => route('media.cover', [$this->username, 'v' => substr(sha1($cover['path']), 0, 12)]),
+                default => "/images/themes/{$source}.webp",
+            },
+            'x' => $cover['x'] ?? 50,
+            'y' => $cover['y'] ?? 50,
+        ];
+    }
+
     public function avatarUrl(): ?string
     {
         return $this->avatar_path ? route('media.avatar', [$this->username, 'v' => substr(sha1($this->avatar_path), 0, 12)]) : null;

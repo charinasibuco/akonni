@@ -90,178 +90,225 @@ export default function ProfileThemeControls({
 
     return (
         <div className="myvibe-editor-fields">
-            <h3>Wallpaper</h3>
-            <WallpaperCrop
-                styles={styles}
-                onChange={onChange}
-                onWallpaper={onWallpaper}
-            />
-            {!styles.wallpaper_url && (
-                <label>
-                    Background artwork
-                    <select
-                        value={styles.background_image ?? ''}
-                        onChange={(event) =>
-                            update(
-                                'background_image',
-                                event.target.value || null,
-                            )
-                        }
-                    >
-                        <option value="">Colour only</option>
-                        {presets.map((preset) => (
-                            <option
-                                key={preset.slug}
-                                value={String(
-                                    preset.styles.background_image ?? '',
-                                )}
+            <details
+                className="akonni-editor-group"
+                open={
+                    typeof window !== 'undefined' &&
+                    window.matchMedia('(min-width: 768px)').matches
+                }
+            >
+                <summary>Wallpaper</summary>
+                <div className="myvibe-editor-fields">
+                    <WallpaperCrop
+                        styles={styles}
+                        onChange={onChange}
+                        onWallpaper={onWallpaper}
+                    />
+                    {!styles.wallpaper_url && (
+                        <label>
+                            Background artwork
+                            <select
+                                value={styles.background_image ?? ''}
+                                onChange={(event) =>
+                                    update(
+                                        'background_image',
+                                        event.target.value || null,
+                                    )
+                                }
                             >
-                                {preset.name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-            )}
-            {colour('background', 'Background colour')}
-            <fieldset className="grid min-w-0 gap-3 rounded-xl border border-current/20 p-3">
-                <legend className="px-1 text-sm font-bold">
-                    Background motion
-                </legend>
-                <label>
-                    Effect
-                    <select
-                        value={styles.motion_effect}
-                        onChange={(event) =>
-                            update(
-                                'motion_effect',
-                                event.target
-                                    .value as ProfileThemeStyles['motion_effect'],
-                            )
-                        }
-                    >
-                        {Object.entries(motionEffects).map(
-                            ([effect, label]) => (
-                                <option value={effect} key={effect}>
-                                    {label}
-                                </option>
-                            ),
-                        )}
-                    </select>
-                </label>
-                <div className="grid grid-cols-2 gap-3">
+                                <option value="">Colour only</option>
+                                {presets.map((preset) => (
+                                    <option
+                                        key={preset.slug}
+                                        value={String(
+                                            preset.styles.background_image ??
+                                                '',
+                                        )}
+                                    >
+                                        {preset.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
+                    {colour('background', 'Background colour')}
+                </div>
+            </details>
+            <details
+                className="akonni-editor-group"
+                open={
+                    typeof window !== 'undefined' &&
+                    window.matchMedia('(min-width: 768px)').matches
+                }
+            >
+                <summary>Background motion</summary>
+                <fieldset
+                    aria-label="Background motion"
+                    className="grid min-w-0 gap-3 rounded-xl border border-current/20 p-3"
+                >
                     <label>
-                        Intensity
+                        Effect
                         <select
-                            disabled={styles.motion_effect === 'none'}
-                            value={styles.motion_intensity}
+                            value={styles.motion_effect}
                             onChange={(event) =>
                                 update(
-                                    'motion_intensity',
+                                    'motion_effect',
                                     event.target
-                                        .value as ProfileThemeStyles['motion_intensity'],
+                                        .value as ProfileThemeStyles['motion_effect'],
                                 )
                             }
                         >
-                            <option value="gentle">Gentle</option>
-                            <option value="full">Full</option>
+                            {Object.entries(motionEffects).map(
+                                ([effect, label]) => (
+                                    <option value={effect} key={effect}>
+                                        {label}
+                                    </option>
+                                ),
+                            )}
+                        </select>
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                        <label>
+                            Intensity
+                            <select
+                                disabled={styles.motion_effect === 'none'}
+                                value={styles.motion_intensity}
+                                onChange={(event) =>
+                                    update(
+                                        'motion_intensity',
+                                        event.target
+                                            .value as ProfileThemeStyles['motion_intensity'],
+                                    )
+                                }
+                            >
+                                <option value="gentle">Gentle</option>
+                                <option value="full">Full</option>
+                            </select>
+                        </label>
+                        <label>
+                            Speed
+                            <select
+                                disabled={styles.motion_effect === 'none'}
+                                value={styles.motion_speed}
+                                onChange={(event) =>
+                                    update(
+                                        'motion_speed',
+                                        event.target
+                                            .value as ProfileThemeStyles['motion_speed'],
+                                    )
+                                }
+                            >
+                                <option value="slow">Slow</option>
+                                <option value="normal">Normal</option>
+                                <option value="fast">Fast</option>
+                            </select>
+                        </label>
+                    </div>
+                    {styles.motion_effect !== 'none' && (
+                        <button
+                            type="button"
+                            className="myvibe-editor-button justify-self-start"
+                            onClick={motion.toggle}
+                        >
+                            {motion.paused ? 'Play preview' : 'Pause preview'}
+                        </button>
+                    )}
+                </fieldset>
+            </details>
+            <details
+                className="akonni-editor-group"
+                open={
+                    typeof window !== 'undefined' &&
+                    window.matchMedia('(min-width: 768px)').matches
+                }
+            >
+                <summary>Colours & fonts</summary>
+                <div className="myvibe-editor-fields">
+                    {colour('primary', 'Main colour')}
+                    {colour('text', 'Text colour')}
+                    <label>
+                        Heading font
+                        <select
+                            value={styles.heading_font}
+                            onChange={(event) =>
+                                update(
+                                    'heading_font',
+                                    event.target
+                                        .value as ProfileThemeStyles['heading_font'],
+                                )
+                            }
+                        >
+                            {headingFonts.map((font) => (
+                                <option key={font}>{font}</option>
+                            ))}
                         </select>
                     </label>
                     <label>
-                        Speed
+                        Body font
                         <select
-                            disabled={styles.motion_effect === 'none'}
-                            value={styles.motion_speed}
+                            value={styles.body_font}
                             onChange={(event) =>
                                 update(
-                                    'motion_speed',
+                                    'body_font',
                                     event.target
-                                        .value as ProfileThemeStyles['motion_speed'],
+                                        .value as ProfileThemeStyles['body_font'],
                                 )
                             }
                         >
-                            <option value="slow">Slow</option>
-                            <option value="normal">Normal</option>
-                            <option value="fast">Fast</option>
+                            {bodyFonts.map((font) => (
+                                <option key={font}>{font}</option>
+                            ))}
+                        </select>
+                    </label>
+                    <label>
+                        Panel transparency: {styles.transparency}%
+                        <input
+                            type="range"
+                            min={55}
+                            max={100}
+                            value={styles.transparency}
+                            onChange={(event) =>
+                                update(
+                                    'transparency',
+                                    Number(event.target.value),
+                                )
+                            }
+                        />
+                    </label>
+                    <label>
+                        Button style
+                        <select
+                            value={styles.button_radius}
+                            onChange={(event) =>
+                                update(
+                                    'button_radius',
+                                    Number(event.target.value),
+                                )
+                            }
+                        >
+                            {[
+                                ...new Set([
+                                    4,
+                                    8,
+                                    10,
+                                    16,
+                                    24,
+                                    999,
+                                    styles.button_radius,
+                                ]),
+                            ]
+                                .sort((a, b) => a - b)
+                                .map((radius) => (
+                                    <option key={radius} value={radius}>
+                                        {radius === 999
+                                            ? 'Pill'
+                                            : `Rounded ${radius}px`}
+                                    </option>
+                                ))}
                         </select>
                     </label>
                 </div>
-                {styles.motion_effect !== 'none' && (
-                    <button
-                        type="button"
-                        className="myvibe-editor-button justify-self-start"
-                        onClick={motion.toggle}
-                    >
-                        {motion.paused ? 'Play preview' : 'Pause preview'}
-                    </button>
-                )}
-            </fieldset>
-            {colour('primary', 'Main colour')}
-            {colour('text', 'Text colour')}
-            <label>
-                Heading font
-                <select
-                    value={styles.heading_font}
-                    onChange={(event) =>
-                        update(
-                            'heading_font',
-                            event.target
-                                .value as ProfileThemeStyles['heading_font'],
-                        )
-                    }
-                >
-                    {headingFonts.map((font) => (
-                        <option key={font}>{font}</option>
-                    ))}
-                </select>
-            </label>
-            <label>
-                Body font
-                <select
-                    value={styles.body_font}
-                    onChange={(event) =>
-                        update(
-                            'body_font',
-                            event.target
-                                .value as ProfileThemeStyles['body_font'],
-                        )
-                    }
-                >
-                    {bodyFonts.map((font) => (
-                        <option key={font}>{font}</option>
-                    ))}
-                </select>
-            </label>
-            <label>
-                Panel transparency: {styles.transparency}%
-                <input
-                    type="range"
-                    min={55}
-                    max={100}
-                    value={styles.transparency}
-                    onChange={(event) =>
-                        update('transparency', Number(event.target.value))
-                    }
-                />
-            </label>
-            <label>
-                Button style
-                <select
-                    value={styles.button_radius}
-                    onChange={(event) =>
-                        update('button_radius', Number(event.target.value))
-                    }
-                >
-                    {[...new Set([4, 8, 10, 16, 24, 999, styles.button_radius])]
-                        .sort((a, b) => a - b)
-                        .map((radius) => (
-                            <option key={radius} value={radius}>
-                                {radius === 999
-                                    ? 'Pill'
-                                    : `Rounded ${radius}px`}
-                            </option>
-                        ))}
-                </select>
-            </label>
+            </details>
             <details>
                 <summary>Advanced colours</summary>
                 <div className="myvibe-editor-fields">

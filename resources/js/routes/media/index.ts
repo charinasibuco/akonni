@@ -206,7 +206,7 @@ cover.head = (args: { user: string | { username: string } } | [user: string | { 
     cover.form = coverForm
 /**
 * @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:35
+ * @see app/Http/Controllers/Social/MediaController.php:32
  * @route '/media/wallpapers/{filename}'
  */
 export const wallpaper = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -221,7 +221,7 @@ wallpaper.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:35
+ * @see app/Http/Controllers/Social/MediaController.php:32
  * @route '/media/wallpapers/{filename}'
  */
 wallpaper.url = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -249,7 +249,7 @@ wallpaper.url = (args: { filename: string | number } | [filename: string | numbe
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:35
+ * @see app/Http/Controllers/Social/MediaController.php:32
  * @route '/media/wallpapers/{filename}'
  */
 wallpaper.get = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -258,7 +258,7 @@ wallpaper.get = (args: { filename: string | number } | [filename: string | numbe
 })
 /**
 * @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:35
+ * @see app/Http/Controllers/Social/MediaController.php:32
  * @route '/media/wallpapers/{filename}'
  */
 wallpaper.head = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -268,7 +268,7 @@ wallpaper.head = (args: { filename: string | number } | [filename: string | numb
 
     /**
 * @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:35
+ * @see app/Http/Controllers/Social/MediaController.php:32
  * @route '/media/wallpapers/{filename}'
  */
     const wallpaperForm = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -278,7 +278,7 @@ wallpaper.head = (args: { filename: string | number } | [filename: string | numb
 
             /**
 * @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:35
+ * @see app/Http/Controllers/Social/MediaController.php:32
  * @route '/media/wallpapers/{filename}'
  */
         wallpaperForm.get = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -287,7 +287,7 @@ wallpaper.head = (args: { filename: string | number } | [filename: string | numb
         })
             /**
 * @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:35
+ * @see app/Http/Controllers/Social/MediaController.php:32
  * @route '/media/wallpapers/{filename}'
  */
         wallpaperForm.head = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -303,7 +303,7 @@ wallpaper.head = (args: { filename: string | number } | [filename: string | numb
     wallpaper.form = wallpaperForm
 /**
 * @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:49
+ * @see app/Http/Controllers/Social/MediaController.php:42
  * @route '/media/audio/{playlistTrack}'
  */
 export const audio = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -318,7 +318,7 @@ audio.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:49
+ * @see app/Http/Controllers/Social/MediaController.php:42
  * @route '/media/audio/{playlistTrack}'
  */
 audio.url = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -351,7 +351,7 @@ audio.url = (args: { playlistTrack: number | { id: number } } | [playlistTrack: 
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:49
+ * @see app/Http/Controllers/Social/MediaController.php:42
  * @route '/media/audio/{playlistTrack}'
  */
 audio.get = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -360,7 +360,7 @@ audio.get = (args: { playlistTrack: number | { id: number } } | [playlistTrack: 
 })
 /**
 * @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:49
+ * @see app/Http/Controllers/Social/MediaController.php:42
  * @route '/media/audio/{playlistTrack}'
  */
 audio.head = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -370,7 +370,7 @@ audio.head = (args: { playlistTrack: number | { id: number } } | [playlistTrack:
 
     /**
 * @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:49
+ * @see app/Http/Controllers/Social/MediaController.php:42
  * @route '/media/audio/{playlistTrack}'
  */
     const audioForm = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -380,7 +380,7 @@ audio.head = (args: { playlistTrack: number | { id: number } } | [playlistTrack:
 
             /**
 * @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:49
+ * @see app/Http/Controllers/Social/MediaController.php:42
  * @route '/media/audio/{playlistTrack}'
  */
         audioForm.get = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -389,7 +389,7 @@ audio.head = (args: { playlistTrack: number | { id: number } } | [playlistTrack:
         })
             /**
 * @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:49
+ * @see app/Http/Controllers/Social/MediaController.php:42
  * @route '/media/audio/{playlistTrack}'
  */
         audioForm.head = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

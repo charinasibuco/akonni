@@ -148,9 +148,6 @@ class ProfileController extends Controller
                 ->first()
             : null;
 
-        $cover = $user->profile_cover;
-        $source = $cover['source'] ?? 'default';
-
         return Inertia::render('profiles/show', [
             'coverImages' => $isOwner ? User::COVER_IMAGES : [],
             'profile' => [
@@ -160,16 +157,7 @@ class ProfileController extends Controller
                 'bio' => $user->bio,
                 'location' => $user->location,
                 'avatarUrl' => $user->avatarUrl(),
-                'cover' => [
-                    'source' => $source,
-                    'url' => match ($source) {
-                        'default' => null,
-                        'upload' => route('media.cover', [$user->username, 'v' => substr(sha1($cover['path']), 0, 12)]),
-                        default => "/images/themes/{$source}.webp",
-                    },
-                    'x' => $cover['x'] ?? 50,
-                    'y' => $cover['y'] ?? 50,
-                ],
+                'cover' => $user->profileCover(),
                 'isPrivate' => $user->profile_is_private,
                 'online' => $user->show_online_status
                     && ($isOwner || $user->last_active_at?->greaterThan(now()->subMinutes(5))),

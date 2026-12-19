@@ -1,3 +1,4 @@
+import { Maximize, Eye } from 'lucide-react';
 import { useProfileMotion } from '@/hooks/use-profile-motion';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
@@ -98,8 +99,20 @@ export default function Customize({
             },
         });
     }
-    const preview = useRef<HTMLElement>(null);
     const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
+    useEffect(() => {
+        if (!dirty) return;
+        return router.on('before', ({ detail: { visit } }) => {
+            if (
+                !visit.prefetch &&
+                visit.method === 'get' &&
+                visit.url.pathname !== window.location.pathname
+            ) {
+                return window.confirm('Discard your unsaved changes?');
+            }
+        });
+    }, [dirty]);
+
     const selectedTemplate =
         draft.id === null ? draft.styles.preset_slug : null;
     const canReset =
@@ -274,17 +287,6 @@ export default function Customize({
                     >
                         <div className="myvibe-editor-control-heading">
                             <h2>Customize your look</h2>
-                            <button
-                                type="button"
-                                className="myvibe-editor-mobile-preview"
-                                onClick={() =>
-                                    preview.current?.scrollIntoView({
-                                        block: 'start',
-                                    })
-                                }
-                            >
-                                Go to preview ↑
-                            </button>
                             <div
                                 className="myvibe-editor-tabs"
                                 role="tablist"
@@ -390,7 +392,7 @@ export default function Customize({
                                                 {presets.length} designs
                                             </span>
                                         </div>
-                                        <div className="myvibe-theme-grid">
+                                        <div className="myvibe-theme-grid akonni-template-strip">
                                             {presets.map((preset) => (
                                                 <button
                                                     type="button"
@@ -609,18 +611,7 @@ export default function Customize({
                                           ? 'Saved theme selected'
                                           : 'Previewing a new theme')}
                             </p>
-                            <button
-                                type="button"
-                                className="myvibe-editor-mobile-preview"
-                                onClick={() =>
-                                    preview.current?.scrollIntoView({
-                                        block: 'start',
-                                    })
-                                }
-                            >
-                                Go to preview ↑
-                            </button>
-                            <div className="flex flex-wrap gap-2">
+                            <div className="akonni-editor-save-row flex flex-wrap gap-2">
                                 <button
                                     type="button"
                                     className="myvibe-editor-button"
@@ -649,13 +640,15 @@ export default function Customize({
                         </footer>
                     </section>
                     <section
-                        ref={preview}
                         className="myvibe-editor-card myvibe-editor-preview"
                         aria-label="Live profile preview"
                     >
                         <header className="myvibe-editor-preview-heading">
                             <div>
-                                <h2>Live profile preview</h2>
+                                <h2>
+                                    <Eye size={18} aria-hidden="true" />
+                                    Live preview
+                                </h2>
                                 <p>
                                     Read-only preview. Changes stay private
                                     until you save and activate.
@@ -669,7 +662,7 @@ export default function Customize({
                                     dialog.current?.showModal();
                                 }}
                             >
-                                View full profile preview
+                                <Maximize size={16} aria-hidden="true" /> Expand
                             </button>
                         </header>
                         <div className="myvibe-editor-preview-scroll">

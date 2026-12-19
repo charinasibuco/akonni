@@ -50,15 +50,15 @@ export default function Dashboard({
                 open={pendingInvitations.length > 0 && showInvitations}
                 onOpenChange={setShowInvitations}
             />
-            <div className="space-y-6">
-                <section className="myvibe-panel myvibe-dashboard-heading rounded-[2rem] bg-gradient-to-br from-[#4c478a] via-[#7269b5] to-[#bc76a4] p-7 text-white shadow-xl">
+            <div className="akonni-home space-y-6">
+                <section className="myvibe-panel myvibe-dashboard-heading rounded-[2rem] bg-gradient-to-br from-[#4c478a] via-[#7269b5] to-[#bc76a4] p-4 text-white shadow-xl sm:p-7">
                     <p className="myvibe-muted text-xs font-bold tracking-widest text-white/75">
                         WELCOME BACK TO YOUR SPACE
                     </p>
                     <h1 className="mt-2 text-3xl font-black sm:text-4xl">
                         Hey, {auth.user.name.split(' ')[0]}.
                     </h1>
-                    <p className="myvibe-muted mt-2 max-w-xl text-white/85">
+                    <p className="myvibe-muted mt-2 hidden max-w-xl text-white/85 sm:block">
                         Catch up with your people, leave a shoutout, and make
                         your profile feel like you.
                     </p>

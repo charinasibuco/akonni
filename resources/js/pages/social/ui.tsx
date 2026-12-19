@@ -14,11 +14,8 @@ export function SocialPage({
             <Head title={title} />
             <div className="myvibe-social-content mx-auto w-full max-w-5xl min-w-0 space-y-5 rounded-3xl p-4 sm:p-6">
                 <header className="myvibe-profile-heading">
-                    <p className="text-xs font-bold tracking-[.18em] text-violet-500 uppercase">
-                        Your space. Your music. Your vibe.
-                    </p>
                     <h1
-                        className="mt-1 text-3xl font-black"
+                        className="text-2xl font-black sm:text-3xl"
                         style={{
                             color: 'var(--myvibe-text-color, #292550)',
                             fontFamily: 'var(--myvibe-heading-font, inherit)',

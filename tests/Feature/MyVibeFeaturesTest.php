@@ -69,9 +69,20 @@ it('shows only visible active friends in the private sidebar of your own profile
         ->where('profilePanel.username', $owner->username)
         ->has('profilePanel.onlineFriends', 1)
         ->where('profilePanel.onlineFriends.0.id', $active->id));
-    $this->get(route('notifications.index'))->assertInertia(fn (Assert $page) => $page
+    $this->post(route('profiles.cover', $owner->username), ['source' => 'dreamy-cloud', 'x' => 28, 'y' => 72])
+        ->assertSessionHasNoErrors();
+    $this->actingAs($owner->refresh())->get(route('notifications.index'))->assertInertia(fn (Assert $page) => $page
         ->where('profilePanel.section', 'notifications')
-        ->where('profilePanel.id', $owner->id));
+        ->where('profilePanel.id', $owner->id)
+        ->where('profilePanel.cover.url', '/images/themes/dreamy-cloud.webp')
+        ->where('profilePanel.cover.x', 28)
+        ->where('profilePanel.cover.y', 72));
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('profilePanel', null));
+    foreach (['profile.edit' => 'settings', 'appearance.edit' => 'settings', 'teams.index' => 'settings'] as $route => $section) {
+        $this->get(route($route))->assertInertia(fn (Assert $page) => $page
+            ->where('profilePanel.section', $section)
+            ->where('profilePanel.id', $owner->id));
+    }
     $this->get(route('profile-themes.edit'))->assertInertia(fn (Assert $page) => $page
         ->where('profilePanel', null));
     $this->actingAs($active)->get($url)->assertInertia(fn (Assert $page) => $page

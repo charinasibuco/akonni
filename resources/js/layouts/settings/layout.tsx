@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
+import { TeamSwitcher } from '@/components/team-switcher';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -46,8 +47,11 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
             <div className="flex flex-col lg:flex-row lg:space-x-12">
                 <aside className="w-full max-w-xl lg:w-48">
+                    <div className="mb-2">
+                        <TeamSwitcher inHeader />
+                    </div>
                     <nav
-                        className="flex flex-col space-y-1 space-x-0"
+                        className="grid grid-cols-2 gap-1 sm:flex sm:flex-col"
                         aria-label="Settings"
                     >
                         {sidebarNavItems.map((item, index) => (
@@ -56,7 +60,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 size="sm"
                                 variant="ghost"
                                 asChild
-                                className={cn('w-full justify-start', {
+                                className={cn('min-h-11 w-full justify-start', {
                                     'bg-muted': isCurrentOrParentUrl(item.href),
                                 })}
                             >

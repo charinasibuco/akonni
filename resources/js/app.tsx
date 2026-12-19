@@ -23,7 +23,7 @@ void createInertiaApp({
                 return AuthLayout;
             case name.startsWith('settings/'):
             case name.startsWith('teams/'):
-                return [AppLayout, SettingsLayout];
+                return [MyVibeLayout, SettingsLayout];
             default:
                 return AppLayout;
         }
