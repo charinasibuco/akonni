@@ -55,20 +55,26 @@ class ProfileSoundtrack
     {
         return $user->playlists()->with('tracks')
             ->when(! $owner, fn ($query) => $query->where('is_public', true))
-            ->latest('id')->get()->map(fn (Playlist $playlist): array => [
-                'id' => $playlist->id,
-                'name' => $playlist->name,
-                'description' => $playlist->description,
-                'isPublic' => $playlist->is_public,
-                'tracks' => $playlist->tracks->map(fn (PlaylistTrack $track): array => [
-                    'id' => $track->id,
-                    'title' => $track->title,
-                    'artist' => $track->artist,
-                    'url' => $track->audio_path ? route('media.audio', $track) : $track->url,
-                    'youtubeId' => self::youtubeId($track->url),
-                    'position' => $track->position,
-                ]),
-            ]);
+            ->latest('id')->get()->map(self::serializePlaylist(...));
+    }
+
+    /** @return array<string, mixed> */
+    public static function serializePlaylist(Playlist $playlist): array
+    {
+        return [
+            'id' => $playlist->id,
+            'name' => $playlist->name,
+            'description' => $playlist->description,
+            'isPublic' => $playlist->is_public,
+            'tracks' => $playlist->tracks->map(fn (PlaylistTrack $track): array => [
+                'id' => $track->id,
+                'title' => $track->title,
+                'artist' => $track->artist,
+                'url' => $track->audio_path ? route('media.audio', $track) : $track->url,
+                'youtubeId' => self::youtubeId($track->url),
+                'position' => $track->position,
+            ]),
+        ];
     }
 
     /**

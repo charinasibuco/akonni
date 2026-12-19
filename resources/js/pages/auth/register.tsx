@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { useState } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TeamInvitationAlert from '@/components/team-invitation-alert';
@@ -13,7 +14,10 @@ import { store } from '@/routes/register';
 import type { TeamInvitationContext } from '@/types';
 
 type Props = {
-    ageGateCountries: Record<string, { name: string; minimum_age: number }>;
+    ageGateCountries: Record<
+        string,
+        { name: string; minimum_age: number; latest_birth_date: string }
+    >;
     passwordRules: string;
     teamInvitation?: TeamInvitationContext | null;
     turnstileSiteKey: string | null;
@@ -25,6 +29,17 @@ export default function Register({
     teamInvitation,
     turnstileSiteKey,
 }: Props) {
+    const [countryCode, setCountryCode] = useState('');
+    const [birthDate, setBirthDate] = useState('');
+    const { latest_birth_date: latestBirthDate, minimum_age: minimumAge } =
+        ageGateCountries[countryCode] ?? {};
+    const ageWarning =
+        latestBirthDate &&
+        /^\d{4}-\d{2}-\d{2}$/.test(birthDate) &&
+        birthDate > latestBirthDate
+            ? `You must be at least ${minimumAge} years old to create an AkonNi account for the selected country.`
+            : undefined;
+
     return (
         <>
             <Head title="Register" />
@@ -34,7 +49,7 @@ export default function Register({
                 disableWhileProcessing
                 className="flex flex-col gap-6"
             >
-                {({ processing, errors }) => (
+                {({ processing, errors, clearErrors }) => (
                     <>
                         {teamInvitation && (
                             <TeamInvitationAlert
@@ -85,6 +100,12 @@ export default function Register({
                                     name="country_code"
                                     required
                                     defaultValue=""
+                                    onChange={(event) => {
+                                        setCountryCode(
+                                            event.currentTarget.value,
+                                        );
+                                        clearErrors('date_of_birth');
+                                    }}
                                     tabIndex={3}
                                     className="h-11 rounded-xl border border-[#dedbef] bg-white px-3 text-sm focus-visible:border-[#7462c5] focus-visible:ring-2 focus-visible:ring-[#7462c5]/20 focus-visible:outline-none"
                                 >
@@ -94,8 +115,7 @@ export default function Register({
                                     {Object.entries(ageGateCountries).map(
                                         ([code, country]) => (
                                             <option key={code} value={code}>
-                                                {country.name} (
-                                                {country.minimum_age}+)
+                                                {country.name}
                                             </option>
                                         ),
                                     )}
@@ -114,10 +134,27 @@ export default function Register({
                                     tabIndex={4}
                                     autoComplete="bday"
                                     name="date_of_birth"
+                                    onChange={(event) => {
+                                        setBirthDate(event.currentTarget.value);
+                                        clearErrors('date_of_birth');
+                                    }}
+                                    aria-invalid={Boolean(
+                                        errors.date_of_birth || ageWarning,
+                                    )}
+                                    aria-describedby="birth-date-note birth-date-warning"
                                     className="h-11 rounded-xl border-[#dedbef] bg-white focus-visible:border-[#7462c5] focus-visible:ring-[#7462c5]/20"
                                 />
-                                <InputError message={errors.date_of_birth} />
-                                <p className="text-xs text-muted-foreground">
+                                <div id="birth-date-warning" aria-live="polite">
+                                    <InputError
+                                        message={
+                                            errors.date_of_birth ?? ageWarning
+                                        }
+                                    />
+                                </div>
+                                <p
+                                    id="birth-date-note"
+                                    className="text-xs text-muted-foreground"
+                                >
                                     Your date of birth is checked for age
                                     eligibility and is not stored. The
                                     self-declared check does not verify your
@@ -231,6 +268,7 @@ export default function Register({
 }
 
 Register.layout = {
+    registration: true,
     title: 'Create an account',
     description: 'Enter your details below to create your account',
 };

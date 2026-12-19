@@ -13,6 +13,7 @@ import {
 import {
     activate,
     destroy,
+    reset as resetTheme,
     share,
     store,
     update,
@@ -249,6 +250,33 @@ export default function Customize({
                 setMessage('Theme deleted.');
             },
         });
+    }
+
+    function useDefaultTheme() {
+        const confirmation = dirty
+            ? 'Use the default theme and discard these unsaved changes? Your saved themes will still be available.'
+            : 'Use the default theme? Your saved themes will still be available.';
+        if (!window.confirm(confirmation)) return;
+
+        router.post(
+            resetTheme.url(),
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+                onSuccess: () => {
+                    const next = {
+                        id: null,
+                        name: 'My vibe',
+                        styles: themeStylesFrom(defaults),
+                    };
+                    setDraft(next);
+                    setBaseline(next);
+                    setMessage('Default theme restored.');
+                },
+            },
+        );
     }
 
     function resetDraft() {
@@ -603,14 +631,26 @@ export default function Customize({
                             </div>
                         </div>
                         <footer className="myvibe-editor-actions">
-                            <p role="status">
-                                {dirty || selectedTemplate
-                                    ? 'Unsaved changes'
-                                    : message ||
-                                      (draft.id
-                                          ? 'Saved theme selected'
-                                          : 'Previewing a new theme')}
-                            </p>
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                                <p role="status">
+                                    {dirty || selectedTemplate
+                                        ? 'Unsaved changes'
+                                        : message ||
+                                          (draft.id
+                                              ? 'Saved theme selected'
+                                              : 'Previewing a new theme')}
+                                </p>
+                                {(activeTheme || canReset) && (
+                                    <button
+                                        type="button"
+                                        className="myvibe-share-action text-xs font-semibold underline"
+                                        disabled={busy}
+                                        onClick={useDefaultTheme}
+                                    >
+                                        Use default theme
+                                    </button>
+                                )}
+                            </div>
                             <div className="akonni-editor-save-row flex flex-wrap gap-2">
                                 <button
                                     type="button"

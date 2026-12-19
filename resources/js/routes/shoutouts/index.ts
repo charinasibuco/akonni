@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\PostController::store
- * @see app/Http/Controllers/Social/PostController.php:31
+ * @see app/Http/Controllers/Social/PostController.php:45
  * @route '/members/{user}/shoutouts'
  */
 export const store = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\PostController::store
- * @see app/Http/Controllers/Social/PostController.php:31
+ * @see app/Http/Controllers/Social/PostController.php:45
  * @route '/members/{user}/shoutouts'
  */
 store.url = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions) => {
@@ -49,7 +49,7 @@ store.url = (args: { user: string | { username: string } } | [user: string | { u
 
 /**
 * @see \App\Http\Controllers\Social\PostController::store
- * @see app/Http/Controllers/Social/PostController.php:31
+ * @see app/Http/Controllers/Social/PostController.php:45
  * @route '/members/{user}/shoutouts'
  */
 store.post = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -59,7 +59,7 @@ store.post = (args: { user: string | { username: string } } | [user: string | { 
 
     /**
 * @see \App\Http\Controllers\Social\PostController::store
- * @see app/Http/Controllers/Social/PostController.php:31
+ * @see app/Http/Controllers/Social/PostController.php:45
  * @route '/members/{user}/shoutouts'
  */
     const storeForm = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -69,7 +69,7 @@ store.post = (args: { user: string | { username: string } } | [user: string | { 
 
             /**
 * @see \App\Http\Controllers\Social\PostController::store
- * @see app/Http/Controllers/Social/PostController.php:31
+ * @see app/Http/Controllers/Social/PostController.php:45
  * @route '/members/{user}/shoutouts'
  */
         storeForm.post = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

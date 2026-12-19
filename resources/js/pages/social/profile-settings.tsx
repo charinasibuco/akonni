@@ -30,7 +30,8 @@ export default function ProfileSettings({ profile }: { profile: Profile }) {
             <Card title="Messages">
                 <MessageSoundSwitch />
                 <p className="mt-1 text-sm">
-                    Play a soft chime for new messages on this browser.
+                    Control message chimes and profile soundtracks in this
+                    browser.
                 </p>
             </Card>
             <Card title="Your profile">

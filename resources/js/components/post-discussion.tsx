@@ -1,3 +1,4 @@
+import { EmojiPicker, ImagePicker } from '@/components/discussion-input-tools';
 import MemberAvatar from '@/components/member-avatar';
 import { Form, http, Link, usePage } from '@inertiajs/react';
 import {
@@ -8,7 +9,14 @@ import {
     Send,
     Smile,
 } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import {
+    useEffect,
+    useId,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type RefObject,
+} from 'react';
 import { store as report } from '@/routes/content-reports';
 import { react } from '@/routes/posts';
 import {
@@ -21,10 +29,10 @@ import {
 import { show } from '@/routes/profiles';
 
 const reactions = {
-    love: { label: 'Love', icon: Heart },
-    happy: { label: 'Happy', icon: Smile },
-    wow: { label: 'Wow', icon: CircleAlert },
-    support: { label: 'Support', icon: Plus },
+    love: { label: 'Love', icon: Heart, color: 'love' },
+    happy: { label: 'Happy', icon: Smile, color: 'happy' },
+    wow: { label: 'Wow', icon: CircleAlert, color: 'wow' },
+    support: { label: 'Support', icon: Plus, color: 'support' },
 };
 type Reaction = keyof typeof reactions;
 const ownActions = ['reply', 'edit', 'delete'] as const;
@@ -37,6 +45,7 @@ type Comment = ReactionState & {
     author: { name: string; username: string; avatarUrl: string | null };
     createdAt: string;
     body: string;
+    imageUrl?: string | null;
     mine: boolean;
     replies: Thread;
 };
@@ -52,31 +61,57 @@ type Action = { id: number; mode: 'edit' | 'reply' | 'report' | 'delete' };
 type Endpoint = { method: 'get' | 'post' | 'patch' | 'delete'; url: string };
 
 function ReactionPicker({
+    trigger,
     pickerId,
     busy,
     reaction,
     choose,
 }: {
+    trigger: RefObject<HTMLButtonElement | null>;
     pickerId: string;
     busy: boolean;
     reaction: Reaction | null;
     choose: (type: Reaction) => void;
 }) {
     const picker = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        picker.current?.scrollIntoView({ block: 'nearest' });
-    }, []);
+    useLayoutEffect(() => {
+        const popup = picker.current;
+        const anchor = trigger.current;
+        if (!popup || !anchor) return;
+        popup.showPopover();
+
+        function position() {
+            if (!popup || !anchor) return;
+            const bounds = anchor.getBoundingClientRect();
+            const top = bounds.top - popup.offsetHeight - 8;
+            popup.style.left = `${Math.max(8, Math.min(bounds.left, window.innerWidth - popup.offsetWidth - 8))}px`;
+            popup.style.top = `${top >= 8 ? top : bounds.bottom + 8}px`;
+            popup.style.visibility =
+                bounds.bottom > 0 && bounds.top < window.innerHeight
+                    ? 'visible'
+                    : 'hidden';
+        }
+        position();
+        window.addEventListener('resize', position);
+        window.addEventListener('scroll', position, true);
+        return () => {
+            window.removeEventListener('resize', position);
+            window.removeEventListener('scroll', position, true);
+            if (popup.matches(':popover-open')) popup.hidePopover();
+        };
+    }, [trigger]);
 
     return (
         <div
             ref={picker}
             id={pickerId}
             className="discussion-picker"
+            popover="manual"
             role="group"
             aria-label="Choose a reaction"
         >
             {types.map((type) => {
-                const { label, icon: Icon } = reactions[type];
+                const { label, icon: Icon, color } = reactions[type];
                 return (
                     <button
                         type="button"
@@ -86,8 +121,10 @@ function ReactionPicker({
                         aria-pressed={reaction === type}
                         onClick={() => choose(type)}
                     >
-                        <Icon size={19} aria-hidden />
-                        {label}
+                        <span className="reaction-symbol" data-reaction={color}>
+                            <Icon size={20} strokeWidth={2.25} aria-hidden />
+                        </span>
+                        <span>{label}</span>
                     </button>
                 );
             })}
@@ -165,6 +202,7 @@ function CommentReactions({
             })}
             {open && (
                 <ReactionPicker
+                    trigger={trigger}
                     pickerId={pickerId}
                     busy={busy}
                     reaction={item.reaction}
@@ -199,6 +237,8 @@ function changeThread(
 function Composer({
     label,
     initial = '',
+    editing = false,
+    hasImage = false,
     busy,
     onSend,
     onCancel,
@@ -207,51 +247,63 @@ function Composer({
     label: string;
     initial?: string;
     busy: boolean;
-    onSend: (text: string) => Promise<boolean>;
+    onSend: (text: string, image: File | null) => Promise<boolean>;
+    editing?: boolean;
+    hasImage?: boolean;
     onCancel?: () => void;
     inputRef?: React.RefObject<HTMLTextAreaElement | null>;
 }) {
     const [text, setText] = useState(initial);
+    const [file, setFile] = useState<File | null>(null);
+    const localField = useRef<HTMLTextAreaElement>(null);
+    const field = inputRef ?? localField;
+    const canSend = Boolean(text.trim() || file || hasImage);
     return (
         <form
             className="mt-2 flex flex-wrap items-center gap-2"
             onSubmit={async (event) => {
                 event.preventDefault();
-                if (text.trim() && (await onSend(text.trim()))) setText('');
+                if (canSend && (await onSend(text.trim(), file))) {
+                    setText('');
+                    setFile(null);
+                }
             }}
         >
             <textarea
-                ref={inputRef}
+                ref={field}
                 aria-label={label}
                 placeholder={label}
                 rows={1}
                 maxLength={1000}
-                required
                 disabled={busy}
                 autoFocus={!!onCancel}
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 className="min-w-0 flex-1 resize-y rounded-xl border p-2.5 text-sm"
             />
-            <button
-                type="submit"
-                className="myvibe-primary grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
-                aria-label={
-                    initial
-                        ? 'Save changes'
-                        : onCancel
-                          ? 'Send reply'
-                          : 'Send comment'
-                }
-                disabled={busy || !text.trim()}
-            >
-                <Send size={17} aria-hidden />
-            </button>
-            {onCancel && (
-                <button type="button" onClick={onCancel}>
-                    Cancel
+            <div className="flex w-full flex-wrap items-center gap-2">
+                <EmojiPicker field={field} onChange={setText} />
+                {!editing && <ImagePicker file={file} onChange={setFile} />}
+                <button
+                    type="submit"
+                    className="myvibe-primary grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
+                    aria-label={
+                        editing
+                            ? 'Save changes'
+                            : onCancel
+                              ? 'Send reply'
+                              : 'Send comment'
+                    }
+                    disabled={busy || !canSend}
+                >
+                    <Send size={17} aria-hidden />
                 </button>
-            )}
+                {onCancel && (
+                    <button type="button" onClick={onCancel}>
+                        Cancel
+                    </button>
+                )}
+            </div>
         </form>
     );
 }
@@ -267,6 +319,8 @@ export default function PostDiscussion({
     const [discussion, setDiscussion] = useState(initial);
     const [previous, setPrevious] = useState(initial);
     const [open, setOpen] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    const conversationId = useId();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [action, setAction] = useState<Action | null>(null);
@@ -282,6 +336,10 @@ export default function PostDiscussion({
         ? reactions[discussion.reaction]
         : null;
     const ReactionIcon = selected?.icon ?? Heart;
+
+    useEffect(() => {
+        if (expanded) composer.current?.focus({ preventScroll: true });
+    }, [expanded]);
 
     async function send<T>(
         endpoint: Endpoint,
@@ -299,7 +357,23 @@ export default function PostDiscussion({
             });
             success(JSON.parse(response.data) as T);
             return true;
-        } catch {
+        } catch (error) {
+            const response = (
+                error as { response?: { status: number; data: string } }
+            ).response;
+            if (response?.status === 422) {
+                try {
+                    const { message } = JSON.parse(response.data) as {
+                        message?: string;
+                    };
+                    if (message) {
+                        setError(message);
+                        return false;
+                    }
+                } catch {
+                    // Fall back to the general message.
+                }
+            }
             setError(
                 'Could not update this conversation. Check your connection or refresh to confirm you still have access.',
             );
@@ -317,22 +391,22 @@ export default function PostDiscussion({
         });
     }
 
-    function add(body: string, parent: number | null) {
-        return send<Comment>(
-            store(postId),
-            { body, parent_id: parent },
-            (item) => {
-                setDiscussion({
-                    ...discussion,
-                    commentCount: discussion.commentCount + 1,
-                    thread: changeThread(discussion.thread, parent, (page) => ({
-                        ...page,
-                        items: [item, ...page.items],
-                    })),
-                });
-                setAction(null);
-            },
-        );
+    function add(body: string, parent: number | null, image: File | null) {
+        const data = new FormData();
+        data.set('body', body);
+        if (parent !== null) data.set('parent_id', String(parent));
+        if (image) data.set('image', image);
+        return send<Comment>(store(postId), data, (item) => {
+            setDiscussion({
+                ...discussion,
+                commentCount: discussion.commentCount + 1,
+                thread: changeThread(discussion.thread, parent, (page) => ({
+                    ...page,
+                    items: [item, ...page.items],
+                })),
+            });
+            setAction(null);
+        });
     }
 
     function updateThread(
@@ -419,6 +493,14 @@ export default function PostDiscussion({
                                         <p className="mt-1 whitespace-pre-wrap">
                                             {item.body}
                                         </p>
+                                        {item.imageUrl && (
+                                            <img
+                                                src={item.imageUrl}
+                                                alt="Image attached to comment"
+                                                className="mt-2 max-h-80 max-w-full rounded-lg object-contain"
+                                                loading="lazy"
+                                            />
+                                        )}
                                     </div>
                                     {(signedIn ||
                                         types.some(
@@ -497,7 +579,9 @@ export default function PostDiscussion({
                                 <Composer
                                     label={`Reply to ${item.author.name}`}
                                     busy={busy}
-                                    onSend={(body) => add(body, item.id)}
+                                    onSend={(body, image) =>
+                                        add(body, item.id, image)
+                                    }
                                     onCancel={() => setAction(null)}
                                 />
                             )}
@@ -505,6 +589,8 @@ export default function PostDiscussion({
                                 <Composer
                                     label="Edit comment"
                                     initial={item.body}
+                                    editing
+                                    hasImage={!!item.imageUrl}
                                     busy={busy}
                                     onCancel={() => setAction(null)}
                                     onSend={(body) =>
@@ -689,43 +775,50 @@ export default function PostDiscussion({
                         </button>
                         {open && (
                             <ReactionPicker
+                                trigger={trigger}
                                 pickerId={pickerId}
                                 busy={busy}
                                 reaction={discussion.reaction}
                                 choose={choose}
                             />
                         )}
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setOpen(false);
-                                composer.current?.focus();
-                            }}
-                        >
-                            <MessageCircle size={17} aria-hidden />
-                            Comment
-                        </button>
                     </>
                 )}
+                <button
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-controls={conversationId}
+                    onClick={() => {
+                        setOpen(false);
+                        setExpanded(!expanded);
+                    }}
+                >
+                    <MessageCircle size={17} aria-hidden />
+                    {signedIn ? 'Comment' : 'Comments'}
+                </button>
             </div>
             {error && (
                 <p role="alert" className="mt-2">
                     {error}
                 </p>
             )}
-            <h3 className="mt-3 font-bold">Conversation</h3>
-            {discussion.commentCount === 0 && (
-                <p className="myvibe-muted my-2 text-sm">No comments yet.</p>
-            )}
-            {renderThread(discussion.thread)}
-            {signedIn && (
-                <Composer
-                    inputRef={composer}
-                    label="Join the conversation…"
-                    busy={busy}
-                    onSend={(body) => add(body, null)}
-                />
-            )}
+            <div id={conversationId} hidden={!expanded}>
+                <h3 className="mt-3 font-bold">Conversation</h3>
+                {discussion.commentCount === 0 && (
+                    <p className="myvibe-muted my-2 text-sm">
+                        No comments yet.
+                    </p>
+                )}
+                {renderThread(discussion.thread)}
+                {signedIn && (
+                    <Composer
+                        inputRef={composer}
+                        label="Join the conversation…"
+                        busy={busy}
+                        onSend={(body, image) => add(body, null, image)}
+                    />
+                )}
+            </div>
         </section>
     );
 }

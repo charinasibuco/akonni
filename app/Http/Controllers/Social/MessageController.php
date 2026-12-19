@@ -10,8 +10,11 @@ use App\Services\FriendDirectory;
 use App\Services\ProfileAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class MessageController extends Controller
 {
@@ -80,7 +83,7 @@ class MessageController extends Controller
             'friends' => $contacts->values(),
             'threads' => $latest->map(fn (DirectMessage $message): array => [
                 'user' => $contacts->get($message->contact_id),
-                'lastMessage' => $message->body,
+                'lastMessage' => $message->body !== '' ? $message->body : ($message->attachment_type === 'audio' ? 'Audio message' : 'Photo'),
                 'isMine' => $message->sender_id === $viewer->id,
                 'createdAt' => $message->created_at?->diffForHumans(),
                 'unread' => (int) $message->unread,
@@ -89,6 +92,7 @@ class MessageController extends Controller
             'messages' => $messages->map(fn (DirectMessage $message): array => [
                 'id' => $message->id,
                 'body' => $message->body,
+                'attachment' => $message->attachment(),
                 'isMine' => $message->sender_id === $viewer->id,
                 'createdAt' => $message->created_at?->diffForHumans(),
             ]),
@@ -97,17 +101,37 @@ class MessageController extends Controller
 
     public function store(Request $request, User $user, ProfileAccess $access): RedirectResponse
     {
-        $validated = $request->validate([
-            'body' => ['required', 'string', 'max:2000'],
-        ]);
         $sender = $request->user();
         abort_unless($access->canMessage($sender, $user), 403);
 
-        DirectMessage::query()->create([
-            'sender_id' => $sender->id,
-            'recipient_id' => $user->id,
-            'body' => $validated['body'],
+        $validated = $request->validate([
+            'body' => ['nullable', 'required_without_all:image,audio', 'string', 'max:2000'],
+            'image' => ['nullable', 'prohibits:audio', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=8192,max_height=8192'],
+            'audio' => ['nullable', 'prohibits:image', 'file', 'mimes:mp3,wav,ogg,oga', 'mimetypes:audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/vnd.wave,audio/ogg,application/ogg', 'max:2048'],
         ]);
+
+        $type = $request->hasFile('image') ? 'image' : ($request->hasFile('audio') ? 'audio' : null);
+        $path = $type ? $request->file($type)->store('messages/attachments') : null;
+        if ($type && ! $path) {
+            throw ValidationException::withMessages([$type => 'The attachment could not be saved.']);
+        }
+
+        try {
+            DirectMessage::query()->create([
+                'sender_id' => $sender->id,
+                'recipient_id' => $user->id,
+                'body' => $validated['body'] ?? '',
+                'attachment_path' => $path,
+                'attachment_type' => $type,
+            ]);
+        } catch (Throwable $exception) {
+            if ($path) {
+                Storage::disk()->delete($path);
+            }
+
+            throw $exception;
+        }
+
         $user->notify(new SocialActivityNotification(
             'message',
             $sender,

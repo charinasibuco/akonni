@@ -1,0 +1,110 @@
+import { Link } from '@inertiajs/react';
+import { ChevronRight, LayoutGrid, X, type LucideIcon } from 'lucide-react';
+import { useId, useRef } from 'react';
+
+type Shortcut = {
+    label: string;
+    detail?: string;
+    href: string;
+    icon: LucideIcon;
+};
+
+export default function MobileShortcutsSheet({
+    title,
+    items,
+}: {
+    title: string;
+    items: Shortcut[];
+}) {
+    const sheet = useRef<HTMLDialogElement>(null);
+    const heading = useId();
+    function close() {
+        sheet.current?.close();
+    }
+
+    return (
+        <div className="mobile-shortcuts">
+            <button
+                type="button"
+                className="mobile-shortcuts-trigger"
+                aria-haspopup="dialog"
+                onClick={() => sheet.current?.showModal()}
+            >
+                <LayoutGrid size={18} aria-hidden="true" />
+                <span>{title}</span>
+                <ChevronRight size={17} aria-hidden="true" />
+            </button>
+            <dialog
+                ref={sheet}
+                className="myvibe-panel mobile-shortcuts-sheet"
+                aria-labelledby={heading}
+                onClick={(event) => {
+                    if (event.target === event.currentTarget) close();
+                }}
+            >
+                <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                        <h2 id={heading} className="text-lg font-bold">
+                            {title}
+                        </h2>
+                        <button
+                            type="button"
+                            className="myvibe-secondary grid size-11 shrink-0 place-items-center rounded-full"
+                            aria-label="Close shortcuts"
+                            autoFocus
+                            onClick={close}
+                        >
+                            <X size={20} aria-hidden="true" />
+                        </button>
+                    </div>
+                    <ul className="grid gap-1">
+                        {items.map(({ label, detail, href, icon: Icon }) => {
+                            const content = (
+                                <>
+                                    <Icon size={20} aria-hidden="true" />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block font-bold">
+                                            {label}
+                                        </span>
+                                        {detail && (
+                                            <span className="myvibe-muted block truncate text-xs">
+                                                {detail}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <ChevronRight
+                                        size={16}
+                                        aria-hidden="true"
+                                    />
+                                </>
+                            );
+                            const className =
+                                'mobile-shortcut-link flex min-h-12 items-center gap-3 rounded-xl px-2 py-2 text-sm';
+                            return (
+                                <li key={label}>
+                                    {href.startsWith('#') ? (
+                                        <a
+                                            href={href}
+                                            className={className}
+                                            onClick={close}
+                                        >
+                                            {content}
+                                        </a>
+                                    ) : (
+                                        <Link
+                                            href={href}
+                                            className={className}
+                                            onClick={close}
+                                        >
+                                            {content}
+                                        </Link>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            </dialog>
+        </div>
+    );
+}

@@ -1,7 +1,6 @@
+import MemberAvatar from '@/components/member-avatar';
 import ProfileCover from '@/components/profile-cover';
 import { index as friendsIndex } from '@/routes/friends';
-import { index as musicIndex } from '@/routes/music';
-import { edit as customizeProfile } from '@/routes/profile-themes';
 import MessageSoundSwitch from '@/components/message-sound-switch';
 import { Link, usePage } from '@inertiajs/react';
 import {
@@ -10,6 +9,8 @@ import {
     Home,
     Image,
     MessageCircle,
+    Menu,
+    LogOut,
     Settings,
     UserRound,
     Users,
@@ -231,41 +232,69 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                 <span className="myvibe-account-name">
                                     {user.name}
                                 </span>
-                                <ChevronDown size={16} aria-hidden="true" />
+                                <ChevronDown
+                                    className="akonni-account-chevron"
+                                    size={16}
+                                    aria-hidden="true"
+                                />
+                                <Menu
+                                    className="akonni-account-hamburger"
+                                    size={23}
+                                    aria-hidden="true"
+                                />
                             </summary>
                             <div className="myvibe-account-dropdown">
-                                <Link
-                                    className="akonni-mobile-only"
-                                    href={albumsIndex()}
-                                >
-                                    Photos
-                                </Link>
-                                <Link
-                                    className="akonni-mobile-only"
-                                    href={musicIndex()}
-                                >
-                                    Music
-                                </Link>
-                                <Link
-                                    className="akonni-mobile-only"
-                                    href={customizeProfile()}
-                                >
-                                    Customize profile
-                                </Link>
+                                {[
+                                    {
+                                        href: notificationsIndex(),
+                                        name: 'Notifications',
+                                        Icon: Bell,
+                                        count: inbox?.notifications ?? 0,
+                                    },
+                                    {
+                                        href: messagesIndex(),
+                                        name: 'Messages',
+                                        Icon: MessageCircle,
+                                        count: inbox?.messages ?? 0,
+                                    },
+                                ].map(({ href, name, Icon, count }) => (
+                                    <Link
+                                        key={name}
+                                        className="akonni-mobile-only"
+                                        href={href}
+                                    >
+                                        <Icon size={16} aria-hidden="true" />
+                                        {name}
+                                        <span className="myvibe-menu-count">
+                                            {count > 99 ? '99+' : count}
+                                            <span className="sr-only">
+                                                {' '}
+                                                unread
+                                            </span>
+                                        </span>
+                                    </Link>
+                                ))}
                                 <Link href="/profile/settings">
-                                    <UserRound size={16} aria-hidden="true" />{' '}
+                                    <UserRound
+                                        size={16}
+                                        aria-hidden="true"
+                                    />{' '}
                                     Edit profile
                                 </Link>
                                 <Link href={profileEdit()}>
                                     <Settings size={16} aria-hidden="true" />{' '}
                                     Account settings
                                 </Link>
-                                <Link href={teamsIndex()}>
+                                <Link
+                                    href={teamsIndex()}
+                                    className="akonni-desktop-only"
+                                >
                                     <Users size={16} aria-hidden="true" /> Teams
                                 </Link>
 
                                 <Link href={logout()} method="post" as="button">
-                                    Sign out
+                                    <LogOut size={16} aria-hidden="true" /> Sign
+                                    out
                                 </Link>
                             </div>
                         </details>
@@ -355,9 +384,27 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                 key={label}
                                 href={href}
                                 aria-current={active ? 'page' : undefined}
+                                className={
+                                    label === 'My Profile'
+                                        ? 'akonni-bottom-profile'
+                                        : undefined
+                                }
                             >
-                                <span className="relative">
-                                    <Icon size={20} aria-hidden="true" />
+                                <span
+                                    className={
+                                        label === 'My Profile'
+                                            ? 'akonni-bottom-avatar'
+                                            : 'relative'
+                                    }
+                                >
+                                    {label === 'My Profile' && user ? (
+                                        <MemberAvatar
+                                            name={user.name}
+                                            avatarUrl={auth.avatarUrl}
+                                        />
+                                    ) : (
+                                        <Icon size={21} aria-hidden="true" />
+                                    )}
                                     {!!unread && (
                                         <span
                                             className="myvibe-unread"
@@ -368,11 +415,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                     )}
                                 </span>
                                 <span>
-                                    {label === 'My Profile'
-                                        ? 'Profile'
-                                        : label === 'Notifications'
-                                          ? 'Alerts'
-                                          : label}
+                                    {label === 'My Profile' ? 'Profile' : label}
                                 </span>
                                 {!!unread && (
                                     <span className="sr-only">

@@ -511,3 +511,33 @@ it('replaces only the signed-in member picture and stays on the current page', f
         ->where('profilePanel.avatarUrl', $owner->avatarUrl())
         ->where('auth.avatarUrl', $owner->avatarUrl()));
 });
+
+it('sends private photos and audio in conversations and denies attachment access outside the friendship', function () {
+    Storage::fake();
+    [$sender, $recipient, $other] = User::factory()->count(3)->create();
+    Friendship::factory()->create(['requester_id' => $sender->id, 'addressee_id' => $recipient->id, 'status' => 'accepted']);
+    $url = route('messages.store', $recipient);
+    $this->actingAs($sender)->post($url, [])->assertSessionHasErrors('body');
+    $this->post($url, ['audio' => UploadedFile::fake()->create('invalid.txt', 1, 'text/plain')])->assertSessionHasErrors('audio');
+    $this->post($url, ['image' => UploadedFile::fake()->image('photo.png')])->assertRedirect(route('messages.show', $recipient))->assertSessionHasNoErrors();
+    $this->post($url, ['body' => 'Listen to this', 'audio' => UploadedFile::fake()->create('voice.mp3', 1, 'audio/mpeg')])->assertRedirect(route('messages.show', $recipient))->assertSessionHasNoErrors();
+
+    [$photo, $audio] = DirectMessage::query()->where('sender_id', $sender->id)->orderBy('id')->get();
+    expect($photo->body)->toBe('');
+    Storage::assertExists([$photo->attachment_path, $audio->attachment_path]);
+    $this->get(route('messages.show', $recipient))->assertInertia(fn (Assert $page) => $page
+        ->where('messages.0.attachment.type', 'image')
+        ->where('messages.1.attachment.type', 'audio')
+        ->where('messages.1.body', 'Listen to this'));
+
+    $photoUrl = route('media.message-attachment', $photo);
+    $audioUrl = route('media.message-attachment', $audio);
+    $this->actingAs($recipient)->get($photoUrl)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+    $this->get($audioUrl)->assertOk();
+    $this->actingAs($other)->get($photoUrl)->assertNotFound();
+    UserBlock::factory()->create(['blocker_id' => $recipient->id, 'blocked_id' => $sender->id]);
+    $this->actingAs($sender)->get($audioUrl)->assertNotFound();
+    $this->post($url, ['image' => UploadedFile::fake()->image('blocked.png')])->assertForbidden();
+    $photo->delete();
+    Storage::assertMissing($photo->attachment_path);
+});

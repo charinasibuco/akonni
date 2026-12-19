@@ -1,3 +1,5 @@
+import { usePage } from '@inertiajs/react';
+import { useMessageSound } from '@/hooks/use-message-sound';
 import { useEffect, useRef, useState } from 'react';
 
 export type Track = {
@@ -21,14 +23,16 @@ export function YouTubePlayer({
     id,
     title,
     autoplay = false,
+    startOpened = false,
 }: {
     id: string;
     title: string;
     autoplay?: boolean;
+    startOpened?: boolean;
 }) {
-    const [opened, setOpened] = useState(false);
+    const [opened, setOpened] = useState(startOpened);
     const slot = useRef<HTMLDivElement>(null);
-    const attempted = useRef(false);
+    const attempted = useRef(startOpened);
 
     function openVideo() {
         attempted.current = true;
@@ -162,38 +166,37 @@ export function TrackPlayer({ track }: { track: Track }) {
     );
 }
 
-const muteKey = 'akonni:soundtrack-muted';
-
 export default function SoundtrackPlayer({
     song,
     preview,
+    startOnMount = false,
 }: {
     song: Soundtrack;
     preview: boolean;
+    startOnMount?: boolean;
 }) {
+    const viewer = usePage().props.auth.user;
+    const { muted: soundOff } = useMessageSound(viewer?.id);
+    const muted = !!viewer && soundOff;
     const [index, setIndex] = useState(0);
     const [failed, setFailed] = useState(false);
     const audio = useRef<HTMLAudioElement>(null);
     const track = song.tracks[index] ?? song.tracks[0];
     const count = song.tracks.length;
-    const wantsPlayback = useRef(song.autoplay && !preview);
+    const wantsPlayback = useRef((startOnMount || song.autoplay) && !preview);
     const volume = useRef(song.volume / 100);
 
     useEffect(() => {
         const player = audio.current;
         if (!player) return;
         player.volume = volume.current;
-        try {
-            player.muted = localStorage.getItem(muteKey) === 'true';
-        } catch {
-            /* Storage is optional. */
-        }
-        if (wantsPlayback.current && !player.muted)
+        player.muted = muted;
+        if (wantsPlayback.current && !muted)
             void player.play().catch(() => {
                 /* Native play control remains available. */
             });
         return () => player.pause();
-    }, [track.url, track.id]);
+    }, [track.url, track.id, muted]);
 
     function change(offset: number) {
         wantsPlayback.current = true;
@@ -209,12 +212,19 @@ export default function SoundtrackPlayer({
             <p className="mt-1 font-bold">{track.title}</p>
             {track.artist && <p className="text-xs">{track.artist}</p>}
             {track.youtubeId ? (
-                <YouTubePlayer
-                    key={track.id}
-                    id={track.youtubeId}
-                    title={track.title}
-                    autoplay={song.autoplay && !preview}
-                />
+                muted ? (
+                    <p className="myvibe-muted mt-2">
+                        Turn sound on to play the soundtrack.
+                    </p>
+                ) : (
+                    <YouTubePlayer
+                        key={track.id}
+                        id={track.youtubeId}
+                        title={track.title}
+                        autoplay={song.autoplay && !preview}
+                        startOpened={startOnMount && !preview}
+                    />
+                )
             ) : (
                 <>
                     <audio
@@ -229,14 +239,8 @@ export default function SoundtrackPlayer({
                         onError={() => setFailed(true)}
                         onVolumeChange={(e) => {
                             volume.current = e.currentTarget.volume;
-                            try {
-                                localStorage.setItem(
-                                    muteKey,
-                                    String(e.currentTarget.muted),
-                                );
-                            } catch {
-                                /* Private browsing. */
-                            }
+                            if (muted && !e.currentTarget.muted)
+                                e.currentTarget.muted = true;
                         }}
                         onEnded={() => {
                             if (index + 1 < count || song.repeat) change(1);

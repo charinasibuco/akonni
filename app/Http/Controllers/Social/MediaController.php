@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Social;
 
 use App\Http\Controllers\Controller;
+use App\Models\DirectMessage;
 use App\Models\PlaylistTrack;
 use App\Models\ProfilePhoto;
 use App\Models\ProfileTheme;
+use App\Models\SocialPost;
 use App\Models\User;
+use App\Services\PostDiscussions;
 use App\Services\ProfileAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +17,27 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MediaController extends Controller
 {
+    public function postImage(SocialPost $socialPost, PostDiscussions $discussions, int $index = 0): StreamedResponse
+    {
+        $discussions->authorize($socialPost);
+
+        return $this->discussionImage($socialPost->imagePaths()[$index] ?? null);
+    }
+
+    public function commentImage(SocialPost $socialPost, int $comment, PostDiscussions $discussions): StreamedResponse
+    {
+        $discussions->authorize($socialPost);
+
+        return $this->discussionImage($discussions->comment($socialPost, $comment)->image_path);
+    }
+
+    private function discussionImage(?string $path): StreamedResponse
+    {
+        abort_unless($path, 404);
+
+        return $this->fileResponse($path);
+    }
+
     public function avatar(Request $request, User $user, ProfileAccess $access): StreamedResponse
     {
         abort_unless($user->avatar_path && $access->canViewProfile($user, $request->user()), 404);
@@ -35,6 +59,22 @@ class MediaController extends Controller
             ->where('styles->wallpaper_url', route('media.wallpaper', $filename, false))->firstOrFail();
         $path = 'profiles/wallpapers/'.$filename;
         abort_unless($request->user()?->is($theme->user) || ($theme->is_active && $access->canViewProfile($theme->user, $request->user())), 404);
+
+        return $this->fileResponse($path);
+    }
+
+    public function messageAttachment(Request $request, DirectMessage $directMessage, ProfileAccess $access): StreamedResponse
+    {
+        $viewer = $request->user();
+        $path = $directMessage->attachment_path;
+        abort_unless($viewer && $path, 404);
+
+        $peer = match ($viewer->id) {
+            $directMessage->sender_id => $directMessage->recipient,
+            $directMessage->recipient_id => $directMessage->sender,
+            default => null,
+        };
+        abort_unless($peer && $access->canMessage($viewer, $peer), 404);
 
         return $this->fileResponse($path);
     }

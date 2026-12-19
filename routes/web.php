@@ -30,6 +30,8 @@ Route::get('/media/profiles/{user:username}/cover', [MediaController::class, 'co
 Route::get('/media/wallpapers/{filename}', [MediaController::class, 'wallpaper'])
     ->where('filename', '[A-Za-z0-9]{40}\.(?:jpg|jpeg|png|webp)')->name('media.wallpaper');
 Route::get('/media/audio/{playlistTrack}', [MediaController::class, 'audio'])->name('media.audio');
+Route::get('/media/posts/{socialPost}/image/{index?}', [MediaController::class, 'postImage'])->whereNumber('index')->name('media.post-image');
+Route::get('/media/posts/{socialPost}/comments/{comment}/image', [MediaController::class, 'commentImage'])->whereNumber('comment')->name('media.comment-image');
 Route::get('/media/photos/{profilePhoto}', [MediaController::class, 'photo'])->name('media.photos.show');
 Route::get('/posts/{socialPost}/comments', [PostDiscussionController::class, 'index'])->name('posts.comments.index');
 
@@ -122,6 +124,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/bulletins', [BulletinController::class, 'store'])->name('bulletins.store');
     Route::delete('/bulletins/{bulletin}', [BulletinController::class, 'destroy'])->name('bulletins.destroy');
 
+    Route::get('/media/messages/{directMessage}/attachment', [MediaController::class, 'messageAttachment'])->name('media.message-attachment');
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('/messages/{user}', [MessageController::class, 'show'])->name('messages.show');
     Route::post('/messages/{user}', [MessageController::class, 'store'])

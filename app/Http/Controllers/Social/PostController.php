@@ -6,24 +6,38 @@ use App\Http\Controllers\Controller;
 use App\Models\SocialPost;
 use App\Models\User;
 use App\Notifications\SocialActivityNotification;
+use App\Services\DiscussionImage;
 use App\Services\ProfileAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 
 class PostController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'body' => ['required', 'string', 'max:1000'],
+            'body' => ['nullable', 'required_without_all:image,images', 'string', 'max:1000'],
+            'image' => ['nullable', 'prohibits:images', ...DiscussionImage::FILE_RULES],
+            'images' => ['nullable', 'array', 'list', 'max:4', 'prohibits:image'],
+            'images.*' => ['required', ...DiscussionImage::FILE_RULES],
             'visibility' => ['required', 'in:public,friends,private'],
         ]);
 
-        SocialPost::query()->create([
+        $images = $validated['images'] ?? (isset($validated['image']) ? [$validated['image']] : []);
+        if (array_sum(array_map(fn (UploadedFile $image): int => (int) $image->getSize(), $images)) > 6 * 1024 * 1024) {
+            throw ValidationException::withMessages(['images' => 'The photos must be 6 MB or less combined.']);
+        }
+
+        DiscussionImage::attachMany($images, fn (array $paths): SocialPost => SocialPost::query()->create([
             'user_id' => $request->user()->id,
             'kind' => 'post',
-            ...$validated,
-        ]);
+            'visibility' => $validated['visibility'],
+            'body' => $validated['body'] ?? '',
+            'image_path' => $paths[0] ?? null,
+            'extra_image_paths' => array_slice($paths, 1) ?: null,
+        ]));
 
         return back();
     }

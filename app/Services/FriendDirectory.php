@@ -78,6 +78,12 @@ class FriendDirectory
         ];
     }
 
+    /** @param Collection<int, int> $friendIds */
+    public function onlineCount(Collection $friendIds): int
+    {
+        return $this->activeFriends($friendIds)->where('last_active_at', '>=', now()->subMinutes(5))->count();
+    }
+
     /**
      * @param  Collection<int, int>  $friendIds
      * @return Collection<int, array{id:int, name:string, username:string, profileUrl:string, avatarUrl:string|null}>

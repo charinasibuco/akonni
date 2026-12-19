@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\MessageController::index
- * @see app/Http/Controllers/Social/MessageController.php:20
+ * @see app/Http/Controllers/Social/MessageController.php:23
  * @route '/messages'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MessageController::index
- * @see app/Http/Controllers/Social/MessageController.php:20
+ * @see app/Http/Controllers/Social/MessageController.php:23
  * @route '/messages'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\MessageController::index
- * @see app/Http/Controllers/Social/MessageController.php:20
+ * @see app/Http/Controllers/Social/MessageController.php:23
  * @route '/messages'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Social\MessageController::index
- * @see app/Http/Controllers/Social/MessageController.php:20
+ * @see app/Http/Controllers/Social/MessageController.php:23
  * @route '/messages'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Social\MessageController::index
- * @see app/Http/Controllers/Social/MessageController.php:20
+ * @see app/Http/Controllers/Social/MessageController.php:23
  * @route '/messages'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Social\MessageController::index
- * @see app/Http/Controllers/Social/MessageController.php:20
+ * @see app/Http/Controllers/Social/MessageController.php:23
  * @route '/messages'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Social\MessageController::index
- * @see app/Http/Controllers/Social/MessageController.php:20
+ * @see app/Http/Controllers/Social/MessageController.php:23
  * @route '/messages'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -79,7 +79,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\Social\MessageController::show
- * @see app/Http/Controllers/Social/MessageController.php:25
+ * @see app/Http/Controllers/Social/MessageController.php:28
  * @route '/messages/{user}'
  */
 export const show = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -94,7 +94,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MessageController::show
- * @see app/Http/Controllers/Social/MessageController.php:25
+ * @see app/Http/Controllers/Social/MessageController.php:28
  * @route '/messages/{user}'
  */
 show.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -127,7 +127,7 @@ show.url = (args: { user: number | { id: number } } | [user: number | { id: numb
 
 /**
 * @see \App\Http\Controllers\Social\MessageController::show
- * @see app/Http/Controllers/Social/MessageController.php:25
+ * @see app/Http/Controllers/Social/MessageController.php:28
  * @route '/messages/{user}'
  */
 show.get = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -136,7 +136,7 @@ show.get = (args: { user: number | { id: number } } | [user: number | { id: numb
 })
 /**
 * @see \App\Http\Controllers\Social\MessageController::show
- * @see app/Http/Controllers/Social/MessageController.php:25
+ * @see app/Http/Controllers/Social/MessageController.php:28
  * @route '/messages/{user}'
  */
 show.head = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -146,7 +146,7 @@ show.head = (args: { user: number | { id: number } } | [user: number | { id: num
 
     /**
 * @see \App\Http\Controllers\Social\MessageController::show
- * @see app/Http/Controllers/Social/MessageController.php:25
+ * @see app/Http/Controllers/Social/MessageController.php:28
  * @route '/messages/{user}'
  */
     const showForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -156,7 +156,7 @@ show.head = (args: { user: number | { id: number } } | [user: number | { id: num
 
             /**
 * @see \App\Http\Controllers\Social\MessageController::show
- * @see app/Http/Controllers/Social/MessageController.php:25
+ * @see app/Http/Controllers/Social/MessageController.php:28
  * @route '/messages/{user}'
  */
         showForm.get = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -165,7 +165,7 @@ show.head = (args: { user: number | { id: number } } | [user: number | { id: num
         })
             /**
 * @see \App\Http\Controllers\Social\MessageController::show
- * @see app/Http/Controllers/Social/MessageController.php:25
+ * @see app/Http/Controllers/Social/MessageController.php:28
  * @route '/messages/{user}'
  */
         showForm.head = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -181,7 +181,7 @@ show.head = (args: { user: number | { id: number } } | [user: number | { id: num
     show.form = showForm
 /**
 * @see \App\Http\Controllers\Social\MessageController::store
- * @see app/Http/Controllers/Social/MessageController.php:98
+ * @see app/Http/Controllers/Social/MessageController.php:102
  * @route '/messages/{user}'
  */
 export const store = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -196,7 +196,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MessageController::store
- * @see app/Http/Controllers/Social/MessageController.php:98
+ * @see app/Http/Controllers/Social/MessageController.php:102
  * @route '/messages/{user}'
  */
 store.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -229,7 +229,7 @@ store.url = (args: { user: number | { id: number } } | [user: number | { id: num
 
 /**
 * @see \App\Http\Controllers\Social\MessageController::store
- * @see app/Http/Controllers/Social/MessageController.php:98
+ * @see app/Http/Controllers/Social/MessageController.php:102
  * @route '/messages/{user}'
  */
 store.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -239,7 +239,7 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
 
     /**
 * @see \App\Http\Controllers\Social\MessageController::store
- * @see app/Http/Controllers/Social/MessageController.php:98
+ * @see app/Http/Controllers/Social/MessageController.php:102
  * @route '/messages/{user}'
  */
     const storeForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -249,7 +249,7 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
 
             /**
 * @see \App\Http\Controllers\Social\MessageController::store
- * @see app/Http/Controllers/Social/MessageController.php:98
+ * @see app/Http/Controllers/Social/MessageController.php:102
  * @route '/messages/{user}'
  */
         storeForm.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

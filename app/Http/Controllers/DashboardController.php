@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Playlist;
+use App\Models\ProfileTheme;
 use App\Models\SocialPost;
 use App\Models\TeamInvitation;
 use App\Services\FriendDirectory;
 use App\Services\PostDiscussions;
+use App\Services\ProfileSoundtrack;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -41,18 +45,39 @@ class DashboardController extends Controller
         $feedUserIds = $friendIds->concat([$user->id])->unique()->values();
 
         $posts = $discussions->posts()
-            ->with('author:id,name,username,avatar_path')
+            ->with('author:id,name,username,avatar_path,soundtrack')
             ->where('kind', 'post')
             ->whereIn('user_id', $feedUserIds)
             ->latest('id')
             ->limit(30)
             ->get();
         $discussions->load($posts);
-        $activity = $posts
-            ->map(fn (SocialPost $post): array => [
+        $themes = ProfileTheme::query()->where('is_active', true)
+            ->whereIn('user_id', $posts->pluck('user_id')->unique())
+            ->get(['user_id', 'styles'])->keyBy('user_id');
+        $playlists = Playlist::query()
+            ->where('is_public', true)
+            ->whereIn('id', $posts->pluck('author.soundtrack.playlistId')->filter()->unique())
+            ->with('tracks')->get()->keyBy('id');
+
+        $activity = $posts->map(function (SocialPost $post) use ($themes, $playlists, $discussions): array {
+            $playlist = $playlists->get($post->author->soundtrack['playlistId'] ?? 0);
+            $soundtrack = $playlist && $playlist->user_id === $post->user_id
+                ? ProfileSoundtrack::resolve($post->author, collect([ProfileSoundtrack::serializePlaylist($playlist)]))
+                : null;
+
+            return [
                 'id' => $post->id,
                 'discussion' => $discussions->discussion($post),
                 'body' => $post->body,
+                'imageUrls' => $post->imageUrls(),
+                'soundtrack' => $soundtrack ? [...$soundtrack, 'autoplay' => false] : null,
+                'theme' => isset($themes[$post->user_id]) ? Arr::only($themes[$post->user_id]->styles, [
+                    'background_image', 'wallpaper_url', 'wallpaper_x', 'wallpaper_y',
+                    'appearance', 'background', 'text', 'muted_text', 'panel', 'panel_border', 'primary', 'accent', 'link',
+                    'heading_font', 'body_font', 'panel_radius', 'button_radius', 'button_background', 'button_text',
+                    'secondary_background', 'secondary_text', 'secondary_border', 'input_background', 'input_text',
+                ]) : null,
                 'createdAt' => $post->created_at?->diffForHumans(),
                 'visibility' => $post->visibility,
                 'author' => [
@@ -61,12 +86,17 @@ class DashboardController extends Controller
                     'avatarUrl' => $post->author->avatarUrl(),
                     'profileUrl' => route('profiles.show', $post->author->username),
                 ],
-            ]);
+            ];
+        });
 
         return Inertia::render('dashboard', [
             'pendingInvitations' => $pendingInvitations,
+            'hasCustomizedProfile' => filled($user->avatar_path) || filled($user->bio) || filled($user->soundtrack)
+                || ($user->profile_cover['source'] ?? 'default') !== 'default'
+                || $user->profileThemes()->where('is_active', true)->exists(),
             'activity' => $activity,
             'onlineFriends' => $friends->online($friendIds),
+            'onlineFriendCount' => $friends->onlineCount($friendIds),
             'friendCount' => $friendIds->count(),
             'unreadNotifications' => $user->unreadNotifications()->count(),
         ]);

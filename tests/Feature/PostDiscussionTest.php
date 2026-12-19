@@ -8,6 +8,8 @@ use App\Models\SocialPost;
 use App\Models\User;
 use App\Models\UserBlock;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('toggles and replaces only the signed-in member reaction', function () {
@@ -164,4 +166,62 @@ it('lets moderators remove a reported comment through the existing queue', funct
     $this->actingAs($moderator)->get(route('moderation.reports.index'))->assertInertia(fn (Assert $page) => $page->where('reports.0.summary', $comment->body));
     $this->patch(route('moderation.reports.update', $report), ['status' => 'resolved'])->assertRedirect();
     $this->assertModelMissing($comment);
+});
+
+it('supports image-only posts and replies while protecting private and blocked images', function () {
+    Storage::fake();
+    $author = User::factory()->create();
+    $visitor = User::factory()->create();
+    $this->actingAs($author)->post(route('posts.store'), ['visibility' => 'private', 'image' => UploadedFile::fake()->image('post.webp')])->assertSessionHasNoErrors();
+    $post = SocialPost::query()->where('user_id', $author->id)->firstOrFail();
+    $this->get($post->imageUrl())->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+    $this->actingAs($visitor)->get($post->imageUrl())->assertNotFound();
+    $this->postJson(route('posts.comments.store', $post), ['body' => 'No access'])->assertNotFound();
+    $post->update(['visibility' => 'public']);
+    $this->get($post->imageUrl())->assertOk();
+
+    $parent = $post->comments()->create(['user_id' => $author->id, 'body' => 'First comment']);
+    $createComment = route('posts.comments.store', $post);
+    $this->post($createComment, ['image' => UploadedFile::fake()->create('invalid.svg')], ['Accept' => 'application/json'])->assertInvalid('image');
+    $result = $this->post($createComment, ['parent_id' => $parent->id, 'image' => UploadedFile::fake()->image('reply.png')], ['Accept' => 'application/json'])->assertCreated();
+    $reply = $post->comments()->findOrFail($result->json('id'));
+    $result->assertJsonPath('imageUrl', $reply->imageUrl());
+    $this->get($reply->imageUrl())->assertOk();
+    $this->actingAs($author)->get($reply->imageUrl())->assertOk();
+    UserBlock::factory()->create(['blocker_id' => $author->id, 'blocked_id' => $visitor->id]);
+    $this->get($reply->imageUrl())->assertNotFound();
+
+    $this->delete(route('posts.destroy', $post))->assertRedirect();
+    Storage::assertMissing([$post->image_path, $reply->image_path]);
+});
+
+it('stores multiple post photos in order and applies post visibility to each photo', function () {
+    Storage::fake();
+    $author = User::factory()->create();
+    $viewer = User::factory()->create();
+    $store = route('posts.store');
+    $this->actingAs($author)->post($store, [
+        'visibility' => 'private',
+        'images' => array_map(fn (int $number) => UploadedFile::fake()->image("photo-{$number}.png"), range(1, 5)),
+    ])->assertSessionHasErrors('images');
+    $this->post($store, [
+        'visibility' => 'private',
+        'images' => array_map(fn (int $number) => UploadedFile::fake()->image("photo-{$number}.png")->size(1600), range(1, 4)),
+    ])->assertSessionHasErrors('images');
+    $this->post($store, [
+        'visibility' => 'private',
+        'images' => [UploadedFile::fake()->image('first.png'), UploadedFile::fake()->image('second.jpg')],
+    ])->assertSessionHasNoErrors();
+
+    $post = SocialPost::query()->sole();
+    [$first, $second] = $post->imagePaths();
+    expect($first)->toEndWith('.png')->and($second)->toEndWith('.jpg');
+    Storage::assertExists([$first, $second]);
+    foreach ($post->imageUrls() as $image) {
+        $this->actingAs($author)->get($image)->assertOk();
+        $this->actingAs($viewer)->get($image)->assertNotFound();
+    }
+    $this->actingAs($author)->get(route('media.post-image', [$post, 2]))->assertNotFound();
+    $this->delete(route('posts.destroy', $post))->assertRedirect();
+    Storage::assertMissing([$first, $second]);
 });

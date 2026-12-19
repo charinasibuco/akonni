@@ -33,7 +33,8 @@ export default function Profile() {
                 <div>
                     <MessageSoundSwitch />
                     <p className="text-sm">
-                        Play a soft chime for new messages on this browser.
+                        Control message chimes and profile soundtracks in this
+                        browser.
                     </p>
                 </div>
                 <Form

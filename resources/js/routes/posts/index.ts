@@ -2,7 +2,7 @@ import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFo
 import comments from './comments'
 /**
 * @see \App\Http\Controllers\Social\PostController::store
- * @see app/Http/Controllers/Social/PostController.php:15
+ * @see app/Http/Controllers/Social/PostController.php:18
  * @route '/posts'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -17,7 +17,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\PostController::store
- * @see app/Http/Controllers/Social/PostController.php:15
+ * @see app/Http/Controllers/Social/PostController.php:18
  * @route '/posts'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -26,7 +26,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\PostController::store
- * @see app/Http/Controllers/Social/PostController.php:15
+ * @see app/Http/Controllers/Social/PostController.php:18
  * @route '/posts'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -36,7 +36,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\Social\PostController::store
- * @see app/Http/Controllers/Social/PostController.php:15
+ * @see app/Http/Controllers/Social/PostController.php:18
  * @route '/posts'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -46,7 +46,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\Social\PostController::store
- * @see app/Http/Controllers/Social/PostController.php:15
+ * @see app/Http/Controllers/Social/PostController.php:18
  * @route '/posts'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -57,7 +57,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\PostController::destroy
- * @see app/Http/Controllers/Social/PostController.php:57
+ * @see app/Http/Controllers/Social/PostController.php:71
  * @route '/posts/{socialPost}'
  */
 export const destroy = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -72,7 +72,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\PostController::destroy
- * @see app/Http/Controllers/Social/PostController.php:57
+ * @see app/Http/Controllers/Social/PostController.php:71
  * @route '/posts/{socialPost}'
  */
 destroy.url = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -105,7 +105,7 @@ destroy.url = (args: { socialPost: number | { id: number } } | [socialPost: numb
 
 /**
 * @see \App\Http\Controllers\Social\PostController::destroy
- * @see app/Http/Controllers/Social/PostController.php:57
+ * @see app/Http/Controllers/Social/PostController.php:71
  * @route '/posts/{socialPost}'
  */
 destroy.delete = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -115,7 +115,7 @@ destroy.delete = (args: { socialPost: number | { id: number } } | [socialPost: n
 
     /**
 * @see \App\Http\Controllers\Social\PostController::destroy
- * @see app/Http/Controllers/Social/PostController.php:57
+ * @see app/Http/Controllers/Social/PostController.php:71
  * @route '/posts/{socialPost}'
  */
     const destroyForm = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -130,7 +130,7 @@ destroy.delete = (args: { socialPost: number | { id: number } } | [socialPost: n
 
             /**
 * @see \App\Http\Controllers\Social\PostController::destroy
- * @see app/Http/Controllers/Social/PostController.php:57
+ * @see app/Http/Controllers/Social/PostController.php:71
  * @route '/posts/{socialPost}'
  */
         destroyForm.delete = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -146,7 +146,7 @@ destroy.delete = (args: { socialPost: number | { id: number } } | [socialPost: n
     destroy.form = destroyForm
 /**
 * @see \App\Http\Controllers\Social\PostDiscussionController::react
- * @see app/Http/Controllers/Social/PostDiscussionController.php:17
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
  * @route '/posts/{socialPost}/reaction'
  */
 export const react = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -161,7 +161,7 @@ react.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\PostDiscussionController::react
- * @see app/Http/Controllers/Social/PostDiscussionController.php:17
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
  * @route '/posts/{socialPost}/reaction'
  */
 react.url = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -194,7 +194,7 @@ react.url = (args: { socialPost: number | { id: number } } | [socialPost: number
 
 /**
 * @see \App\Http\Controllers\Social\PostDiscussionController::react
- * @see app/Http/Controllers/Social/PostDiscussionController.php:17
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
  * @route '/posts/{socialPost}/reaction'
  */
 react.post = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -204,7 +204,7 @@ react.post = (args: { socialPost: number | { id: number } } | [socialPost: numbe
 
     /**
 * @see \App\Http\Controllers\Social\PostDiscussionController::react
- * @see app/Http/Controllers/Social/PostDiscussionController.php:17
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
  * @route '/posts/{socialPost}/reaction'
  */
     const reactForm = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -214,7 +214,7 @@ react.post = (args: { socialPost: number | { id: number } } | [socialPost: numbe
 
             /**
 * @see \App\Http\Controllers\Social\PostDiscussionController::react
- * @see app/Http/Controllers/Social/PostDiscussionController.php:17
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
  * @route '/posts/{socialPost}/reaction'
  */
         reactForm.post = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

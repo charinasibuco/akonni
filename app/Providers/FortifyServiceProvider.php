@@ -70,7 +70,10 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::registerView(fn (Request $request) => Inertia::render('auth/register', [
             'teamInvitation' => $this->teamInvitation($request),
-            'ageGateCountries' => config('age_gate.countries'),
+            'ageGateCountries' => array_map(static fn (array $country): array => [
+                ...$country,
+                'latest_birth_date' => today()->subYears($country['minimum_age'])->toDateString(),
+            ], config('age_gate.countries')),
             'turnstileSiteKey' => config('services.turnstile.site_key'),
         ]));
 

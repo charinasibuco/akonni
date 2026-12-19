@@ -1,11 +1,26 @@
+import { PostPhotos } from '@/components/post-photos';
+import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
+import { index as albumsIndex } from '@/routes/albums';
+import { index as musicIndex } from '@/routes/music';
+import { index as notificationsIndex } from '@/routes/notifications';
+import { edit as customize } from '@/routes/profile-themes';
+import { show } from '@/routes/profiles';
+import { getProfileThemeStyle } from '@/lib/profile-theme';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Bell, Heart, Users } from 'lucide-react';
-import { useState } from 'react';
+import { Bell, Eye, Heart, Images, Music2, Palette, Users } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import PendingInvitationsModal from '@/components/pending-invitations-modal';
 import PostDiscussion, { type Discussion } from '@/components/post-discussion';
+import SoundtrackPlayer, {
+    type Soundtrack,
+} from '@/components/soundtrack-player';
+import { useMessageSound } from '@/hooks/use-message-sound';
 import { Card, Person, PostForm } from '@/pages/social/ui';
 import type { DashboardInvitation } from '@/types';
 type Activity = {
+    imageUrls: string[];
+    soundtrack: Soundtrack | null;
+    theme: Record<string, string | number | null> | null;
     id: number;
     discussion: Discussion;
     body: string;
@@ -17,6 +32,97 @@ type Activity = {
         profileUrl: string;
     };
 };
+function FeedPost({
+    post,
+    playing,
+    muted,
+    toggle,
+    stop,
+}: {
+    post: Activity;
+    playing: boolean;
+    muted: boolean;
+    toggle: () => void;
+    stop: () => void;
+}) {
+    const card = useRef<HTMLLIElement>(null);
+
+    useEffect(() => {
+        if (!playing) return;
+        const element = card.current;
+        if (!element) return;
+
+        function stopIfHidden() {
+            if (document.hidden) stop();
+        }
+
+        const observer = new IntersectionObserver(([entry]) => {
+            if (entry && !entry.isIntersecting) stop();
+        });
+        observer.observe(element);
+        document.addEventListener('visibilitychange', stopIfHidden);
+        stopIfHidden();
+        return () => {
+            observer.disconnect();
+            document.removeEventListener('visibilitychange', stopIfHidden);
+        };
+    }, [playing, stop]);
+
+    return (
+        <li
+            ref={card}
+            className="myvibe-inset min-w-0 rounded-2xl bg-[#faf9ff] p-4 wrap-anywhere"
+            data-author-theme={post.theme ? true : undefined}
+            style={getProfileThemeStyle(
+                post.theme
+                    ? {
+                          ...post.theme,
+                          background: post.theme.panel ?? post.theme.background,
+                      }
+                    : null,
+            )}
+        >
+            <div className="flex items-start justify-between gap-2">
+                <Person {...post.author} />
+                {post.soundtrack && (
+                    <button
+                        type="button"
+                        className="myvibe-secondary feed-soundtrack-toggle grid size-9 shrink-0 place-items-center rounded-lg"
+                        aria-label={`Play ${post.author.name}’s soundtrack`}
+                        aria-pressed={playing}
+                        title={
+                            muted
+                                ? 'Turn sound on in the navigation first'
+                                : playing
+                                  ? 'Stop soundtrack'
+                                  : 'Play soundtrack for this post'
+                        }
+                        disabled={muted}
+                        onClick={toggle}
+                    >
+                        <Music2 size={18} aria-hidden="true" />
+                    </button>
+                )}
+            </div>
+            <p className="my-2 whitespace-pre-wrap">{post.body}</p>
+            <PostPhotos urls={post.imageUrls} />
+            <small className="myvibe-muted text-slate-400">
+                {post.createdAt}
+            </small>
+            {playing && post.soundtrack && (
+                <div className="myvibe-inset mt-2 rounded-xl p-2">
+                    <SoundtrackPlayer
+                        song={post.soundtrack}
+                        preview={false}
+                        startOnMount
+                    />
+                </div>
+            )}
+            <PostDiscussion postId={post.id} initial={post.discussion} />
+        </li>
+    );
+}
+
 type Online = {
     id: number;
     name: string;
@@ -28,19 +134,30 @@ export default function Dashboard({
     pendingInvitations = [],
     activity = [],
     onlineFriends = [],
+    onlineFriendCount = onlineFriends.length,
     friendCount = 0,
     unreadNotifications = 0,
+    hasCustomizedProfile = false,
 }: {
     pendingInvitations?: DashboardInvitation[];
     activity?: Activity[];
     onlineFriends?: Online[];
+    onlineFriendCount?: number;
     friendCount?: number;
     unreadNotifications?: number;
+    hasCustomizedProfile?: boolean;
 }) {
     const [showInvitations, setShowInvitations] = useState(
         pendingInvitations.length > 0,
     );
     const { auth } = usePage().props;
+    const [playingPost, setPlayingPost] = useState<number | null>(null);
+    const { muted } = useMessageSound(auth.user.id);
+
+    useEffect(() => {
+        if (muted) setPlayingPost(null);
+    }, [muted]);
+
     const username = (auth.user as { username?: string }).username;
     return (
         <>
@@ -50,7 +167,7 @@ export default function Dashboard({
                 open={pendingInvitations.length > 0 && showInvitations}
                 onOpenChange={setShowInvitations}
             />
-            <div className="akonni-home space-y-6">
+            <div className="akonni-home myvibe-social-content space-y-6">
                 <section className="myvibe-panel myvibe-dashboard-heading rounded-[2rem] bg-gradient-to-br from-[#4c478a] via-[#7269b5] to-[#bc76a4] p-4 text-white shadow-xl sm:p-7">
                     <p className="myvibe-muted text-xs font-bold tracking-widest text-white/75">
                         WELCOME BACK TO YOUR SPACE
@@ -73,7 +190,9 @@ export default function Dashboard({
                             className="myvibe-secondary rounded-full border border-white/40 px-5 py-2.5 text-sm font-bold"
                             href={`/members/${username}`}
                         >
-                            Build your profile
+                            {hasCustomizedProfile
+                                ? 'View your profile'
+                                : 'Build your profile'}
                         </Link>
                     </div>
                 </section>
@@ -82,26 +201,76 @@ export default function Dashboard({
                         <Card title="Share with your circle">
                             <PostForm />
                         </Card>
+                        <MobileShortcutsSheet
+                            title="Your space"
+                            items={[
+                                {
+                                    label: 'Online friends',
+                                    detail: `${onlineFriendCount} online`,
+                                    href: '#home-online-friends',
+                                    icon: Users,
+                                },
+                                ...(username
+                                    ? [
+                                          {
+                                              label: 'Recent visitors',
+                                              href:
+                                                  show.url(username) +
+                                                  '#profile-visitors',
+                                              icon: Eye,
+                                          },
+                                      ]
+                                    : []),
+                                {
+                                    label: 'Notifications',
+                                    detail: `${unreadNotifications} unread`,
+                                    href: notificationsIndex.url(),
+                                    icon: Bell,
+                                },
+                                {
+                                    label: 'Customize profile',
+                                    href: customize.url(),
+                                    icon: Palette,
+                                },
+                                {
+                                    label: 'Photo albums',
+                                    href: albumsIndex.url(),
+                                    icon: Images,
+                                },
+                                {
+                                    label: 'Music',
+                                    href: musicIndex.url(),
+                                    icon: Music2,
+                                },
+                            ]}
+                        />
                         <Card title="Latest from your people">
                             {activity.length ? (
                                 <ul className="space-y-4">
-                                    {activity.map((p) => (
-                                        <li
-                                            key={p.id}
-                                            className="myvibe-inset min-w-0 rounded-2xl bg-[#faf9ff] p-4 wrap-anywhere"
-                                        >
-                                            <Person {...p.author} />
-                                            <p className="my-2 whitespace-pre-wrap">
-                                                {p.body}
-                                            </p>
-                                            <small className="text-slate-400">
-                                                {p.createdAt}
-                                            </small>
-                                            <PostDiscussion
-                                                postId={p.id}
-                                                initial={p.discussion}
-                                            />
-                                        </li>
+                                    {activity.map((post) => (
+                                        <FeedPost
+                                            key={post.id}
+                                            post={post}
+                                            playing={
+                                                !muted &&
+                                                playingPost === post.id
+                                            }
+                                            muted={muted}
+                                            toggle={() =>
+                                                setPlayingPost((current) =>
+                                                    current === post.id
+                                                        ? null
+                                                        : post.id,
+                                                )
+                                            }
+                                            stop={() =>
+                                                setPlayingPost((current) =>
+                                                    current === post.id
+                                                        ? null
+                                                        : current,
+                                                )
+                                            }
+                                        />
                                     ))}
                                 </ul>
                             ) : (
@@ -131,7 +300,7 @@ export default function Dashboard({
                                 Edit profile
                             </Link>
                         </Card>
-                        <Card title="Online friends">
+                        <Card id="home-online-friends" title="Online friends">
                             {onlineFriends.length ? (
                                 onlineFriends.map((f) => (
                                     <p key={f.id} className="py-1">
@@ -144,6 +313,15 @@ export default function Dashboard({
                                     No friends online just now.
                                 </p>
                             )}
+                            {username &&
+                                onlineFriendCount > onlineFriends.length && (
+                                    <Link
+                                        className="myvibe-link mt-2 inline-flex text-sm font-bold"
+                                        href={show(username)}
+                                    >
+                                        See all in Profile
+                                    </Link>
+                                )}
                         </Card>
                         <Card title="Your notifications">
                             <p className="flex items-center gap-2">

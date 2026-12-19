@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PostComment;
 use App\Models\PostReaction;
 use App\Models\SocialPost;
+use App\Services\DiscussionImage;
 use App\Services\PostDiscussions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -73,14 +74,19 @@ class PostDiscussionController extends Controller
     {
         $discussions->authorize($socialPost);
         $data = $request->validate([
-            'body' => ['required', 'string', 'max:1000'],
+            ...DiscussionImage::RULES,
             'parent_id' => ['nullable', 'integer', 'min:1'],
         ]);
         if (isset($data['parent_id'])) {
             $discussions->comment($socialPost, (int) $data['parent_id']);
         }
 
-        $comment = $socialPost->comments()->create([...$data, 'user_id' => $request->user()->id]);
+        $comment = DiscussionImage::attach($request->file('image'), fn (?string $path): PostComment => $socialPost->comments()->create([
+            'body' => $data['body'] ?? '',
+            'parent_id' => $data['parent_id'] ?? null,
+            'image_path' => $path,
+            'user_id' => $request->user()->id,
+        ]));
         $comment->setRelation('author', $request->user());
 
         return response()->json($discussions->serializeComment($comment), 201);
@@ -91,7 +97,9 @@ class PostDiscussionController extends Controller
         $discussions->authorize($socialPost);
         $item = $discussions->comment($socialPost, $comment);
         abort_unless($item->user_id === $request->user()->id, 403);
-        $item->update($request->validate(['body' => ['required', 'string', 'max:1000']]));
+        $rules = $item->image_path ? ['nullable', 'string', 'max:1000'] : ['required', 'string', 'max:1000'];
+        $data = $request->validate(['body' => $rules]);
+        $item->update(['body' => $data['body'] ?? '']);
 
         return response()->json(['body' => $item->body]);
     }

@@ -1,5 +1,11 @@
+import { useForm } from '@inertiajs/react';
+import { useRef, useState } from 'react';
+import { ImagePlus } from 'lucide-react';
+import { PostPhotoPreview } from '@/components/post-photos';
+import { EmojiPicker } from '@/components/discussion-input-tools';
+import { store as storePost } from '@/routes/posts';
 import MemberAvatar from '@/components/member-avatar';
-import { Form, Head, Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 export function SocialPage({
@@ -139,24 +145,153 @@ export function Person({
 }
 
 export function PostForm() {
+    const field = useRef<HTMLTextAreaElement>(null);
+    const [photoError, setPhotoError] = useState('');
+    const form = useForm({
+        body: '',
+        visibility: 'public',
+        images: [] as File[],
+    });
+
+    const uploadError = Object.entries(form.errors).find(
+        ([key]) => key === 'images' || key.startsWith('images.'),
+    )?.[1];
+
+    function photoKey(file: File) {
+        return JSON.stringify([file.name, file.size, file.lastModified]);
+    }
+
+    function addPhotos(files: File[]) {
+        const next = [
+            ...new Map(
+                [...form.data.images, ...files].map((file) => [
+                    photoKey(file),
+                    file,
+                ]),
+            ).values(),
+        ];
+        if (next.length > 4) {
+            setPhotoError('Choose up to 4 photos per post.');
+            return;
+        }
+        if (next.some((file) => file.size > 2 * 1024 * 1024)) {
+            setPhotoError('Each photo must be 2 MB or smaller.');
+            return;
+        }
+        if (
+            next.reduce((total, file) => total + file.size, 0) >
+            6 * 1024 * 1024
+        ) {
+            setPhotoError('The photos must be 6 MB or less combined.');
+            return;
+        }
+        setPhotoError('');
+        form.clearErrors();
+        form.setData('images', next);
+    }
+
     return (
-        <Form action="/posts" method="post" className="grid gap-3">
+        <form
+            className="grid gap-3"
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.submit(storePost(), {
+                    preserveScroll: true,
+                    onSuccess: () => {
+                        form.reset('body', 'images');
+                        setPhotoError('');
+                    },
+                });
+            }}
+        >
             <textarea
+                ref={field}
                 name="body"
-                required
+                aria-label="Share an update"
+                value={form.data.body}
+                onChange={(event) =>
+                    form.setData('body', event.currentTarget.value)
+                }
                 maxLength={1000}
                 placeholder="What’s your vibe today?"
                 className="min-h-24 rounded-2xl border border-slate-200 p-3"
             />
-            <select
-                name="visibility"
-                className="w-fit rounded-xl border border-slate-200 px-3 py-2"
-            >
-                <option value="public">Everyone</option>
-                <option value="friends">Friends</option>
-                <option value="private">Just me</option>
-            </select>
-            <Submit>Share update</Submit>
-        </Form>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <EmojiPicker
+                    field={field}
+                    onChange={(value) => form.setData('body', value)}
+                />
+                <label
+                    className="myvibe-secondary grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg focus-within:outline-2 focus-within:outline-offset-2"
+                    title="Add up to 4 photos"
+                >
+                    <ImagePlus size={19} aria-hidden="true" />
+                    <input
+                        type="file"
+                        className="sr-only"
+                        aria-label="Add photos"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        onChange={(event) => {
+                            addPhotos(
+                                Array.from(event.currentTarget.files ?? []),
+                            );
+                            event.currentTarget.value = '';
+                        }}
+                    />
+                </label>
+                <select
+                    name="visibility"
+                    aria-label="Post visibility"
+                    value={form.data.visibility}
+                    onChange={(event) =>
+                        form.setData('visibility', event.currentTarget.value)
+                    }
+                    className="w-fit rounded-xl border border-slate-200 px-3 py-2"
+                >
+                    <option value="public">Everyone</option>
+                    <option value="friends">Friends</option>
+                    <option value="private">Just me</option>
+                </select>
+                <button
+                    type="submit"
+                    className="myvibe-primary ml-auto shrink-0 rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50"
+                    disabled={
+                        form.processing ||
+                        !(form.data.body.trim() || form.data.images.length)
+                    }
+                >
+                    Share update
+                </button>
+            </div>
+            {form.data.images.length > 0 && (
+                <ul
+                    aria-label="Selected photos"
+                    className="flex flex-wrap gap-3 pt-1.5"
+                >
+                    {form.data.images.map((file) => (
+                        <PostPhotoPreview
+                            key={photoKey(file)}
+                            file={file}
+                            remove={() => {
+                                setPhotoError('');
+                                form.clearErrors();
+                                form.setData(
+                                    'images',
+                                    form.data.images.filter(
+                                        (image) => image !== file,
+                                    ),
+                                );
+                            }}
+                        />
+                    ))}
+                </ul>
+            )}
+            {(photoError || uploadError || form.errors.body) && (
+                <p role="alert" className="text-sm">
+                    {photoError || uploadError || form.errors.body}
+                </p>
+            )}
+        </form>
     );
 }

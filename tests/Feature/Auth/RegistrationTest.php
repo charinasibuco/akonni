@@ -20,9 +20,12 @@ class RegistrationTest extends TestCase
 
     public function test_registration_screen_can_be_rendered()
     {
-        $response = $this->get(route('register'));
+        $this->travelTo(now()->setDate(2026, 7, 14)->startOfDay());
 
-        $response->assertOk();
+        $this->get(route('register'))->assertInertia(fn (Assert $page) => $page
+            ->component('auth/register')
+            ->where('ageGateCountries.DE.latest_birth_date', '2010-07-14')
+            ->where('ageGateCountries.FR.latest_birth_date', '2011-07-14'));
     }
 
     public function test_registration_screen_includes_team_invitation_context()

@@ -1,7 +1,15 @@
+import { PostPhotos } from '@/components/post-photos';
+import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { Form, Head, Link } from '@inertiajs/react';
 import FriendRequestActions from '@/components/friend-request-actions';
 import { useState } from 'react';
-import { ImagePlus, Music2 } from 'lucide-react';
+import {
+    Eye,
+    ImagePlus,
+    MessageSquareQuote,
+    Music2,
+    Users,
+} from 'lucide-react';
 import type { ProfileIdentity } from '@/components/profile-sidebar';
 import ProfilePhotoUpload from '@/components/profile-photo-upload';
 import SoundtrackPlayer, {
@@ -26,6 +34,7 @@ type ProfileData = ProfileIdentity & {
     posts: {
         id: number;
         discussion: Discussion;
+        imageUrls: string[];
         visibility: string;
         kind: string;
         body: string;
@@ -185,6 +194,50 @@ export default function Profile({
                                     </Form>
                                 </Card>
                             )}
+                            {!previewing && (
+                                <MobileShortcutsSheet
+                                    title="Profile extras"
+                                    items={[
+                                        ...(song || isOwner
+                                            ? [
+                                                  {
+                                                      label: 'Profile soundtrack',
+                                                      detail:
+                                                          song?.tracks[0]
+                                                              ?.title ??
+                                                          'Choose a song',
+                                                      href: '#profile-music',
+                                                      icon: Music2,
+                                                  },
+                                              ]
+                                            : []),
+                                        {
+                                            label: 'Featured friends',
+                                            detail: `${featuredFriends.length} featured`,
+                                            href: '#profile-friends',
+                                            icon: Users,
+                                        },
+                                        ...(isOwner
+                                            ? [
+                                                  {
+                                                      label: 'Recent visitors',
+                                                      href: '#profile-visitors',
+                                                      icon: Eye,
+                                                  },
+                                              ]
+                                            : []),
+                                        ...(profile.testimonials.length
+                                            ? [
+                                                  {
+                                                      label: 'Testimonials',
+                                                      href: '#profile-testimonials',
+                                                      icon: MessageSquareQuote,
+                                                  },
+                                              ]
+                                            : []),
+                                    ]}
+                                />
+                            )}
                             {!profile.posts.length &&
                                 !profile.bulletins.length && (
                                     <Card title="Updates">
@@ -227,6 +280,7 @@ export default function Profile({
                                     <p className="whitespace-pre-wrap">
                                         {p.body}
                                     </p>
+                                    <PostPhotos urls={p.imageUrls} />
                                     <PostDiscussion
                                         postId={p.id}
                                         initial={p.discussion}
@@ -541,7 +595,7 @@ export default function Profile({
                             )}
                         </Card>
                         {isOwner && (
-                            <Card title="Recent visitors">
+                            <Card id="profile-visitors" title="Recent visitors">
                                 {visitors.length ? (
                                     visitors.map((visitor, index) => (
                                         <p

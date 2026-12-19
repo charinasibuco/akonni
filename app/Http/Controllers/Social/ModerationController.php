@@ -82,12 +82,12 @@ class ModerationController extends Controller
     {
         match ($report->target_type) {
             'profile' => User::query()->whereKey($report->target_id)->update(['profile_is_private' => true]),
-            'post' => SocialPost::query()->whereKey($report->target_id)->delete(),
-            'comment' => PostComment::query()->whereKey($report->target_id)->delete(),
+            'post' => SocialPost::query()->find($report->target_id)?->delete(),
+            'comment' => PostComment::query()->find($report->target_id)?->delete(),
             'photo' => $this->deletePhoto($report->target_id),
             'testimonial' => Testimonial::query()->whereKey($report->target_id)->delete(),
             'bulletin' => Bulletin::query()->whereKey($report->target_id)->delete(),
-            'message' => DirectMessage::query()->whereKey($report->target_id)->delete(),
+            'message' => DirectMessage::query()->find($report->target_id)?->delete(),
             default => null,
         };
     }

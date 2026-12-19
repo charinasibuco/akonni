@@ -31,6 +31,7 @@ export default function ProfileCover({
     const [editing, setEditing] = useState(false);
     const [preview, setPreview] = useState<string>();
     const [axis, setAxis] = useState<'x' | 'y'>('y');
+    const dialog = useRef<HTMLDialogElement>(null);
     const image = useRef<HTMLImageElement>(null);
     const { data, setData, post, processing, errors, clearErrors } = useForm({
         source: saved.source,
@@ -38,15 +39,14 @@ export default function ProfileCover({
         x: saved.x,
         y: saved.y,
     });
-    const current = editing ? data : saved;
     const url =
-        current.source === 'default'
+        data.source === 'default'
             ? null
-            : current.source === 'upload'
-              ? editing && data.image
+            : data.source === 'upload'
+              ? data.image
                   ? preview
                   : saved.url
-              : `/images/themes/${current.source}.webp`;
+              : `/images/themes/${data.source}.webp`;
 
     useEffect(() => {
         if (!data.image) return;
@@ -76,7 +76,7 @@ export default function ProfileCover({
         };
     }, [editing, url]);
 
-    function close() {
+    function clearDraft() {
         setEditing(false);
         setPreview(undefined);
         setData('image', null);
@@ -86,14 +86,13 @@ export default function ProfileCover({
     return (
         <>
             <div className="myvibe-profile-cover relative">
-                {url && (
+                {saved.url && (
                     <img
-                        ref={image}
                         alt=""
-                        src={url}
+                        src={saved.url}
                         className="absolute inset-0 size-full object-cover"
                         style={{
-                            objectPosition: `${current.x}% ${current.y}%`,
+                            objectPosition: `${saved.x}% ${saved.y}%`,
                         }}
                     />
                 )}
@@ -101,12 +100,13 @@ export default function ProfileCover({
                     <ProfileAbout
                         bio={bio}
                         location={location}
-                        isOwner={isOwner && !editing}
+                        isOwner={isOwner}
                     />
-                    {isOwner && !editing && (
+                    {isOwner && (
                         <button
                             type="button"
                             className="myvibe-secondary myvibe-profile-action cover-edit shadow-sm"
+                            aria-haspopup="dialog"
                             onClick={() => {
                                 setData({
                                     source: saved.source,
@@ -115,6 +115,7 @@ export default function ProfileCover({
                                     y: saved.y,
                                 });
                                 setEditing(true);
+                                dialog.current?.showModal();
                             }}
                         >
                             <Camera size={16} /> Edit cover
@@ -122,118 +123,150 @@ export default function ProfileCover({
                     )}
                 </div>
             </div>
-            {isOwner && editing && (
-                <form
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        post(cover.url(username), {
-                            preserveScroll: true,
-                            onSuccess: close,
-                        });
+            {isOwner && (
+                <dialog
+                    ref={dialog}
+                    aria-label="Edit cover"
+                    className="myvibe-panel m-auto max-h-[90dvh] w-[min(94vw,42rem)] overflow-auto p-0 backdrop:bg-black/50"
+                    onClose={clearDraft}
+                    onCancel={(event) => {
+                        if (processing) event.preventDefault();
                     }}
                 >
-                    <fieldset
-                        disabled={processing}
-                        className="grid min-w-0 gap-4 bg-(--myvibe-panel-color) p-4 text-sm"
-                    >
-                        <div className="flex flex-wrap items-end gap-3">
-                            {Object.entries({
-                                default: 'Default',
-                                ...images,
-                            }).map(([source, name]) => (
-                                <button
-                                    key={source}
-                                    type="button"
-                                    aria-pressed={data.source === source}
-                                    className="grid w-24 gap-1 text-xs aria-pressed:font-bold"
-                                    onClick={() => {
-                                        clearErrors();
-                                        setData({
-                                            source,
-                                            image: null,
-                                            x: 50,
-                                            y: 50,
-                                        });
-                                    }}
-                                >
-                                    <span
-                                        className="myvibe-cover-choice"
-                                        style={
-                                            source === 'default'
-                                                ? undefined
-                                                : {
-                                                      backgroundImage: `url(/images/themes/${source}.webp)`,
-                                                  }
-                                        }
-                                    />
-                                    {name}
-                                </button>
-                            ))}
-                            <label className="myvibe-secondary myvibe-profile-action relative cursor-pointer focus-within:outline-2">
-                                <Upload size={16} /> Upload image
-                                <input
-                                    type="file"
-                                    className="sr-only"
-                                    accept="image/jpeg,image/png,image/webp"
-                                    onChange={(event) => {
-                                        const file = event.target.files?.[0];
-                                        if (!file) return;
-                                        clearErrors();
-                                        setData({
-                                            source: 'upload',
-                                            image: file,
-                                            x: 50,
-                                            y: 50,
-                                        });
-                                        event.target.value = '';
-                                    }}
-                                />
-                            </label>
-                        </div>
-                        <p className="myvibe-muted">
-                            JPEG, PNG or WebP up to 5 MB. Saving a different
-                            cover replaces your previous image.
-                        </p>
-                        {url && (
-                            <label className="flex flex-wrap items-center gap-3">
-                                {axis === 'x'
-                                    ? 'Horizontal position'
-                                    : 'Vertical position'}
-                                <input
-                                    type="range"
-                                    min="0"
-                                    max="100"
-                                    className="min-w-0 flex-1 accent-(--myvibe-accent-color)"
-                                    value={data[axis]}
-                                    onChange={(event) =>
-                                        setData(
-                                            axis,
-                                            event.target.valueAsNumber,
-                                        )
-                                    }
-                                />
-                                {data[axis]}%
-                            </label>
-                        )}
-                        {Object.values(errors).map((message) => (
-                            <p role="alert" key={message}>
-                                {message}
-                            </p>
-                        ))}
-                        <div className="flex justify-end gap-2">
-                            <button
-                                className="myvibe-secondary myvibe-profile-action"
-                                type="button"
-                                onClick={close}
+                    {editing && (
+                        <form
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                post(cover.url(username), {
+                                    preserveScroll: true,
+                                    onSuccess: () => dialog.current?.close(),
+                                });
+                            }}
+                        >
+                            <fieldset
+                                disabled={processing}
+                                className="grid min-w-0 gap-4 bg-(--myvibe-panel-color) p-4 text-sm"
                             >
-                                Cancel
-                            </button>
-                            <button className="myvibe-primary myvibe-profile-action">
-                                {processing ? 'Saving…' : 'Save cover'}
-                            </button>
-                        </div>
-                    </fieldset>
-                </form>
+                                <h2 className="text-lg font-bold">
+                                    Edit cover
+                                </h2>
+                                <div className="myvibe-profile-cover relative rounded-xl">
+                                    {url && (
+                                        <img
+                                            ref={image}
+                                            alt="Cover crop preview"
+                                            src={url}
+                                            className="absolute inset-0 size-full object-cover"
+                                            style={{
+                                                objectPosition: `${data.x}% ${data.y}%`,
+                                            }}
+                                        />
+                                    )}
+                                </div>
+                                <div className="flex flex-wrap items-end gap-3">
+                                    {Object.entries({
+                                        default: 'Default',
+                                        ...images,
+                                    }).map(([source, name]) => (
+                                        <button
+                                            key={source}
+                                            type="button"
+                                            aria-pressed={
+                                                data.source === source
+                                            }
+                                            className="grid w-24 gap-1 text-xs aria-pressed:font-bold"
+                                            onClick={() => {
+                                                clearErrors();
+                                                setData({
+                                                    source,
+                                                    image: null,
+                                                    x: 50,
+                                                    y: 50,
+                                                });
+                                            }}
+                                        >
+                                            <span
+                                                className="myvibe-cover-choice"
+                                                style={
+                                                    source === 'default'
+                                                        ? undefined
+                                                        : {
+                                                              backgroundImage: `url(/images/themes/${source}.webp)`,
+                                                          }
+                                                }
+                                            />
+                                            {name}
+                                        </button>
+                                    ))}
+                                    <label className="myvibe-secondary myvibe-profile-action relative cursor-pointer focus-within:outline-2">
+                                        <Upload size={16} /> Upload image
+                                        <input
+                                            type="file"
+                                            className="sr-only"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            onChange={(event) => {
+                                                const file =
+                                                    event.target.files?.[0];
+                                                if (!file) return;
+                                                clearErrors();
+                                                setData({
+                                                    source: 'upload',
+                                                    image: file,
+                                                    x: 50,
+                                                    y: 50,
+                                                });
+                                                event.target.value = '';
+                                            }}
+                                        />
+                                    </label>
+                                </div>
+                                <p className="myvibe-muted">
+                                    JPEG, PNG or WebP up to 5 MB. Saving a
+                                    different cover replaces your previous
+                                    image.
+                                </p>
+                                {url && (
+                                    <label className="flex flex-wrap items-center gap-3">
+                                        {axis === 'x'
+                                            ? 'Horizontal position'
+                                            : 'Vertical position'}
+                                        <input
+                                            type="range"
+                                            min="0"
+                                            max="100"
+                                            className="min-w-0 flex-1 accent-(--myvibe-accent-color)"
+                                            value={data[axis]}
+                                            onChange={(event) =>
+                                                setData(
+                                                    axis,
+                                                    event.target.valueAsNumber,
+                                                )
+                                            }
+                                        />
+                                        {data[axis]}%
+                                    </label>
+                                )}
+                                {Object.values(errors).map((message) => (
+                                    <p role="alert" key={message}>
+                                        {message}
+                                    </p>
+                                ))}
+                                <div className="flex justify-end gap-2">
+                                    <button
+                                        className="myvibe-secondary myvibe-profile-action"
+                                        type="button"
+                                        onClick={() => dialog.current?.close()}
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button className="myvibe-primary myvibe-profile-action">
+                                        {processing ? 'Saving…' : 'Save cover'}
+                                    </button>
+                                </div>
+                            </fieldset>
+                        </form>
+                    )}
+                </dialog>
             )}
         </>
     );

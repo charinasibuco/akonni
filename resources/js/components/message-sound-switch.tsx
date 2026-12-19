@@ -15,13 +15,13 @@ export default function MessageSoundSwitch({
             type="button"
             role="switch"
             aria-checked={!muted}
-            aria-label="Message sound"
-            title={muted ? 'Turn message sound on' : 'Mute message sound'}
+            aria-label="Sound"
+            title={muted ? 'Turn sound on' : 'Mute sound'}
             onClick={toggleSound}
             className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${compact ? 'sound-compact' : 'w-full'}`}
         >
             <Icon size={18} aria-hidden />
-            {!compact && <span className="mr-auto">Message sound</span>}
+            {!compact && <span className="mr-auto">Sound</span>}
             <span
                 aria-hidden
                 className="relative inline-flex h-4 w-7 items-center rounded-full border border-current"

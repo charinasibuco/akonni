@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Heart, Music2, Sparkles } from 'lucide-react';
+import { Heart, Music2, Sparkles, UserRoundPlus } from 'lucide-react';
 import AkonNiLogo from '@/components/myvibe-logo';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
@@ -14,7 +14,9 @@ export default function AuthSimpleLayout({
     children,
     title,
     description,
+    registration,
 }: AuthLayoutProps) {
+    const Icon = registration ? UserRoundPlus : Music2;
     return (
         <div className="relative min-h-screen overflow-hidden bg-[#f7f5ff] text-[#292550]">
             <div className="pointer-events-none absolute -top-32 -left-32 size-96 rounded-full bg-[#c4b8ff]/35 blur-3xl" />
@@ -79,7 +81,7 @@ export default function AuthSimpleLayout({
                     <div className="rounded-[2rem] border border-white/90 bg-white/95 p-6 shadow-[0_28px_80px_-34px_rgba(54,44,114,0.35)] backdrop-blur sm:p-9">
                         <div className="mb-7 text-center">
                             <span className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#4d8df0] to-[#9b50c6] text-white shadow-md shadow-indigo-900/15">
-                                <Music2 className="size-5" aria-hidden="true" />
+                                <Icon className="size-5" aria-hidden="true" />
                             </span>
                             <h1 className="mt-4 text-2xl font-black tracking-tight text-[#292550]">
                                 {title}

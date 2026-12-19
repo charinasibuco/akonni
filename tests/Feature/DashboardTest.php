@@ -2,6 +2,7 @@
 
 use App\Enums\TeamRole;
 use App\Models\Friendship;
+use App\Models\SocialPost;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
@@ -157,4 +158,37 @@ test('dashboard does not include or delete other users invitations', function ()
     $this->assertDatabaseHas('team_invitations', [
         'id' => $invitation->id,
     ]);
+});
+
+test('home feed uses the active author theme and offers only public soundtracks with autoplay off', function () {
+    $viewer = User::factory()->create();
+    $author = User::factory()->create();
+    Friendship::factory()->create(['requester_id' => $viewer->id, 'addressee_id' => $author->id, 'status' => 'accepted']);
+    $wallpaper = route('media.wallpaper', str_repeat('a', 40).'.webp', false);
+    $author->profileThemes()->create(['name' => 'Night', 'is_active' => true, 'styles' => [
+        'background' => '#201044', 'text' => '#ffffff', 'wallpaper_url' => $wallpaper,
+        'motion_effect' => 'snowflakes',
+    ]]);
+    $playlist = $author->playlists()->create(['name' => 'Night music', 'is_public' => true]);
+    $track = $playlist->tracks()->create(['title' => 'Daybreak', 'url' => '/audio/daybreak.wav', 'position' => 0]);
+    $author->forceFill(['soundtrack' => [
+        'playlistId' => $playlist->id, 'trackId' => $track->id, 'autoplay' => true, 'volume' => 40, 'repeat' => false,
+    ]])->save();
+    SocialPost::factory()->create(['user_id' => $author->id, 'visibility' => 'public', 'kind' => 'post']);
+
+    $this->actingAs($viewer)->get(route('dashboard', $viewer->currentTeam->slug))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('hasCustomizedProfile', false)
+            ->where('activity.0.theme.background', '#201044')
+            ->where('activity.0.theme.wallpaper_url', $wallpaper)
+            ->missing('activity.0.theme.motion_effect')
+            ->where('activity.0.soundtrack.autoplay', false)
+            ->where('activity.0.soundtrack.tracks.0.title', 'Daybreak'));
+
+    $playlist->update(['is_public' => false]);
+    $viewer->update(['bio' => 'My corner of the internet']);
+    $this->actingAs($viewer->refresh())->get(route('dashboard', $viewer->currentTeam->slug))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('hasCustomizedProfile', true)
+            ->where('activity.0.soundtrack', null));
 });

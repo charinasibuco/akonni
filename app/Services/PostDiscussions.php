@@ -189,6 +189,7 @@ class PostDiscussions
             'id' => $comment->id,
             ...$this->commentReactions($comment),
             'body' => $comment->body,
+            'imageUrl' => $comment->imageUrl(),
             'createdAt' => $comment->created_at->toIso8601String(),
             'mine' => $comment->user_id === $this->request->user()?->id,
             'author' => [...$comment->author->only(['name', 'username']), 'avatarUrl' => $comment->author->avatarUrl()],

@@ -18,6 +18,9 @@ declare global {
                 options: {
                     sitekey: string;
                     action: string;
+                    appearance: 'always';
+                    size: 'compact' | 'normal';
+                    'response-field': false;
                     callback: (token: string) => void;
                     'error-callback': () => void;
                     'expired-callback': () => void;
@@ -59,6 +62,12 @@ export default function TurnstileWidget({ action, error, siteKey }: Props) {
             widgetId = window.turnstile.render(containerRef.current, {
                 sitekey: siteKey,
                 action,
+                appearance: 'always',
+                size:
+                    containerRef.current.clientWidth < 300
+                        ? 'compact'
+                        : 'normal',
+                'response-field': false,
                 callback: (value) => {
                     setToken(value);
                     setLoadError(false);
@@ -124,7 +133,7 @@ export default function TurnstileWidget({ action, error, siteKey }: Props) {
     }
 
     return (
-        <div className="grid gap-2">
+        <div className="grid min-w-0 gap-2">
             <div ref={containerRef} />
             <input type="hidden" name="cf-turnstile-response" value={token} />
             <InputError
