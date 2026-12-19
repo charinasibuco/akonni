@@ -1,18 +1,9 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import type { CSSProperties } from 'react';
 import { ArrowDown, ArrowRight, Music2 } from 'lucide-react';
 import AkonNiLogo from '@/components/myvibe-logo';
 import { Button } from '@/components/ui/button';
 import { getProfileThemeStyle } from '@/lib/profile-theme';
 import { dashboard, home, login, register } from '@/routes';
-
-const landingLogoColors = {
-    '--logo-primary': '#373260',
-    '--logo-secondary': '#6954af',
-    '--logo-accent': '#b53779',
-    '--logo-smiley': '#b53779',
-    '--logo-face': '#ffffff',
-} as CSSProperties;
 
 const highlights = [
     {
@@ -50,7 +41,7 @@ export default function Welcome() {
         <>
             <Head title="Your space. Your music. Your vibe." />
             <div
-                style={theme ?? landingLogoColors}
+                style={theme}
                 className={`min-h-screen overflow-hidden bg-[#faf9ff] text-[#242144]${theme ? ' myvibe-site-theme myvibe-welcome-theme' : ''}`}
             >
                 <header className="relative z-10 border-b border-indigo-100/80 bg-white/90 backdrop-blur">

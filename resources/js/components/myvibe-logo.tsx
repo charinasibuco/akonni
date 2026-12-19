@@ -1,12 +1,27 @@
+import type { CSSProperties } from 'react';
+
 type Props = {
     className?: string;
+    useBrandColors?: boolean;
 };
 
-const primary = 'var(--logo-primary, #047772)';
-const secondary = 'var(--logo-secondary, #48b795)';
-const accent = 'var(--logo-accent, #fa604b)';
-const smiley = 'var(--logo-smiley, #fa604b)';
-const face = 'var(--logo-face, #ffffff)';
+const brandColors = {
+    '--logo-primary': '#373260',
+    '--logo-secondary': '#6954af',
+    '--logo-accent': '#b53779',
+    '--logo-smiley': '#b53779',
+    '--logo-face': '#ffffff',
+};
+
+function logoColor(part: keyof typeof brandColors) {
+    return `var(${part}, ${brandColors[part]})`;
+}
+
+const primary = logoColor('--logo-primary');
+const secondary = logoColor('--logo-secondary');
+const accent = logoColor('--logo-accent');
+const smiley = logoColor('--logo-smiley');
+const face = logoColor('--logo-face');
 
 export function ChatBubbles() {
     return (
@@ -23,7 +38,10 @@ export function ChatBubbles() {
     );
 }
 
-export default function AkonNiLogo({ className }: Props) {
+export default function AkonNiLogo({
+    className,
+    useBrandColors = false,
+}: Props) {
     return (
         <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -31,6 +49,7 @@ export default function AkonNiLogo({ className }: Props) {
             role="img"
             aria-label="AkonNi"
             className={className}
+            style={useBrandColors ? (brandColors as CSSProperties) : undefined}
         >
             <ChatBubbles />
             <path

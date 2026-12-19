@@ -162,7 +162,10 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                         aria-label="AkonNi home"
                         className="myvibe-site-logo"
                     >
-                        <AkonNiLogo className="h-auto w-full" />
+                        <AkonNiLogo
+                            className="h-auto w-full"
+                            useBrandColors={!selected}
+                        />
                     </Link>
                     {user && (
                         <nav
