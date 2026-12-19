@@ -4,9 +4,13 @@ use App\Enums\TeamRole;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
+
+const TURNSTILE_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
@@ -38,13 +42,114 @@ test('login screen includes team invitation context', function () {
 test('users can authenticate using the login screen', function () {
     $user = User::factory()->create();
 
+    config()->set('services.turnstile.site_key', 'test-site-key');
+    config()->set('services.turnstile.secret', 'test-secret-key');
+
+    Http::preventStrayRequests();
+    Http::fake([
+        TURNSTILE_URL => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => parse_url(config('app.url'), PHP_URL_HOST),
+        ]),
+    ]);
+
     $response = $this->post(route('login.store'), [
         'email' => $user->email,
         'password' => 'password',
+        'cf-turnstile-response' => 'valid-turnstile-token',
     ]);
 
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard'));
+    Http::assertSent(fn (Request $request): bool => $request->url() === TURNSTILE_URL
+        && $request['secret'] === 'test-secret-key'
+        && $request['response'] === 'valid-turnstile-token');
+});
+
+test('login rejects an invalid Turnstile token', function () {
+    $user = User::factory()->create();
+
+    config()->set('services.turnstile.site_key', 'test-site-key');
+    config()->set('services.turnstile.secret', 'test-secret-key');
+
+    Http::preventStrayRequests();
+    Http::fake([
+        TURNSTILE_URL => Http::response(['success' => false]),
+    ]);
+
+    $response = $this->from(route('login'))->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+        'cf-turnstile-response' => 'invalid-turnstile-token',
+    ]);
+
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHasErrors([
+        'captcha' => 'Please complete the security check and try again.',
+    ]);
+    $this->assertGuest();
+    Http::assertSent(fn (Request $request): bool => $request->url() === TURNSTILE_URL);
+});
+
+test('login rejects a token issued for another authentication action', function () {
+    config()->set('services.turnstile.site_key', 'test-site-key');
+    config()->set('services.turnstile.secret', 'test-secret-key');
+
+    Http::preventStrayRequests();
+    Http::fake([
+        TURNSTILE_URL => Http::response([
+            'success' => true,
+            'action' => 'register',
+            'hostname' => parse_url(config('app.url'), PHP_URL_HOST),
+        ]),
+    ]);
+
+    $response = $this->from(route('login'))->post(route('login.store'), [
+        'email' => 'user@example.com',
+        'password' => 'password',
+        'cf-turnstile-response' => 'registration-token',
+    ]);
+
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHasErrors('captcha');
+    $this->assertGuest();
+});
+
+test('login rejects a missing Turnstile token without contacting Cloudflare', function () {
+    config()->set('services.turnstile.site_key', 'test-site-key');
+    config()->set('services.turnstile.secret', 'test-secret-key');
+
+    Http::preventStrayRequests();
+
+    $response = $this->from(route('login'))->post(route('login.store'), [
+        'email' => 'user@example.com',
+        'password' => 'password',
+    ]);
+
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHasErrors('captcha');
+    Http::assertNothingSent();
+});
+
+test('login returns service unavailable when Turnstile cannot be reached', function () {
+    config()->set('services.turnstile.site_key', 'test-site-key');
+    config()->set('services.turnstile.secret', 'test-secret-key');
+
+    Http::preventStrayRequests();
+    Http::fake([
+        TURNSTILE_URL => Http::failedConnection(),
+    ]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => 'user@example.com',
+        'password' => 'password',
+        'cf-turnstile-response' => 'valid-turnstile-token',
+    ]);
+
+    $response->assertServiceUnavailable();
+    $this->assertGuest();
+    Http::assertSent(fn (Request $request): bool => $request->url() === TURNSTILE_URL);
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {
@@ -100,4 +205,21 @@ test('users are rate limited', function () {
     ]);
 
     $response->assertTooManyRequests();
+});
+
+test('login requests are limited before Turnstile verification', function () {
+    config()->set('services.turnstile.site_key', 'test-site-key');
+    config()->set('services.turnstile.secret', 'test-secret-key');
+
+    RateLimiter::increment(md5('turnstile-loginturnstile-login|127.0.0.1'), amount: 30);
+    Http::preventStrayRequests();
+
+    $response = $this->post(route('login.store'), [
+        'email' => 'user@example.com',
+        'password' => 'password',
+        'cf-turnstile-response' => 'valid-turnstile-token',
+    ]);
+
+    $response->assertTooManyRequests();
+    Http::assertNothingSent();
 });

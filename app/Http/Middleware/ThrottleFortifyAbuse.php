@@ -17,6 +17,7 @@ class ThrottleFortifyAbuse
     public function handle(Request $request, Closure $next): Response
     {
         $limiter = match ($request->route()?->getName()) {
+            'login.store' => 'turnstile-login',
             'register.store' => 'registration',
             'password.email' => 'password-reset',
             default => null,

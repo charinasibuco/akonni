@@ -1,0 +1,142 @@
+import { useEffect, useRef, useState } from 'react';
+import InputError from '@/components/input-error';
+
+const scriptUrl =
+    'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+
+type Props = {
+    action: 'login' | 'register';
+    error?: string;
+    siteKey: string | null;
+};
+
+declare global {
+    interface Window {
+        turnstile?: {
+            render: (
+                container: HTMLElement,
+                options: {
+                    sitekey: string;
+                    action: string;
+                    callback: (token: string) => void;
+                    'error-callback': () => void;
+                    'expired-callback': () => void;
+                },
+            ) => string;
+            remove: (widgetId: string) => void;
+            reset: (widgetId: string) => void;
+        };
+    }
+}
+
+export default function TurnstileWidget({ action, error, siteKey }: Props) {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [token, setToken] = useState('');
+    const [loadError, setLoadError] = useState(false);
+
+    useEffect(() => {
+        if (!siteKey || !containerRef.current) {
+            return;
+        }
+
+        let disposed = false;
+        let widgetId: string | undefined;
+        let script = document.querySelector<HTMLScriptElement>(
+            `script[src="${scriptUrl}"]`,
+        );
+
+        const renderWidget = () => {
+            if (disposed || !containerRef.current) {
+                return;
+            }
+
+            if (!window.turnstile) {
+                setLoadError(true);
+
+                return;
+            }
+
+            widgetId = window.turnstile.render(containerRef.current, {
+                sitekey: siteKey,
+                action,
+                callback: (value) => {
+                    setToken(value);
+                    setLoadError(false);
+                },
+                'error-callback': () => {
+                    setToken('');
+                    setLoadError(true);
+                },
+                'expired-callback': () => setToken(''),
+            });
+        };
+
+        const handleScriptError = () => setLoadError(true);
+
+        if (window.turnstile) {
+            renderWidget();
+        } else {
+            const shouldAppendScript = !script;
+
+            if (!script) {
+                script = document.createElement('script');
+                script.src = scriptUrl;
+                script.async = true;
+                script.defer = true;
+            }
+
+            script.addEventListener('load', renderWidget);
+            script.addEventListener('error', handleScriptError);
+
+            if (shouldAppendScript) {
+                document.head.appendChild(script);
+            }
+        }
+
+        const form = containerRef.current.closest('form');
+        const resetAfterSubmit = () => {
+            window.setTimeout(() => {
+                if (!widgetId || !window.turnstile) {
+                    return;
+                }
+
+                setToken('');
+                window.turnstile.reset(widgetId);
+            }, 0);
+        };
+
+        form?.addEventListener('submit', resetAfterSubmit);
+
+        return () => {
+            disposed = true;
+            script?.removeEventListener('load', renderWidget);
+            script?.removeEventListener('error', handleScriptError);
+            form?.removeEventListener('submit', resetAfterSubmit);
+
+            if (widgetId && window.turnstile) {
+                window.turnstile.remove(widgetId);
+            }
+        };
+    }, [action, siteKey]);
+
+    if (!siteKey) {
+        return null;
+    }
+
+    return (
+        <div className="grid gap-2">
+            <div ref={containerRef} />
+            <input type="hidden" name="cf-turnstile-response" value={token} />
+            <InputError
+                message={
+                    token
+                        ? undefined
+                        : (error ??
+                          (loadError
+                              ? 'The security check could not load. Please try again later.'
+                              : undefined))
+                }
+            />
+        </div>
+    );
+}

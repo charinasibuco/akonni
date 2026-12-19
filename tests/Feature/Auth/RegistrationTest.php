@@ -7,12 +7,16 @@ use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const TURNSTILE_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
     public function test_registration_screen_can_be_rendered()
     {
@@ -45,17 +49,95 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register()
     {
+        config()->set('services.turnstile.site_key', 'test-site-key');
+        config()->set('services.turnstile.secret', 'test-secret-key');
+
+        Http::preventStrayRequests();
+        Http::fake([
+            self::TURNSTILE_URL => Http::response([
+                'success' => true,
+                'action' => 'register',
+                'hostname' => parse_url(config('app.url'), PHP_URL_HOST),
+            ]),
+        ]);
+
         $response = $this->post(route('register.store'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'country_code' => 'FR',
+            'date_of_birth' => '2000-01-01',
+            'age_attestation' => '1',
+            'cf-turnstile-response' => 'valid-turnstile-token',
         ]);
 
         $this->assertAuthenticated();
 
         $user = User::where('email', 'test@example.com')->first();
         $response->assertRedirect(route('dashboard'));
+        $this->assertNotNull($user);
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::TURNSTILE_URL
+            && $request['secret'] === 'test-secret-key'
+            && $request['response'] === 'valid-turnstile-token');
+    }
+
+    public function test_registration_rejects_users_below_their_country_threshold(): void
+    {
+        $this->travelTo(now()->setDate(2026, 7, 14)->startOfDay());
+
+        $response = $this->from(route('register'))->post(route('register.store'), [
+            'name' => 'Underage User',
+            'email' => 'underage@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'country_code' => 'DE',
+            'date_of_birth' => '2010-07-15',
+            'age_attestation' => '1',
+        ]);
+
+        $response->assertRedirect(route('register'));
+        $response->assertSessionHasErrors([
+            'date_of_birth' => 'You must be at least 16 years old to create an account from this country.',
+        ]);
+        $response->assertSessionHas('_old_input', fn (array $input): bool => ! array_key_exists('date_of_birth', $input));
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'underage@example.com']);
+    }
+
+    public function test_registration_accepts_a_user_on_the_country_age_threshold(): void
+    {
+        $this->travelTo(now()->setDate(2026, 7, 14)->startOfDay());
+
+        $response = $this->post(route('register.store'), [
+            'name' => 'Eligible User',
+            'email' => 'eligible@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'country_code' => 'FR',
+            'date_of_birth' => '2011-07-14',
+            'age_attestation' => '1',
+        ]);
+
+        $response->assertRedirect(route('dashboard'));
+        $this->assertAuthenticated();
+        $this->assertDatabaseHas('users', ['email' => 'eligible@example.com']);
+    }
+
+    public function test_registration_requires_the_age_attestation(): void
+    {
+        $response = $this->from(route('register'))->post(route('register.store'), [
+            'name' => 'Unconfirmed User',
+            'email' => 'unconfirmed@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'country_code' => 'FR',
+            'date_of_birth' => '2000-01-01',
+        ]);
+
+        $response->assertRedirect(route('register'));
+        $response->assertSessionHasErrors('age_attestation');
+        $this->assertDatabaseMissing('users', ['email' => 'unconfirmed@example.com']);
     }
 
     public function test_registration_requests_are_rate_limited_per_ip(): void

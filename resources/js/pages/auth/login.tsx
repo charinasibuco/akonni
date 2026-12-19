@@ -3,6 +3,7 @@ import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TeamInvitationAlert from '@/components/team-invitation-alert';
 import TextLink from '@/components/text-link';
+import TurnstileWidget from '@/components/turnstile-widget';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -18,6 +19,7 @@ type Props = {
     canResetPassword: boolean;
     canRegister: boolean;
     teamInvitation?: TeamInvitationContext | null;
+    turnstileSiteKey: string | null;
 };
 
 export default function Login({
@@ -25,6 +27,7 @@ export default function Login({
     canResetPassword,
     canRegister,
     teamInvitation,
+    turnstileSiteKey,
 }: Props) {
     return (
         <>
@@ -94,6 +97,13 @@ export default function Login({
                                 />
                                 <Label htmlFor="remember">Remember me</Label>
                             </div>
+
+                            <TurnstileWidget
+                                key={turnstileSiteKey ?? 'turnstile-disabled'}
+                                action="login"
+                                error={errors.captcha}
+                                siteKey={turnstileSiteKey}
+                            />
 
                             <Button
                                 type="submit"

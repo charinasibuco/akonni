@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\ThrottleFortifyAbuse;
+use App\Http\Middleware\VerifyTurnstile;
 use Laravel\Fortify\Features;
 
 return [
@@ -101,7 +103,11 @@ return [
     |
     */
 
-    'middleware' => ['web', \App\Http\Middleware\ThrottleFortifyAbuse::class],
+    'middleware' => [
+        'web',
+        ThrottleFortifyAbuse::class,
+        VerifyTurnstile::class,
+    ],
 
     /*
     |--------------------------------------------------------------------------
