@@ -48,9 +48,11 @@ export default function ProfileThemeControls({
     presets,
     motion,
     onWallpaper,
+    wallpaperPreparation,
     onChange,
 }: {
     onWallpaper: (file: File | null) => void;
+    wallpaperPreparation: { pending: boolean; error: string };
     styles: ProfileThemeStyles;
     presets: DatabaseThemePreset[];
     motion: { paused: boolean; toggle: () => void };
@@ -103,6 +105,7 @@ export default function ProfileThemeControls({
                         styles={styles}
                         onChange={onChange}
                         onWallpaper={onWallpaper}
+                        preparation={wallpaperPreparation}
                     />
                     {!styles.wallpaper_url && (
                         <label>

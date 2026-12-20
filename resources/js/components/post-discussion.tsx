@@ -255,6 +255,7 @@ function Composer({
 }) {
     const [text, setText] = useState(initial);
     const [file, setFile] = useState<File | null>(null);
+    const [imagePending, setImagePending] = useState(false);
     const localField = useRef<HTMLTextAreaElement>(null);
     const field = inputRef ?? localField;
     const canSend = Boolean(text.trim() || file || hasImage);
@@ -263,7 +264,11 @@ function Composer({
             className="mt-2 flex flex-wrap items-center gap-2"
             onSubmit={async (event) => {
                 event.preventDefault();
-                if (canSend && (await onSend(text.trim(), file))) {
+                if (
+                    !imagePending &&
+                    canSend &&
+                    (await onSend(text.trim(), file))
+                ) {
                     setText('');
                     setFile(null);
                 }
@@ -283,7 +288,13 @@ function Composer({
             />
             <div className="flex w-full flex-wrap items-center gap-2">
                 <EmojiPicker field={field} onChange={setText} />
-                {!editing && <ImagePicker file={file} onChange={setFile} />}
+                {!editing && (
+                    <ImagePicker
+                        file={file}
+                        onChange={setFile}
+                        onPreparing={setImagePending}
+                    />
+                )}
                 <button
                     type="submit"
                     className="myvibe-primary grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
@@ -294,7 +305,7 @@ function Composer({
                               ? 'Send reply'
                               : 'Send comment'
                     }
-                    disabled={busy || !canSend}
+                    disabled={busy || imagePending || !canSend}
                 >
                     <Send size={17} aria-hidden />
                 </button>

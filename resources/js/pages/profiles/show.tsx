@@ -4,7 +4,6 @@ import ProfileBulletins, {
 import { PostPhotos } from '@/components/post-photos';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { Form, Head, Link } from '@inertiajs/react';
-import FriendRequestActions from '@/components/friend-request-actions';
 import { useState } from 'react';
 import {
     Eye,
@@ -73,7 +72,6 @@ export default function Profile({
     coverImages,
     isOwner,
     isFriend,
-    pendingFriendRequest,
     canLeaveTestimonial,
     visitors,
     featuredFriends,
@@ -87,7 +85,6 @@ export default function Profile({
     coverImages: Record<string, string>;
     isOwner: boolean;
     isFriend: boolean;
-    pendingFriendRequest: { requestId: number; incoming: boolean } | null;
     canLeaveTestimonial: boolean;
     visitors: {
         name: string;
@@ -140,29 +137,6 @@ export default function Profile({
                         images={coverImages}
                         isOwner={isOwner}
                     />
-                    {!isOwner && (
-                        <div className="myvibe-profile-heading myvibe-profile-title">
-                            {isFriend ? (
-                                <Link
-                                    href={`/messages/${profile.id}`}
-                                    className="myvibe-secondary myvibe-profile-action"
-                                >
-                                    Message
-                                </Link>
-                            ) : pendingFriendRequest ? (
-                                <FriendRequestActions
-                                    {...pendingFriendRequest}
-                                />
-                            ) : (
-                                <Form
-                                    action={`/friends/${profile.id}`}
-                                    method="post"
-                                >
-                                    <Submit>Add friend</Submit>
-                                </Form>
-                            )}
-                        </div>
-                    )}
                 </header>
                 <div className="myvibe-profile-body">
                     <div className="myvibe-profile-activity">

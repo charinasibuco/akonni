@@ -2,6 +2,7 @@ import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import { store as createAlbum } from '@/routes/albums';
 import { store as uploadPhoto } from '@/routes/albums/photos';
+import PhotoFileInput from '@/components/photo-file-input';
 
 type Album = { id: number; name: string; visibility: string };
 
@@ -79,12 +80,11 @@ export default function ProfilePhotoUpload({
                     ) : (
                         <>
                             <label className="grid gap-1">
-                                Photo (JPG, PNG, GIF or WebP, up to 5 MB)
-                                <input
-                                    type="file"
+                                Photo (JPG, PNG, GIF or WebP)
+                                <PhotoFileInput
                                     name="photo"
                                     required
-                                    accept="image/jpeg,image/png,image/webp,image/gif"
+                                    disabled={processing}
                                     className="w-full min-w-0 border p-2 file:mr-2 file:cursor-pointer file:font-bold"
                                 />
                             </label>

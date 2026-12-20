@@ -30,6 +30,7 @@ export default function ProfileBulletins({
     const dialog = useRef<HTMLDialogElement>(null);
     const [draft, setDraft] = useState<Bulletin | null>();
     const [image, setImage] = useState<File | null>(null);
+    const [imagePending, setImagePending] = useState(false);
     const [removeImage, setRemoveImage] = useState(false);
     const title = draft ? 'Edit bulletin' : 'New bulletin';
 
@@ -132,6 +133,7 @@ export default function ProfileBulletins({
                     onClose={() => {
                         setDraft(undefined);
                         setImage(null);
+                        setImagePending(false);
                     }}
                     className="myvibe-panel m-auto max-h-[88dvh] w-[min(94vw,28rem)] overflow-auto p-4 text-start backdrop:bg-black/50 sm:p-5"
                 >
@@ -146,6 +148,7 @@ export default function ProfileBulletins({
                                 remove_image: removeImage,
                             })}
                             disableWhileProcessing
+                            onBefore={() => !imagePending}
                             options={{ preserveScroll: true }}
                             onSuccess={() => dialog.current?.close()}
                             className="grid gap-3"
@@ -184,6 +187,7 @@ export default function ProfileBulletins({
                                         <ImagePicker
                                             file={image}
                                             onChange={setImage}
+                                            onPreparing={setImagePending}
                                         />
                                         {!image &&
                                             draft?.imageUrl &&
@@ -215,7 +219,7 @@ export default function ProfileBulletins({
                                                 removeImage) && (
                                                 <span className="myvibe-muted text-xs">
                                                     Optional photo · JPG, PNG or
-                                                    WebP up to 2 MB
+                                                    WebP
                                                 </span>
                                             )}
                                     </div>
@@ -253,7 +257,9 @@ export default function ProfileBulletins({
                                     <div className="flex flex-wrap justify-end gap-3">
                                         <button
                                             type="button"
-                                            disabled={processing}
+                                            disabled={
+                                                processing || imagePending
+                                            }
                                             className="myvibe-link text-sm"
                                             onClick={() =>
                                                 dialog.current?.close()

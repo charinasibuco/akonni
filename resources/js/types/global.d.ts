@@ -11,6 +11,11 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            photoLimits: {
+                profile: number;
+                attachment: number;
+                postTotal: number;
+            };
             auth: Auth;
             activeTheme: {
                 id: number;

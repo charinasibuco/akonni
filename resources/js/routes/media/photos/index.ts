@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\MediaController::show
- * @see app/Http/Controllers/Social/MediaController.php:99
+ * @see app/Http/Controllers/Social/MediaController.php:103
  * @route '/media/photos/{profilePhoto}'
  */
 export const show = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::show
- * @see app/Http/Controllers/Social/MediaController.php:99
+ * @see app/Http/Controllers/Social/MediaController.php:103
  * @route '/media/photos/{profilePhoto}'
  */
 show.url = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -49,7 +49,7 @@ show.url = (args: { profilePhoto: number | { id: number } } | [profilePhoto: num
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::show
- * @see app/Http/Controllers/Social/MediaController.php:99
+ * @see app/Http/Controllers/Social/MediaController.php:103
  * @route '/media/photos/{profilePhoto}'
  */
 show.get = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -58,7 +58,7 @@ show.get = (args: { profilePhoto: number | { id: number } } | [profilePhoto: num
 })
 /**
 * @see \App\Http\Controllers\Social\MediaController::show
- * @see app/Http/Controllers/Social/MediaController.php:99
+ * @see app/Http/Controllers/Social/MediaController.php:103
  * @route '/media/photos/{profilePhoto}'
  */
 show.head = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -68,7 +68,7 @@ show.head = (args: { profilePhoto: number | { id: number } } | [profilePhoto: nu
 
     /**
 * @see \App\Http\Controllers\Social\MediaController::show
- * @see app/Http/Controllers/Social/MediaController.php:99
+ * @see app/Http/Controllers/Social/MediaController.php:103
  * @route '/media/photos/{profilePhoto}'
  */
     const showForm = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -78,7 +78,7 @@ show.head = (args: { profilePhoto: number | { id: number } } | [profilePhoto: nu
 
             /**
 * @see \App\Http\Controllers\Social\MediaController::show
- * @see app/Http/Controllers/Social/MediaController.php:99
+ * @see app/Http/Controllers/Social/MediaController.php:103
  * @route '/media/photos/{profilePhoto}'
  */
         showForm.get = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -87,7 +87,7 @@ show.head = (args: { profilePhoto: number | { id: number } } | [profilePhoto: nu
         })
             /**
 * @see \App\Http\Controllers\Social\MediaController::show
- * @see app/Http/Controllers/Social/MediaController.php:99
+ * @see app/Http/Controllers/Social/MediaController.php:103
  * @route '/media/photos/{profilePhoto}'
  */
         showForm.head = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

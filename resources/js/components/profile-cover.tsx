@@ -2,6 +2,8 @@ import { useForm } from '@inertiajs/react';
 import { Camera, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ProfileAbout from '@/components/profile-about';
+import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
+import { preparePhoto } from '@/lib/prepare-photo';
 import { cover } from '@/routes/profiles';
 
 export type Cover = {
@@ -30,9 +32,18 @@ export default function ProfileCover({
 }: Props) {
     const [editing, setEditing] = useState(false);
     const [preview, setPreview] = useState<string>();
+    const [defaultUrl, setDefaultUrl] = useState<string>();
     const [axis, setAxis] = useState<'x' | 'y'>('y');
     const dialog = useRef<HTMLDialogElement>(null);
+    const surface = useRef<HTMLDivElement>(null);
     const image = useRef<HTMLImageElement>(null);
+    const drag = useRef<{
+        id: number;
+        start: number;
+        position: number;
+        overflow: number;
+    }>(null);
+    const photo = usePhotoPreparation();
     const { data, setData, post, processing, errors, clearErrors } = useForm({
         source: saved.source,
         image: null as File | null,
@@ -41,7 +52,7 @@ export default function ProfileCover({
     });
     const url =
         data.source === 'default'
-            ? null
+            ? defaultUrl
             : data.source === 'upload'
               ? data.image
                   ? preview
@@ -69,6 +80,7 @@ export default function ProfileCover({
         }
         const observer = new ResizeObserver(measure);
         observer.observe(element);
+        measure();
         element.addEventListener('load', measure);
         return () => {
             observer.disconnect();
@@ -77,15 +89,21 @@ export default function ProfileCover({
     }, [editing, url]);
 
     function clearDraft() {
+        photo.reset();
         setEditing(false);
         setPreview(undefined);
+        drag.current = null;
         setData('image', null);
         clearErrors();
     }
 
     return (
         <>
-            <div className="myvibe-profile-cover relative">
+            <div
+                ref={surface}
+                className="myvibe-profile-cover relative"
+                style={{ backgroundPosition: `${saved.x}% ${saved.y}%` }}
+            >
                 {saved.url && (
                     <img
                         alt=""
@@ -108,6 +126,18 @@ export default function ProfileCover({
                             className="myvibe-secondary myvibe-profile-action cover-edit shadow-sm"
                             aria-haspopup="dialog"
                             onClick={() => {
+                                const fallback =
+                                    surface.current &&
+                                    getComputedStyle(
+                                        surface.current,
+                                    ).getPropertyValue(
+                                        '--myvibe-default-cover',
+                                    );
+                                setDefaultUrl(
+                                    fallback?.match(
+                                        /url\("(\/images\/themes\/[a-z0-9-]+\.webp)"\)/i,
+                                    )?.[1],
+                                );
                                 setData({
                                     source: saved.source,
                                     image: null,
@@ -137,6 +167,7 @@ export default function ProfileCover({
                         <form
                             onSubmit={(event) => {
                                 event.preventDefault();
+                                if (photo.pending || processing) return;
                                 post(cover.url(username), {
                                     preserveScroll: true,
                                     onSuccess: () => dialog.current?.close(),
@@ -144,87 +175,94 @@ export default function ProfileCover({
                             }}
                         >
                             <fieldset
-                                disabled={processing}
+                                disabled={processing || photo.pending}
                                 className="grid min-w-0 gap-4 bg-(--myvibe-panel-color) p-4 text-sm"
                             >
                                 <h2 className="text-lg font-bold">
                                     Edit cover
                                 </h2>
-                                <div className="myvibe-profile-cover relative rounded-xl">
+                                <div
+                                    className={`myvibe-profile-cover relative rounded-xl ${url ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
+                                    onPointerDown={(event) => {
+                                        const element = image.current;
+                                        if (
+                                            !element?.naturalWidth ||
+                                            event.button !== 0 ||
+                                            drag.current ||
+                                            processing ||
+                                            photo.pending
+                                        )
+                                            return;
+                                        const frame = event.currentTarget;
+                                        const scale = Math.max(
+                                            frame.clientWidth /
+                                                element.naturalWidth,
+                                            frame.clientHeight /
+                                                element.naturalHeight,
+                                        );
+                                        const overflow =
+                                            axis === 'x'
+                                                ? element.naturalWidth * scale -
+                                                  frame.clientWidth
+                                                : element.naturalHeight *
+                                                      scale -
+                                                  frame.clientHeight;
+                                        if (overflow < 1) return;
+                                        frame.setPointerCapture(
+                                            event.pointerId,
+                                        );
+                                        drag.current = {
+                                            id: event.pointerId,
+                                            start:
+                                                axis === 'x'
+                                                    ? event.clientX
+                                                    : event.clientY,
+                                            position: data[axis],
+                                            overflow,
+                                        };
+                                    }}
+                                    onPointerMove={(event) => {
+                                        const start = drag.current;
+                                        if (start?.id !== event.pointerId)
+                                            return;
+                                        const pointer =
+                                            axis === 'x'
+                                                ? event.clientX
+                                                : event.clientY;
+                                        setData(
+                                            axis,
+                                            Math.max(
+                                                0,
+                                                Math.min(
+                                                    100,
+                                                    Math.round(
+                                                        start.position -
+                                                            (100 *
+                                                                (pointer -
+                                                                    start.start)) /
+                                                                start.overflow,
+                                                    ),
+                                                ),
+                                            ),
+                                        );
+                                    }}
+                                    onLostPointerCapture={() => {
+                                        drag.current = null;
+                                    }}
+                                >
                                     {url && (
                                         <img
                                             ref={image}
                                             alt="Cover crop preview"
                                             src={url}
-                                            className="absolute inset-0 size-full object-cover"
+                                            className="pointer-events-none absolute inset-0 size-full object-cover"
+                                            draggable={false}
                                             style={{
                                                 objectPosition: `${data.x}% ${data.y}%`,
                                             }}
                                         />
                                     )}
                                 </div>
-                                <div className="flex flex-wrap items-end gap-3">
-                                    {Object.entries({
-                                        default: 'Default',
-                                        ...images,
-                                    }).map(([source, name]) => (
-                                        <button
-                                            key={source}
-                                            type="button"
-                                            aria-pressed={
-                                                data.source === source
-                                            }
-                                            className="grid w-24 gap-1 text-xs aria-pressed:font-bold"
-                                            onClick={() => {
-                                                clearErrors();
-                                                setData({
-                                                    source,
-                                                    image: null,
-                                                    x: 50,
-                                                    y: 50,
-                                                });
-                                            }}
-                                        >
-                                            <span
-                                                className="myvibe-cover-choice"
-                                                style={
-                                                    source === 'default'
-                                                        ? undefined
-                                                        : {
-                                                              backgroundImage: `url(/images/themes/${source}.webp)`,
-                                                          }
-                                                }
-                                            />
-                                            {name}
-                                        </button>
-                                    ))}
-                                    <label className="myvibe-secondary myvibe-profile-action relative cursor-pointer focus-within:outline-2">
-                                        <Upload size={16} /> Upload image
-                                        <input
-                                            type="file"
-                                            className="sr-only"
-                                            accept="image/jpeg,image/png,image/webp"
-                                            onChange={(event) => {
-                                                const file =
-                                                    event.target.files?.[0];
-                                                if (!file) return;
-                                                clearErrors();
-                                                setData({
-                                                    source: 'upload',
-                                                    image: file,
-                                                    x: 50,
-                                                    y: 50,
-                                                });
-                                                event.target.value = '';
-                                            }}
-                                        />
-                                    </label>
-                                </div>
-                                <p className="myvibe-muted">
-                                    JPEG, PNG or WebP up to 5 MB. Saving a
-                                    different cover replaces your previous
-                                    image.
-                                </p>
                                 {url && (
                                     <label className="flex flex-wrap items-center gap-3">
                                         {axis === 'x'
@@ -243,8 +281,93 @@ export default function ProfileCover({
                                                 )
                                             }
                                         />
-                                        {data[axis]}%
+                                        <span aria-hidden="true">
+                                            {data[axis]}%
+                                        </span>
                                     </label>
+                                )}
+                                <details>
+                                    <summary className="cursor-pointer font-bold">
+                                        Change cover image
+                                    </summary>
+                                    <div className="mt-3 flex flex-wrap items-end gap-3">
+                                        {Object.entries({
+                                            default: 'Default',
+                                            ...images,
+                                        }).map(([source, name]) => (
+                                            <button
+                                                key={source}
+                                                type="button"
+                                                aria-pressed={
+                                                    data.source === source
+                                                }
+                                                className="grid w-24 gap-1 text-xs aria-pressed:font-bold"
+                                                onClick={() => {
+                                                    photo.reset();
+                                                    clearErrors();
+                                                    setData({
+                                                        source,
+                                                        image: null,
+                                                        x: 50,
+                                                        y: 50,
+                                                    });
+                                                }}
+                                            >
+                                                <span
+                                                    className="myvibe-cover-choice"
+                                                    style={
+                                                        source === 'default'
+                                                            ? undefined
+                                                            : {
+                                                                  backgroundImage: `url(/images/themes/${source}.webp)`,
+                                                              }
+                                                    }
+                                                />
+                                                {name}
+                                            </button>
+                                        ))}
+                                        <label className="myvibe-secondary myvibe-profile-action relative cursor-pointer focus-within:outline-2">
+                                            <Upload size={16} /> Upload image
+                                            <input
+                                                type="file"
+                                                className="sr-only"
+                                                accept="image/jpeg,image/png,image/webp"
+                                                onChange={(event) => {
+                                                    const file =
+                                                        event.target.files?.[0];
+                                                    if (!file) return;
+                                                    clearErrors();
+                                                    event.target.value = '';
+                                                    void photo.prepare(
+                                                        () =>
+                                                            preparePhoto(
+                                                                file,
+                                                                photo.limits
+                                                                    .profile,
+                                                            ),
+                                                        (prepared) => {
+                                                            setData({
+                                                                source: 'upload',
+                                                                image: prepared,
+                                                                x: 50,
+                                                                y: 50,
+                                                            });
+                                                        },
+                                                    );
+                                                }}
+                                            />
+                                        </label>
+                                    </div>
+                                    <p className="myvibe-muted mt-2">
+                                        JPEG, PNG or WebP. Large photos are
+                                        resized automatically.
+                                    </p>
+                                </details>
+                                {photo.pending && (
+                                    <p role="status">Preparing photo…</p>
+                                )}
+                                {photo.error && (
+                                    <p role="alert">{photo.error}</p>
                                 )}
                                 {Object.values(errors).map((message) => (
                                     <p role="alert" key={message}>

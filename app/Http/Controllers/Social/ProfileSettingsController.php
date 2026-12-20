@@ -7,11 +7,13 @@ use App\Models\User;
 use App\Rules\ProfileBio;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class ProfileSettingsController extends Controller
 {
@@ -31,7 +33,15 @@ class ProfileSettingsController extends Controller
 
     public function updateAvatar(Request $request): RedirectResponse
     {
-        $validated = $request->validate(['avatar' => ['required', ...self::AVATAR_RULES]]);
+        $validated = $request->validate([
+            'avatar' => ['required', ...self::AVATAR_RULES],
+            'avatar_original' => ['sometimes', 'required', ...self::AVATAR_RULES],
+            'avatar_version' => ['sometimes', 'required', 'string', 'size:12', 'alpha_num:ascii', 'prohibits:avatar_original'],
+            'avatar_crop' => ['sometimes', 'required', 'array:x,y,zoom', 'required_array_keys:x,y,zoom'],
+            'avatar_crop.x' => ['numeric', 'between:0,100'],
+            'avatar_crop.y' => ['numeric', 'between:0,100'],
+            'avatar_crop.zoom' => ['numeric', 'between:1,3'],
+        ]);
         $this->saveProfile($request->user(), $validated);
 
         return back();
@@ -87,6 +97,7 @@ class ProfileSettingsController extends Controller
                 'bio' => $user->bio,
                 'location' => $user->location,
                 'avatarUrl' => $user->avatarUrl(),
+                'avatarCrop' => $user->avatar_crop,
                 'isPrivate' => $user->profile_is_private,
                 'showOnlineStatus' => $user->show_online_status,
                 'allowProfileVisits' => $user->allow_profile_visits,
@@ -136,34 +147,62 @@ class ProfileSettingsController extends Controller
     private function saveProfile(User $user, array $validated): void
     {
         $avatar = $validated['avatar'] ?? null;
-        unset($validated['avatar']);
-        $oldAvatarPath = $user->avatar_path;
+        $original = $validated['avatar_original'] ?? null;
+        $version = $validated['avatar_version'] ?? null;
+        $crop = isset($validated['avatar_crop']) ? array_map(floatval(...), $validated['avatar_crop']) : null;
+        unset($validated['avatar'], $validated['avatar_original'], $validated['avatar_version'], $validated['avatar_crop']);
+        if (! $avatar) {
+            $user->fill($validated)->save();
 
-        if ($avatar) {
-            try {
-                $avatarPath = $avatar->store('profiles/avatars');
-            } catch (\ValueError $exception) {
+            return;
+        }
+
+        $stored = [];
+        try {
+            foreach (array_filter(['avatar_path' => $avatar, 'avatar_original_path' => $original]) as $field => $image) {
+                $path = $image->store('profiles/avatars');
+                if (! is_string($path)) {
+                    throw ValidationException::withMessages([
+                        'avatar' => 'The uploaded image could not be saved. Please try again.',
+                    ]);
+                }
+                $stored[$field] = $path;
+            }
+
+            $previous = DB::transaction(function () use ($user, $validated, $stored, $version, $crop): array {
+                $record = User::query()->lockForUpdate()->findOrFail($user->id);
+                if ($version !== null && $version !== $record->avatarVersion()) {
+                    throw ValidationException::withMessages([
+                        'avatar' => 'Your profile picture changed. Reopen the editor to adjust the latest picture.',
+                    ]);
+                }
+                $originalPath = $version !== null
+                    ? $record->avatar_original_path ?? $record->avatar_path
+                    : ($stored['avatar_original_path'] ?? null);
+                $previous = array_filter(
+                    [$record->avatar_path, $record->avatar_original_path],
+                    fn (?string $path): bool => $path !== null && $path !== $originalPath,
+                );
+                $record->fill($validated)->forceFill([
+                    'avatar_path' => $stored['avatar_path'],
+                    'avatar_original_path' => $originalPath,
+                    'avatar_crop' => $crop,
+                ])->saveOrFail();
+
+                return $previous;
+            });
+        } catch (Throwable $exception) {
+            Storage::disk()->delete(array_values($stored));
+            if ($exception instanceof \ValueError) {
                 report($exception);
 
                 throw ValidationException::withMessages([
                     'avatar' => 'The uploaded image could not be read. Please try uploading it again.',
                 ]);
             }
-
-            if (! is_string($avatarPath)) {
-                throw ValidationException::withMessages([
-                    'avatar' => 'The uploaded image could not be saved. Please try again.',
-                ]);
-            }
-
-            $validated['avatar_path'] = $avatarPath;
+            throw $exception;
         }
 
-        $user->fill($validated)->save();
-
-        if ($avatar && $oldAvatarPath) {
-            Storage::disk()->delete($oldAvatarPath);
-        }
-
+        Storage::disk()->delete($previous);
     }
 }

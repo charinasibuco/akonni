@@ -1,11 +1,13 @@
 import ProfileVisitSharingSwitch from '@/components/profile-visit-sharing-switch';
 import MessageSoundSwitch from '@/components/message-sound-switch';
 import BioField from '@/components/bio-field';
+import AvatarEditor, { type AvatarCrop } from '@/components/avatar-editor';
 import { Form, Link } from '@inertiajs/react';
 import { Card, Field, SocialPage, Submit } from './ui';
 type Profile = {
     username: string;
     avatarUrl: string | null;
+    avatarCrop?: AvatarCrop | null;
     bio: string | null;
     location: string | null;
     isPrivate: boolean;
@@ -66,6 +68,13 @@ export default function ProfileSettings({ profile }: { profile: Profile }) {
                         >
                             View your profile
                         </Link>
+                        <div>
+                            <AvatarEditor
+                                inline
+                                savedUrl={profile.avatarUrl}
+                                savedCrop={profile.avatarCrop}
+                            />
+                        </div>
                     </div>
                 </div>
                 <Form
@@ -95,19 +104,6 @@ export default function ProfileSettings({ profile }: { profile: Profile }) {
                                     optional
                                 />
                             </div>
-                            <Field
-                                label="Profile image"
-                                name="avatar"
-                                type="file"
-                            />
-                            {errors.avatar && (
-                                <p
-                                    className="text-sm font-medium text-rose-700 sm:col-span-2"
-                                    role="alert"
-                                >
-                                    {errors.avatar}
-                                </p>
-                            )}
                             <div className="grid gap-2 text-sm sm:col-span-2">
                                 {[
                                     [

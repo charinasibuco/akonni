@@ -3,6 +3,8 @@ import { useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { PostPhotoPreview } from '@/components/post-photos';
 import { EmojiPicker } from '@/components/discussion-input-tools';
+import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
+import { preparePostPhotos } from '@/lib/prepare-photo';
 import { store as storePost } from '@/routes/posts';
 import MemberAvatar from '@/components/member-avatar';
 import { Head, Link } from '@inertiajs/react';
@@ -146,6 +148,8 @@ export function Person({
 
 export function PostForm() {
     const field = useRef<HTMLTextAreaElement>(null);
+    const originals = useRef<File[]>([]);
+    const photos = usePhotoPreparation();
     const [photoError, setPhotoError] = useState('');
     const form = useForm({
         body: '',
@@ -164,7 +168,7 @@ export function PostForm() {
     function addPhotos(files: File[]) {
         const next = [
             ...new Map(
-                [...form.data.images, ...files].map((file) => [
+                [...originals.current, ...files].map((file) => [
                     photoKey(file),
                     file,
                 ]),
@@ -174,20 +178,15 @@ export function PostForm() {
             setPhotoError('Choose up to 4 photos per post.');
             return;
         }
-        if (next.some((file) => file.size > 2 * 1024 * 1024)) {
-            setPhotoError('Each photo must be 2 MB or smaller.');
-            return;
-        }
-        if (
-            next.reduce((total, file) => total + file.size, 0) >
-            6 * 1024 * 1024
-        ) {
-            setPhotoError('The photos must be 6 MB or less combined.');
-            return;
-        }
         setPhotoError('');
-        form.clearErrors();
-        form.setData('images', next);
+        void photos.prepare(
+            () => preparePostPhotos(next, photos.limits),
+            (prepared) => {
+                form.clearErrors();
+                originals.current = next;
+                form.setData('images', prepared);
+            },
+        );
     }
 
     return (
@@ -195,10 +194,13 @@ export function PostForm() {
             className="grid gap-3"
             onSubmit={(event) => {
                 event.preventDefault();
+                if (photos.pending || form.processing) return;
                 form.submit(storePost(), {
                     preserveScroll: true,
                     onSuccess: () => {
                         form.reset('body', 'images');
+                        originals.current = [];
+                        photos.reset();
                         setPhotoError('');
                     },
                 });
@@ -232,6 +234,7 @@ export function PostForm() {
                         aria-label="Add photos"
                         accept="image/jpeg,image/png,image/webp"
                         multiple
+                        disabled={photos.pending || form.processing}
                         onChange={(event) => {
                             addPhotos(
                                 Array.from(event.currentTarget.files ?? []),
@@ -258,6 +261,7 @@ export function PostForm() {
                     className="myvibe-primary ml-auto shrink-0 rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50"
                     disabled={
                         form.processing ||
+                        photos.pending ||
                         !(form.data.body.trim() || form.data.images.length)
                     }
                 >
@@ -269,11 +273,15 @@ export function PostForm() {
                     aria-label="Selected photos"
                     className="flex flex-wrap gap-3 pt-1.5"
                 >
-                    {form.data.images.map((file) => (
+                    {form.data.images.map((file, index) => (
                         <PostPhotoPreview
                             key={photoKey(file)}
                             file={file}
                             remove={() => {
+                                photos.reset();
+                                originals.current = originals.current.filter(
+                                    (_, position) => position !== index,
+                                );
                                 setPhotoError('');
                                 form.clearErrors();
                                 form.setData(
@@ -287,9 +295,20 @@ export function PostForm() {
                     ))}
                 </ul>
             )}
-            {(photoError || uploadError || form.errors.body) && (
+            {photos.pending && (
+                <p role="status" className="text-sm">
+                    Preparing photos…
+                </p>
+            )}
+            {(photoError ||
+                photos.error ||
+                uploadError ||
+                form.errors.body) && (
                 <p role="alert" className="text-sm">
-                    {photoError || uploadError || form.errors.body}
+                    {photoError ||
+                        photos.error ||
+                        uploadError ||
+                        form.errors.body}
                 </p>
             )}
         </form>

@@ -1,7 +1,12 @@
 import type { Cover } from '@/components/profile-cover';
-import AvatarEditor from '@/components/avatar-editor';
-import { Link } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import AvatarEditor, {
+    fullAvatarUrl,
+    type AvatarCrop,
+} from '@/components/avatar-editor';
+import FriendRequestActions from '@/components/friend-request-actions';
+import UnfriendButton from '@/components/unfriend-button';
+import { Form, Link } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
 import {
     Images,
     Pause,
@@ -13,10 +18,11 @@ import {
     Palette,
     UserRound,
     Users,
+    X,
 } from 'lucide-react';
 
 import { index as albums } from '@/routes/albums';
-import { index as friends } from '@/routes/friends';
+import { index as friends, store as addFriend } from '@/routes/friends';
 import { index as messages, show as conversation } from '@/routes/messages';
 import { index as music } from '@/routes/music';
 import { edit } from '@/routes/profile-settings';
@@ -29,6 +35,7 @@ export type ProfileIdentity = {
     name: string;
     username: string;
     avatarUrl: string | null;
+    avatarCrop?: AvatarCrop | null;
     online: boolean;
 };
 export type ProfilePanel = ProfileIdentity & {
@@ -49,12 +56,71 @@ export type ProfilePanel = ProfileIdentity & {
 };
 
 export function ProfileAvatar({ profile }: { profile: ProfileIdentity }) {
+    const dialog = useRef<HTMLDialogElement>(null);
+    const [opened, setOpened] = useState(false);
+    const [failedPhoto, setFailedPhoto] = useState(false);
+    const fullPhoto = profile.avatarUrl && fullAvatarUrl(profile.avatarUrl);
+
     return profile.avatarUrl ? (
-        <img
-            src={profile.avatarUrl}
-            alt={`${profile.name}'s profile picture`}
-            className="myvibe-profile-avatar"
-        />
+        <>
+            <button
+                type="button"
+                aria-label={`View ${profile.name}'s profile picture`}
+                aria-haspopup="dialog"
+                className="myvibe-avatar-shape block size-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2"
+                onClick={() => {
+                    setOpened(true);
+                    dialog.current?.showModal();
+                }}
+            >
+                <img
+                    src={profile.avatarUrl}
+                    alt=""
+                    className="myvibe-profile-avatar"
+                />
+            </button>
+            <dialog
+                ref={dialog}
+                aria-label={`${profile.name}'s profile picture`}
+                className="myvibe-panel m-auto max-h-[92dvh] w-[min(94vw,48rem)] overflow-auto p-3 text-start backdrop:bg-black/70"
+                onClose={() => {
+                    setOpened(false);
+                    setFailedPhoto(false);
+                }}
+                onClick={(event) => {
+                    if (event.target === event.currentTarget)
+                        dialog.current?.close();
+                }}
+            >
+                <div className="flex items-center justify-between gap-3 pb-2">
+                    <strong className="min-w-0 wrap-anywhere">
+                        {profile.name}
+                    </strong>
+                    <button
+                        type="button"
+                        autoFocus
+                        className="myvibe-secondary grid size-11 shrink-0 place-items-center"
+                        aria-label="Close profile picture"
+                        onClick={() => dialog.current?.close()}
+                    >
+                        <X size={20} aria-hidden />
+                    </button>
+                </div>
+                {opened &&
+                    (failedPhoto ? (
+                        <p role="status">
+                            This profile picture couldn’t be loaded.
+                        </p>
+                    ) : (
+                        <img
+                            src={fullPhoto ?? profile.avatarUrl}
+                            alt={`${profile.name}'s profile picture`}
+                            className="mx-auto max-h-[76dvh] max-w-full object-contain"
+                            onError={() => setFailedPhoto(true)}
+                        />
+                    ))}
+            </dialog>
+        </>
     ) : (
         <div className="myvibe-profile-avatar myvibe-badge" aria-hidden="true">
             {profile.name.slice(0, 1).toUpperCase()}
@@ -75,10 +141,15 @@ export default function ProfileSidebar({
     profile,
     isOwner,
     motion,
+    visitorActions,
 }: {
     profile: ProfilePanel;
     isOwner: boolean;
     motion?: { paused: boolean; toggle: () => void };
+    visitorActions?: {
+        friendshipId?: number | null;
+        pending?: { requestId: number; incoming: boolean } | null;
+    };
 }) {
     const { onlineFriends } = profile;
     const [activeSection, setActiveSection] = useState('profile-top');
@@ -198,7 +269,14 @@ export default function ProfileSidebar({
             <a
                 key={id}
                 href={hash}
-                aria-current={activeSection === id ? 'location' : undefined}
+                aria-current={
+                    activeSection === id ||
+                    (!showIcon &&
+                        id === 'profile-top' &&
+                        !mobileSections.includes(activeSection))
+                        ? 'location'
+                        : undefined
+                }
             >
                 {content}
             </a>
@@ -217,7 +295,12 @@ export default function ProfileSidebar({
                 <div className="myvibe-profile-identity">
                     <div className="profile-picture">
                         <ProfileAvatar profile={profile} />
-                        {isOwner && <AvatarEditor />}
+                        {isOwner && (
+                            <AvatarEditor
+                                savedUrl={profile.avatarUrl}
+                                savedCrop={profile.avatarCrop}
+                            />
+                        )}
                     </div>
                     {!profile.section ? (
                         <h1>{profile.name}</h1>
@@ -237,6 +320,41 @@ export default function ProfileSidebar({
                         </Link>
                     )}
                 </div>
+                {visitorActions && (
+                    <div className="myvibe-profile-visitor-actions">
+                        {visitorActions.friendshipId ? (
+                            <>
+                                <Link
+                                    href={conversation(profile.id)}
+                                    className="myvibe-secondary myvibe-profile-action"
+                                >
+                                    Message
+                                </Link>
+                                <UnfriendButton
+                                    friendshipId={visitorActions.friendshipId}
+                                    name={profile.name}
+                                />
+                            </>
+                        ) : visitorActions.pending ? (
+                            <FriendRequestActions {...visitorActions.pending} />
+                        ) : (
+                            <Form
+                                action={addFriend(profile.id)}
+                                options={{ preserveScroll: true }}
+                            >
+                                {({ processing }) => (
+                                    <button
+                                        type="submit"
+                                        className="myvibe-primary myvibe-profile-action"
+                                        disabled={processing}
+                                    >
+                                        Add friend
+                                    </button>
+                                )}
+                            </Form>
+                        )}
+                    </div>
+                )}
                 <nav
                     aria-label="Profile navigation"
                     className="myvibe-profile-side-nav"

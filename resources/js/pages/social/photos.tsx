@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import PhotoFileInput from '@/components/photo-file-input';
 import { Card, Field, SocialPage, Submit } from './ui';
 type Photo = { id: number; caption: string | null; url: string };
 type Album = {
@@ -43,12 +44,14 @@ export default function Photos({ albums }: { albums: Album[] }) {
                                 encType="multipart/form-data"
                                 className="mb-4 flex flex-wrap items-end gap-3"
                             >
-                                <Field
-                                    label="Add photo (JPG, PNG, GIF, WebP)"
-                                    name="photo"
-                                    type="file"
-                                    required
-                                />
+                                <label className="grid gap-1.5 text-sm font-semibold">
+                                    Add photo (JPG, PNG, GIF, WebP)
+                                    <PhotoFileInput
+                                        name="photo"
+                                        required
+                                        className="w-full min-w-0 rounded-xl border p-2.5"
+                                    />
+                                </label>
                                 <Field label="Caption" name="caption" />
                                 <Submit>Upload</Submit>
                             </Form>

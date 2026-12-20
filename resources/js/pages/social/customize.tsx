@@ -2,6 +2,8 @@ import { Maximize, Eye } from 'lucide-react';
 import { useProfileMotion } from '@/hooks/use-profile-motion';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
+import { preparePhoto } from '@/lib/prepare-photo';
 import ProfileThemeControls from '@/components/profile-theme-controls';
 import ProfileThemePreview from '@/components/profile-theme-preview';
 import type { ProfileThemeStyles } from '@/lib/profile-theme';
@@ -71,6 +73,7 @@ export default function Customize({
     const [baseline, setBaseline] = useState<Draft>(initial);
     const [tab, setTab] = useState<Tab>(activeTheme ? 'saved' : 'templates');
     const [busy, setBusy] = useState(false);
+    const wallpaper = usePhotoPreparation();
     const [message, setMessage] = useState('');
     const dialog = useRef<HTMLDialogElement>(null);
     const motion = useProfileMotion();
@@ -85,12 +88,25 @@ export default function Customize({
     );
 
     function setWallpaper(file: File | null) {
-        setDraft({
-            ...draft,
+        if (file) {
+            void wallpaper.prepare(
+                () => preparePhoto(file, wallpaper.limits.attachment),
+                applyWallpaper,
+            );
+        } else {
+            wallpaper.reset();
+            applyWallpaper(null);
+        }
+    }
+
+    function applyWallpaper(file: File | null) {
+        const url = file ? URL.createObjectURL(file) : null;
+        setDraft((current) => ({
+            ...current,
             wallpaper: file ?? undefined,
             styles: {
-                ...draft.styles,
-                wallpaper_url: file ? URL.createObjectURL(file) : null,
+                ...current.styles,
+                wallpaper_url: url,
                 wallpaper_x: 50,
                 wallpaper_y: 50,
                 wallpaper_zoom: 100,
@@ -98,7 +114,7 @@ export default function Customize({
                 wallpaper_mobile_y: 50,
                 wallpaper_mobile_zoom: 100,
             },
-        });
+        }));
     }
     const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
     useEffect(() => {
@@ -125,6 +141,7 @@ export default function Customize({
         if (dirty && !window.confirm('Discard your unsaved changes?')) {
             return;
         }
+        wallpaper.reset();
         setDraft(next);
         setBaseline(next);
         setTab(edit ? 'customize' : nextTab);
@@ -140,6 +157,7 @@ export default function Customize({
     }
 
     function save(activate: boolean) {
+        if (wallpaper.pending) return;
         const options = {
             onError: () => setTab('customize'),
             preserveScroll: true,
@@ -193,6 +211,7 @@ export default function Customize({
         ) {
             return;
         }
+        wallpaper.reset();
         router.post(
             activate.url(theme.id),
             {},
@@ -258,6 +277,7 @@ export default function Customize({
             : 'Use the default theme? Your saved themes will still be available.';
         if (!window.confirm(confirmation)) return;
 
+        wallpaper.reset();
         router.post(
             resetTheme.url(),
             {},
@@ -280,6 +300,7 @@ export default function Customize({
     }
 
     function resetDraft() {
+        wallpaper.reset();
         if (dirty) {
             setDraft(baseline);
         } else {
@@ -393,6 +414,7 @@ export default function Customize({
                                         </label>
                                         <ProfileThemeControls
                                             onWallpaper={setWallpaper}
+                                            wallpaperPreparation={wallpaper}
                                             motion={motion}
                                             styles={draft.styles}
                                             presets={presets}
@@ -664,7 +686,11 @@ export default function Customize({
                                     type="button"
                                     className="myvibe-editor-button"
                                     onClick={() => save(false)}
-                                    disabled={busy || !draft.name.trim()}
+                                    disabled={
+                                        busy ||
+                                        wallpaper.pending ||
+                                        !draft.name.trim()
+                                    }
                                 >
                                     {draft.id ? 'Save changes' : 'Save theme'}
                                 </button>
@@ -672,7 +698,11 @@ export default function Customize({
                                     type="button"
                                     className="myvibe-editor-button-primary"
                                     onClick={() => save(true)}
-                                    disabled={busy || !draft.name.trim()}
+                                    disabled={
+                                        busy ||
+                                        wallpaper.pending ||
+                                        !draft.name.trim()
+                                    }
                                 >
                                     Save and activate theme
                                 </button>

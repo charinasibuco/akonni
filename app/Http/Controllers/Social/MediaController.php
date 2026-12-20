@@ -50,7 +50,11 @@ class MediaController extends Controller
     {
         abort_unless($user->avatar_path && $access->canViewProfile($user, $request->user()), 404);
 
-        return $this->fileResponse($user->avatar_path);
+        $path = $request->boolean('full')
+            ? $user->avatar_original_path ?? $user->avatar_path
+            : $user->avatar_path;
+
+        return $this->fileResponse($path);
     }
 
     public function cover(Request $request, User $user, ProfileAccess $access): StreamedResponse

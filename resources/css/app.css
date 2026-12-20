@@ -1798,12 +1798,6 @@ html:has(.myvibe-site-header) {
     outline-offset: 2px;
 }
 
-.myvibe-profile-hero .myvibe-profile-title {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-}
-
 .myvibe-profile-arrangement,
 .post-discussion {
     overflow-wrap: anywhere;
@@ -1964,11 +1958,12 @@ html:has(.myvibe-site-header) {
     border-left: 1px solid var(--discussion-border);
 }
 
-.myvibe-profile-title {
+.myvibe-profile-visitor-actions {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 1rem;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
 }
 
 .myvibe-profile-action {
@@ -2427,10 +2422,6 @@ html:has(.myvibe-site-header) {
         height: 1rem;
     }
 
-    .myvibe-profile-title > .myvibe-profile-action {
-        justify-content: center;
-        flex-grow: 1;
-    }
 }
 
 
@@ -2469,6 +2460,8 @@ html:has(.myvibe-site-header) {
     border-radius: var(--myvibe-button-radius, 0.75rem);
     color: var(--myvibe-secondary-text, #453177);
     background: var(--myvibe-secondary-background, #f1eafd);
+    box-shadow: inset 0 0 0 2px var(--myvibe-link-color, #5947a1);
+    font-weight: 800;
 }
 
 @media (max-width: 1023px) {
@@ -2609,12 +2602,15 @@ html:has(.myvibe-site-header) {
         display: none;
     }
 
-    .myvibe-profile-arrangement:not(:has(.myvibe-profile-hero .myvibe-profile-title))
-        .myvibe-profile-identity .profile-picture {
+    .myvibe-profile-identity .profile-picture {
         align-self: start;
-        margin-top: -1.65rem;
+        margin-top: -2.05rem;
         border-radius: var(--myvibe-avatar-radius);
         box-shadow: 0 0 0 3px var(--myvibe-panel-color);
+    }
+
+    .myvibe-profile-visitor-actions {
+        justify-content: flex-end;
     }
 
     .myvibe-profile-cover {
@@ -2668,7 +2664,8 @@ html:has(.myvibe-site-header) {
 
     .akonni-profile-tabs a[aria-current] {
         color: var(--myvibe-link-color);
-        box-shadow: inset 0 -2px var(--myvibe-link-color);
+        box-shadow: inset 0 -3px var(--myvibe-link-color);
+        font-weight: 800;
     }
 
     .myvibe-profile-identity:has(.akonni-customize-profile) {

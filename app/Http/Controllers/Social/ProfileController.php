@@ -52,7 +52,15 @@ class ProfileController extends Controller
             }
         }
 
-        $isFriend = $viewer ? $user->isFriendWith($viewer) : false;
+        $relationship = $viewer && ! $isOwner
+            ? Friendship::query()->whereIn('status', ['accepted', 'pending'])
+                ->whereIn('requester_id', [$viewer->id, $user->id])
+                ->whereIn('addressee_id', [$viewer->id, $user->id])
+                ->whereColumn('requester_id', '!=', 'addressee_id')
+                ->orderBy('status')
+                ->first()
+            : null;
+        $isFriend = $relationship?->status === 'accepted';
         $posts = $discussions->posts()
             ->with('author:id,name,username,avatar_path')
             ->where(fn ($query) => $query
@@ -149,13 +157,7 @@ class ProfileController extends Controller
         $playlists = ProfileSoundtrack::playlists($user, $isOwner);
 
         $activeTheme = $user->profileThemes()->where('is_active', true)->first();
-        $pendingFriendRequest = $viewer && ! $isOwner && ! $isFriend
-            ? Friendship::query()->where('status', 'pending')
-                ->whereIn('requester_id', [$viewer->id, $user->id])
-                ->whereIn('addressee_id', [$viewer->id, $user->id])
-                ->whereColumn('requester_id', '!=', 'addressee_id')
-                ->first()
-            : null;
+        $pendingFriendRequest = $isFriend ? null : $relationship;
 
         return Inertia::render('profiles/show', [
             'coverImages' => $isOwner ? User::COVER_IMAGES : [],
@@ -166,6 +168,7 @@ class ProfileController extends Controller
                 'bio' => $user->bio,
                 'location' => $user->location,
                 'avatarUrl' => $user->avatarUrl(),
+                'avatarCrop' => $isOwner ? $user->avatar_crop : null,
                 'cover' => $user->profileCover(),
                 'isPrivate' => $user->profile_is_private,
                 'online' => $user->show_online_status
@@ -182,6 +185,7 @@ class ProfileController extends Controller
             'previewing' => $previewing,
             ...($isOwner ? $friends->presence($discussions->friendIds()) : ['onlineFriends' => []]),
             'isFriend' => $isFriend,
+            'friendshipId' => $isFriend ? $relationship->id : null,
             'pendingFriendRequest' => $pendingFriendRequest ? [
                 'requestId' => $pendingFriendRequest->id,
                 'incoming' => $pendingFriendRequest->addressee_id === $viewer->id,

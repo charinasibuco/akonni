@@ -47,6 +47,8 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
         profilePanel?: ProfilePanel | null;
         onlineFriends?: ProfilePanel['onlineFriends'];
         isOwner?: boolean;
+        friendshipId?: number | null;
+        pendingFriendRequest?: { requestId: number; incoming: boolean } | null;
         threads?: { unread: number }[];
     }>();
     const { auth, currentTeam } = page.props;
@@ -59,7 +61,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
     const profileUrl = user?.username ? `/members/${user.username}` : null;
     const home = currentTeam ? dashboard(currentTeam.slug) : '/';
     const homePath = typeof home === 'string' ? home : home.url;
-    const path = page.url.split('?')[0];
+    const path = page.url.split(/[?#]/)[0];
     const inSection = (section: string) =>
         path === section || path.startsWith(section + '/');
     const editingProfile = path === socialProfileEdit.url();
@@ -118,7 +120,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
             unread: inbox?.notifications,
             href: notificationsIndex.url(),
             icon: Bell,
-            active: path === notificationsIndex.url(),
+            active: inSection(notificationsIndex.url()),
         },
         {
             label: 'Messages',
@@ -141,7 +143,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
             label: 'Friends',
             href: friendsIndex.url(),
             icon: Users,
-            active: path === friendsIndex.url(),
+            active: inSection(friendsIndex.url()),
             unread: undefined,
         },
         ...['Messages', 'Notifications', 'My Profile'].flatMap((label) =>
@@ -154,6 +156,8 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                               active:
                                   isProfilePage ||
                                   isEditorPage ||
+                                  editingProfile ||
+                                  inAccountSettings ||
                                   inSection(albumsIndex.url()) ||
                                   inSection(musicIndex.url()),
                           }
@@ -416,6 +420,17 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                         : undefined
                                 }
                                 isOwner={isProfilePage ? !!isOwner : true}
+                                visitorActions={
+                                    isProfilePage && !isOwner
+                                        ? {
+                                              friendshipId:
+                                                  page.props.friendshipId,
+                                              pending:
+                                                  page.props
+                                                      .pendingFriendRequest,
+                                          }
+                                        : undefined
+                                }
                             />
                             {children}
                         </div>

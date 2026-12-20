@@ -31,6 +31,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $bio
  * @property string|null $location
  * @property string|null $avatar_path
+ * @property string|null $avatar_original_path
+ * @property array{x: float, y: float, zoom: float}|null $avatar_crop
  * @property array{source: string, path: string|null, x: int, y: int}|null $profile_cover
  * @property bool $profile_is_private
  * @property bool $show_online_status
@@ -71,6 +73,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'bio',
     'location',
     'avatar_path',
+    'avatar_original_path',
+    'avatar_crop',
     'profile_is_private',
     'show_online_status',
     'allow_profile_visits',
@@ -111,7 +115,12 @@ class User extends Authenticatable
 
     public function avatarUrl(): ?string
     {
-        return $this->avatar_path ? route('media.avatar', [$this->username, 'v' => substr(sha1($this->avatar_path), 0, 12)]) : null;
+        return $this->avatar_path ? route('media.avatar', [$this->username, 'v' => $this->avatarVersion()]) : null;
+    }
+
+    public function avatarVersion(): ?string
+    {
+        return $this->avatar_path ? substr(sha1($this->avatar_path), 0, 12) : null;
     }
 
     protected static function booted(): void
@@ -119,6 +128,7 @@ class User extends Authenticatable
         static::deleting(function (User $user): void {
             $paths = collect([
                 $user->avatar_path,
+                $user->avatar_original_path,
                 $user->profile_cover['path'] ?? null,
             ])
                 ->merge(SocialPost::query()->where(fn ($query) => $query->where('user_id', $user->id)->orWhere('profile_user_id', $user->id))->whereNotNull('image_path')->get(['image_path', 'extra_image_paths'])->flatMap(fn (SocialPost $post): array => $post->imagePaths()))
@@ -179,6 +189,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'profile_cover' => 'array',
+            'avatar_crop' => 'array',
             'soundtrack' => 'array',
             'two_factor_confirmed_at' => 'datetime',
             'profile_is_private' => 'boolean',

@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import MemberAvatar from '@/components/member-avatar';
+import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
+import { preparePhoto } from '@/lib/prepare-photo';
 import { index, store } from '@/routes/messages';
 import { show } from '@/routes/profiles';
 
@@ -42,6 +44,7 @@ export default function Conversation({
     const history = useRef<HTMLOListElement>(null);
     const input = useRef<HTMLTextAreaElement>(null);
     const tools = useRef<HTMLDetailsElement>(null);
+    const photo = usePhotoPreparation();
     const [attachment, setAttachment] = useState<{
         file: File;
         type: AttachmentType;
@@ -149,6 +152,7 @@ export default function Conversation({
             </ol>
             <Form
                 action={store(contact.id)}
+                onBefore={() => !photo.pending}
                 options={{ preserveScroll: true }}
                 transform={(data) =>
                     attachment
@@ -222,22 +226,46 @@ export default function Conversation({
                                                 <input
                                                     type="file"
                                                     aria-label={label}
-                                                    disabled={processing}
+                                                    disabled={
+                                                        processing ||
+                                                        photo.pending
+                                                    }
                                                     className="sr-only"
                                                     accept={accept}
                                                     onChange={(event) => {
                                                         const file =
                                                             event.currentTarget
                                                                 .files?.[0];
-                                                        if (file)
-                                                            setAttachment({
-                                                                file,
-                                                                type,
-                                                            });
                                                         event.currentTarget.value =
                                                             '';
                                                         if (tools.current)
                                                             tools.current.open = false;
+                                                        if (!file) return;
+                                                        if (type === 'image') {
+                                                            void photo.prepare(
+                                                                () =>
+                                                                    preparePhoto(
+                                                                        file,
+                                                                        photo
+                                                                            .limits
+                                                                            .attachment,
+                                                                    ),
+                                                                (prepared) => {
+                                                                    setAttachment(
+                                                                        {
+                                                                            file: prepared,
+                                                                            type,
+                                                                        },
+                                                                    );
+                                                                },
+                                                            );
+                                                        } else {
+                                                            photo.reset();
+                                                            setAttachment({
+                                                                file,
+                                                                type,
+                                                            });
+                                                        }
                                                     }}
                                                 />
                                             </label>
@@ -264,7 +292,9 @@ export default function Conversation({
                                 className="myvibe-primary flex items-center gap-2 px-4 py-3 text-sm disabled:opacity-60"
                                 aria-label="Send message"
                                 disabled={
-                                    processing || !(draft.trim() || attachment)
+                                    processing ||
+                                    photo.pending ||
+                                    !(draft.trim() || attachment)
                                 }
                             >
                                 <Send size={17} aria-hidden />
@@ -294,16 +324,27 @@ export default function Conversation({
                                     type="button"
                                     className="grid size-8 shrink-0 place-items-center"
                                     aria-label="Remove attachment"
-                                    disabled={processing}
+                                    disabled={processing || photo.pending}
                                     onClick={() => setAttachment(null)}
                                 >
                                     <X size={17} aria-hidden="true" />
                                 </button>
                             </div>
                         )}
-                        {(errors.body || errors.image || errors.audio) && (
+                        {photo.pending && (
+                            <p role="status" className="text-sm">
+                                Preparing photo…
+                            </p>
+                        )}
+                        {(photo.error ||
+                            errors.body ||
+                            errors.image ||
+                            errors.audio) && (
                             <p role="alert" className="mt-2 text-sm">
-                                {errors.body ?? errors.image ?? errors.audio}
+                                {photo.error ||
+                                    errors.body ||
+                                    errors.image ||
+                                    errors.audio}
                             </p>
                         )}
                     </>

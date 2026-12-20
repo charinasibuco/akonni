@@ -40,6 +40,12 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $uploadLimit = ini_parse_quantity((string) ini_get('upload_max_filesize'));
+        $requestLimit = ini_parse_quantity((string) ini_get('post_max_size'));
+        $postPhotoLimit = $requestLimit > 0
+            ? max(0, min(6 * 1024 * 1024, $requestLimit - 64 * 1024))
+            : 6 * 1024 * 1024;
+        $photoLimit = $uploadLimit > 0 ? min($uploadLimit, $postPhotoLimit) : $postPhotoLimit;
         $section = match ($request->route()?->getName()) {
             'notifications.index' => 'notifications',
             'friends.index' => 'profile-friends',
@@ -54,6 +60,11 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'photoLimits' => [
+                'profile' => min(5 * 1024 * 1024, $photoLimit),
+                'attachment' => min(2 * 1024 * 1024, $photoLimit),
+                'postTotal' => $postPhotoLimit,
+            ],
             'auth' => [
                 'user' => $user,
                 'avatarUrl' => $user?->avatarUrl(),
@@ -69,6 +80,7 @@ class HandleInertiaRequests extends Middleware
                 'name' => $user->name,
                 'username' => $user->username,
                 'avatarUrl' => $user->avatarUrl(),
+                'avatarCrop' => $user->avatar_crop,
                 'online' => $user->show_online_status,
                 'hasTestimonials' => Testimonial::query()->where('profile_user_id', $user->id)
                     ->whereIn('status', ['approved', 'pending'])->exists(),

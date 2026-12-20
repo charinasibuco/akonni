@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react';
 import FriendRequestActions from '@/components/friend-request-actions';
-import { destroy } from '@/routes/friendships';
+import UnfriendButton from '@/components/unfriend-button';
 import { Card, Person, SocialPage, Submit } from './ui';
 type PersonRecord = {
     id: number;
@@ -111,11 +111,10 @@ export default function Friends({
                                                     : 'Feature'}
                                             </button>
                                         </Form>
-                                        <Form action={destroy(p.friendshipId)}>
-                                            <button className="text-xs font-bold text-rose-600">
-                                                Remove
-                                            </button>
-                                        </Form>
+                                        <UnfriendButton
+                                            friendshipId={p.friendshipId}
+                                            name={p.name}
+                                        />
                                     </div>
                                 </li>
                             ))}

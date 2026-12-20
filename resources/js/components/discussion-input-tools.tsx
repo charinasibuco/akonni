@@ -1,5 +1,7 @@
 import { ImagePlus, Smile, X } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
+import { preparePhoto } from '@/lib/prepare-photo';
 
 const emojis = [
     ['😀', 'Grinning face'],
@@ -86,11 +88,14 @@ export function EmojiPicker({
 export function ImagePicker({
     file,
     onChange,
+    onPreparing,
 }: {
     file: File | null;
     onChange: (file: File | null) => void;
+    onPreparing: (pending: boolean) => void;
 }) {
     const input = useRef<HTMLInputElement>(null);
+    const photo = usePhotoPreparation();
     const [thumbnail, setThumbnail] = useState<{
         file: File;
         url: string;
@@ -107,7 +112,7 @@ export function ImagePicker({
         <div className="flex min-w-0 items-center gap-1">
             <label
                 className="myvibe-secondary grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg focus-within:outline-2 focus-within:outline-offset-2"
-                title="Add JPG, PNG or WebP up to 2 MB"
+                title="Add a JPG, PNG or WebP image"
             >
                 <ImagePlus size={19} aria-hidden="true" />
                 <input
@@ -116,10 +121,18 @@ export function ImagePicker({
                     aria-label="Add image"
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
+                    disabled={photo.pending}
                     onChange={(event) => {
                         const nextFile = event.currentTarget.files?.[0];
-                        if (nextFile) onChange(nextFile);
                         event.currentTarget.value = '';
+                        if (!nextFile) return;
+                        onPreparing(true);
+                        void photo.prepare(
+                            () =>
+                                preparePhoto(nextFile, photo.limits.attachment),
+                            onChange,
+                            () => onPreparing(false),
+                        );
                     }}
                 />
             </label>
@@ -137,14 +150,26 @@ export function ImagePicker({
                         className="grid size-8 shrink-0 place-items-center"
                         aria-label="Remove image"
                         title="Remove image"
+                        disabled={photo.pending}
                         onClick={() => {
                             if (input.current) input.current.value = '';
+                            photo.reset();
                             onChange(null);
                         }}
                     >
                         <X size={15} aria-hidden="true" />
                     </button>
                 </>
+            )}
+            {photo.pending && (
+                <span role="status" className="text-xs">
+                    Preparing photo…
+                </span>
+            )}
+            {photo.error && (
+                <span role="alert" className="text-xs">
+                    {photo.error}
+                </span>
             )}
         </div>
     );

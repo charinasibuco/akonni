@@ -6,6 +6,20 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
+it('shares photo preparation limits that fit PHP and the application', function () {
+    $owner = User::factory()->create();
+    $upload = ini_parse_quantity((string) ini_get('upload_max_filesize'));
+    $request = ini_parse_quantity((string) ini_get('post_max_size'));
+    $total = $request > 0 ? max(0, min(6 * 1024 * 1024, $request - 64 * 1024)) : 6 * 1024 * 1024;
+    $ceiling = $upload > 0 ? min($total, $upload) : $total;
+
+    $this->actingAs($owner)->get(route('profiles.show', $owner->username))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('photoLimits.postTotal', $total)
+            ->where('photoLimits.profile', min(5 * 1024 * 1024, $ceiling))
+            ->where('photoLimits.attachment', min(2 * 1024 * 1024, $ceiling)));
+});
+
 it('keeps a built-in cover and its position when the theme changes', function () {
     $this->seed(MyVibeBackgroundsBatchASeeder::class);
     $owner = User::factory()->create();
@@ -72,4 +86,13 @@ it('rejects invalid images, unknown covers and positions outside the crop', func
     $this->post($update, [...$data, 'image' => UploadedFile::fake()->create('file.txt')])->assertInvalid('image');
     $this->post($update, [...$data, 'image' => UploadedFile::fake()->image('cover.png')->size(5121)])->assertInvalid('image');
     expect($owner->fresh()->profile_cover)->toBeNull();
+});
+
+it('saves the position of the default themed cover without an uploaded image', function () {
+    $owner = User::factory()->create();
+    $this->actingAs($owner)->post(route('profiles.cover', $owner->username), [
+        'source' => 'default', 'x' => 30, 'y' => 65,
+    ])->assertSessionHasNoErrors();
+    $this->get(route('profiles.show', $owner->username))->assertInertia(fn (Assert $page) => $page
+        ->where('profile.cover.source', 'default')->where('profile.cover.y', 65));
 });

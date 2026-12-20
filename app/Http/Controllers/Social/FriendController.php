@@ -221,7 +221,22 @@ class FriendController extends Controller
         ], true), 403);
 
         abort_unless($friendship->status === 'accepted', 404);
-        $friendship->delete();
+        $pair = [$friendship->requester_id, $friendship->addressee_id];
+        DB::transaction(function () use ($friendship, $pair): void {
+            $friendship->delete();
+            DB::table('featured_friends')
+                ->whereIn('user_id', $pair)
+                ->whereIn('friend_id', $pair)
+                ->delete();
+        });
+
+        $formerFriend = $friendship->requester_id === $request->user()->id
+            ? $friendship->addressee
+            : $friendship->requester;
+
+        if ($formerFriend->profile_is_private) {
+            return to_route('friends.index');
+        }
 
         return back();
     }

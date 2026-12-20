@@ -514,6 +514,103 @@ it('replaces only the signed-in member picture and stays on the current page', f
         ->where('auth.avatarUrl', $owner->avatarUrl()));
 });
 
+it('serves the avatar crop and full picture with the same profile permissions', function () {
+    Storage::fake();
+    $owner = User::factory()->create(['profile_is_private' => true]);
+    $friend = User::factory()->create();
+    $stranger = User::factory()->create();
+    Friendship::factory()->create(['requester_id' => $owner->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
+    $edit = route('profile-settings.avatar');
+    $thumbnail = route('media.avatar', $owner->username);
+    $full = route('media.avatar', [$owner->username, 'full' => 1]);
+
+    $this->actingAs($owner)->post($edit, [
+        'avatar' => UploadedFile::fake()->image('crop.png', 100, 100),
+        'avatar_original' => UploadedFile::fake()->image('photo.png', 200, 100),
+    ])->assertSessionHasNoErrors();
+    $owner->refresh();
+    $cropPath = $owner->avatar_path;
+    $originalPath = $owner->avatar_original_path;
+    expect($cropPath)->not->toBe($originalPath);
+
+    $this->post($edit, [
+        'avatar' => UploadedFile::fake()->image('crop.png'),
+        'avatar_original' => UploadedFile::fake()->create('file.txt'),
+    ])->assertInvalid('avatar_original');
+    expect($owner->fresh()->avatar_original_path)->toBe($originalPath);
+
+    $this->actingAs($friend)->get($thumbnail)->assertOk()
+        ->assertStreamedContent(Storage::get($cropPath));
+    $this->get($full)->assertOk()->assertStreamedContent(Storage::get($originalPath));
+    $this->actingAs($stranger)->get($full)->assertNotFound();
+
+    $this->actingAs($owner)->post($edit, [
+        'avatar' => UploadedFile::fake()->image('legacy.png'),
+    ])->assertSessionHasNoErrors();
+    expect($owner->fresh()->avatar_original_path)->toBeNull();
+    Storage::assertMissing([$cropPath, $originalPath]);
+    $this->get($full)->assertOk()->assertStreamedContent(Storage::get($owner->fresh()->avatar_path));
+});
+
+it('reframes a saved avatar without reuploading the full picture', function () {
+    Storage::fake();
+    $owner = User::factory()->create(['avatar_path' => 'profiles/avatars/existing.png']);
+    Storage::put($owner->avatar_path, 'original photo');
+    $edit = route('profile-settings.avatar');
+    $version = $owner->avatarVersion();
+    $original = $owner->avatar_path;
+    $crop = ['x' => 80, 'y' => 20, 'zoom' => 1.5];
+    $newAvatar = fn () => UploadedFile::fake()->image('crop.png', 100, 100);
+
+    $this->actingAs($owner)->post($edit, [
+        'avatar' => $newAvatar(), 'avatar_version' => $version, 'avatar_crop' => [...$crop, 'zoom' => 6],
+    ])->assertInvalid('avatar_crop.zoom');
+
+    $this->post($edit, [
+        'avatar' => $newAvatar(), 'avatar_version' => $version, 'avatar_crop' => $crop,
+    ])->assertSessionHasNoErrors();
+    $owner->refresh();
+    expect($owner->avatar_path)->not->toBe($original)
+        ->and($owner->avatar_original_path)->toBe($original);
+    $this->get(route('profiles.show', $owner->username))->assertInertia(fn (Assert $page) => $page
+        ->where('profile.avatarCrop.zoom', 1.5)->where('profile.avatarCrop.x', 80));
+    $this->get(route('media.avatar', [$owner->username, 'full' => 1]))->assertStreamedContent('original photo');
+
+    $this->post($edit, [
+        'avatar' => $newAvatar(), 'avatar_version' => $version, 'avatar_crop' => $crop,
+    ])->assertInvalid('avatar');
+    expect($owner->fresh()->avatar_path)->toBe($owner->avatar_path);
+    expect(Storage::allFiles('profiles/avatars'))->toHaveCount(2);
+});
+
+it('allows either friend to unfriend and clears both featured entries', function () {
+    [$requester, $friend, $stranger] = User::factory()->count(3)->create();
+    $friendship = Friendship::factory()->create([
+        'requester_id' => $requester->id, 'addressee_id' => $friend->id, 'status' => 'accepted',
+    ]);
+    $profile = route('profiles.show', $requester->username);
+    $remove = route('friendships.destroy', $friendship);
+    DB::table('featured_friends')->insert([
+        ['user_id' => $requester->id, 'friend_id' => $friend->id],
+        ['user_id' => $friend->id, 'friend_id' => $requester->id],
+    ]);
+    $this->actingAs($stranger)->delete($remove)->assertForbidden();
+    $this->actingAs($friend)->get($profile)->assertInertia(fn (Assert $page) => $page
+        ->where('friendshipId', $friendship->id));
+    $this->from($profile)->delete($remove)->assertRedirect($profile);
+    expect($friend->isFriendWith($requester))->toBeFalse()
+        ->and(DB::table('featured_friends')->count())->toBe(0);
+    $this->get($profile)->assertInertia(fn (Assert $page) => $page
+        ->where('friendshipId', null)->where('isFriend', false));
+
+    $friend->update(['profile_is_private' => true]);
+    $privateFriendship = Friendship::factory()->create([
+        'requester_id' => $requester->id, 'addressee_id' => $friend->id, 'status' => 'accepted',
+    ]);
+    $this->actingAs($requester)->delete(route('friendships.destroy', $privateFriendship))
+        ->assertRedirect(route('friends.index'));
+});
+
 it('sends private photos and audio in conversations and denies attachment access outside the friendship', function () {
     Storage::fake();
     [$sender, $recipient, $other] = User::factory()->count(3)->create();
