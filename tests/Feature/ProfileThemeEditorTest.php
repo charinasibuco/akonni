@@ -13,17 +13,20 @@ it('previews the signed-in profile through the real profile page without recordi
     $other = User::factory()->create();
     $url = route('profiles.preview', ['user' => $other->username]);
 
-    $this->get($url)->assertRedirect(route('login'));
-    $this->actingAs($owner)->get($url)->assertInertia(fn (Assert $page) => $page
-        ->component('profiles/show')
-        ->where('isOwner', true)
-        ->where('previewing', true)
-        ->where('profile.id', $owner->id)
-        ->where('profile.bio', 'A day by the sea'));
+    $this->get($url)->assertRedirect(route('login'))->assertHeaderMissing('Content-Security-Policy');
+    $this->actingAs($owner)->get($url)
+        ->assertHeader('Content-Security-Policy', "frame-ancestors 'self'")
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('profiles/show')
+            ->where('isOwner', true)
+            ->where('previewing', true)
+            ->where('profile.id', $owner->id)
+            ->where('profile.bio', 'A day by the sea'));
     expect($owner->fresh()->last_active_at)->toBeNull();
 
-    $this->get(route('profiles.show', $owner->username))->assertInertia(fn (Assert $page) => $page
-        ->where('previewing', false));
+    $this->get(route('profiles.show', $owner->username))
+        ->assertHeaderMissing('Content-Security-Policy')
+        ->assertInertia(fn (Assert $page) => $page->where('previewing', false));
 });
 
 it('shares the active design across pages and keeps profile themes separate', function () {

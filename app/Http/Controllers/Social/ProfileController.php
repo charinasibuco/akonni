@@ -16,12 +16,18 @@ use App\Services\ProfileSoundtrack;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class ProfileController extends Controller
 {
-    public function preview(Request $request, ProfileAccess $access, FriendDirectory $friends, PostDiscussions $discussions): Response
+    public function preview(Request $request, ProfileAccess $access, FriendDirectory $friends, PostDiscussions $discussions): HttpResponse
     {
-        return $this->show($request, $request->user(), $access, $friends, $discussions);
+        $response = $this->show($request, $request->user(), $access, $friends, $discussions)
+            ->toResponse($request);
+
+        $response->headers->set('Content-Security-Policy', "frame-ancestors 'self'", false);
+
+        return $response;
     }
 
     public function show(Request $request, User $user, ProfileAccess $access, FriendDirectory $friends, PostDiscussions $discussions): Response

@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
     backgroundMotion,
-    getProfileThemeStyle,
     getFeedPostThemeStyle,
+    getProfileThemeStyle,
     wallpaperSlugs,
 } from '../resources/js/lib/profile-theme.ts';
 
@@ -310,33 +310,49 @@ void test('personal wallpaper uses independent screen crops without replacing th
     );
 });
 
-void test('feed cards keep author wallpaper with readable text on light and dark feeds', () => {
-    const theme = {
-        accent: '#eab966',
-        background_image: '/images/themes/gothic-rose.webp',
-        panel: '#301515',
-        text: '#ffffff',
-        muted_text: '#d8b8b8',
-        link: '#eab966',
-    };
-    for (const dark of [false, true]) {
-        const style = getFeedPostThemeStyle(theme, dark);
+void test('feed cards keep the author palette and readable text over bright and dark artwork', () => {
+    for (const preset of presets) {
+        const theme = {
+            ...preset.colors,
+            background_image: preset.background.suggested_public_url,
+            panel: preset.colors.surface,
+        };
+        const style = getFeedPostThemeStyle(theme);
         assert.equal(
             style['--myvibe-wallpaper'],
-            'url("/images/themes/gothic-rose.webp")',
+            `url("${theme.background_image}")`,
         );
         assert.equal(style['--myvibe-accent-color'], theme.accent);
-        assert.ok(
-            dark
-                ? luminance(style.backgroundColor) < 0.18
-                : luminance(style.backgroundColor) > 0.75,
-        );
-        for (const key of [
-            '--myvibe-text-color',
-            '--myvibe-muted-color',
-            '--myvibe-link-color',
-        ]) {
-            assert.ok(contrast(style[key], style.backgroundColor) >= 4.5, key);
+        const dark = luminance(theme.panel) < 0.179;
+        assert.equal(style['--myvibe-color-scheme'], dark ? 'dark' : 'light');
+        const opacity = style['--feed-wallpaper-opacity'];
+        assert.ok(opacity >= 0.3 && opacity <= 0.46, preset.slug);
+
+        for (const pixel of [0, 255]) {
+            const surface =
+                '#' +
+                style.backgroundColor
+                    .slice(1)
+                    .match(/../g)
+                    .map((channel) =>
+                        Math.round(
+                            parseInt(channel, 16) * (1 - opacity) +
+                                pixel * opacity,
+                        )
+                            .toString(16)
+                            .padStart(2, '0'),
+                    )
+                    .join('');
+            for (const key of [
+                '--myvibe-text-color',
+                '--myvibe-muted-color',
+                '--myvibe-link-color',
+            ]) {
+                assert.ok(
+                    contrast(style[key], surface) >= 4.5,
+                    `${preset.slug} ${key}`,
+                );
+            }
         }
     }
 });

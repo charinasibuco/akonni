@@ -34,14 +34,12 @@ type Activity = {
 };
 function FeedPost({
     post,
-    darkFeed,
     playing,
     muted,
     toggle,
     stop,
 }: {
     post: Activity;
-    darkFeed: boolean;
     playing: boolean;
     muted: boolean;
     toggle: () => void;
@@ -75,7 +73,7 @@ function FeedPost({
             ref={card}
             className="myvibe-inset min-w-0 rounded-2xl bg-[#faf9ff] p-4 wrap-anywhere"
             data-author-theme={post.theme ? true : undefined}
-            style={getFeedPostThemeStyle(post.theme, darkFeed)}
+            style={getFeedPostThemeStyle(post.theme)}
         >
             <div className="flex items-start justify-between gap-2">
                 <Person {...post.author} />
@@ -145,7 +143,7 @@ export default function Dashboard({
     const [showInvitations, setShowInvitations] = useState(
         pendingInvitations.length > 0,
     );
-    const { auth, activeTheme } = usePage().props;
+    const { auth } = usePage().props;
     const [playingPost, setPlayingPost] = useState<number | null>(null);
     const { muted } = useMessageSound(auth.user.id);
 
@@ -246,10 +244,6 @@ export default function Dashboard({
                                         <FeedPost
                                             key={post.id}
                                             post={post}
-                                            darkFeed={
-                                                activeTheme?.styles
-                                                    .appearance === 'dark'
-                                            }
                                             playing={
                                                 !muted &&
                                                 playingPost === post.id

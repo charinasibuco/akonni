@@ -199,7 +199,6 @@ function readableColor(hex: string, surface: number, minimum = 3) {
 
 export function getFeedPostThemeStyle(
     theme: Record<string, string | number | null> | null,
-    darkFeed: boolean,
 ): CSSProperties | undefined {
     if (!theme) return undefined;
 
@@ -208,44 +207,54 @@ export function getFeedPostThemeStyle(
             ? value
             : fallback;
     const accent = hex(theme.accent, '#7354b8');
-    const base = darkFeed ? '#2c2738' : '#ffffff';
-    const accentChannels = channels(accent);
-    const panel =
-        '#' +
-        channels(base)
-            .map((channel, index) =>
-                Math.round(channel * 0.9 + accentChannels[index] * 0.1)
-                    .toString(16)
-                    .padStart(2, '0'),
-            )
-            .join('');
-    // Account for a bright or dark wallpaper showing through the card.
-    const worstCase = luminance(mixNeutral(panel, darkFeed ? 255 : 0, 0.18));
-    const ink = darkFeed ? '#fffaff' : '#2c2639';
+    const authorPanel = hex(theme.panel, hex(theme.background, '#ffffff'));
+    const dark = luminance(authorPanel) < 0.179;
+    const wallpaperExtreme = dark ? 255 : 0;
+    const minimumOpacity = 0.3;
+    let panel = dark ? mixNeutral(authorPanel, 255, 0.12) : authorPanel;
+    let opacity = 0.46;
+
+    // Keep contrast even over a completely white or black area of the artwork.
+    const surfaceAt = (amount: number) =>
+        luminance(mixNeutral(panel, wallpaperExtreme, amount));
+    const allowsReadableInk = (surface: number) =>
+        dark ? surface <= 0.17 : surface >= 0.19;
+    while (!allowsReadableInk(surfaceAt(minimumOpacity))) {
+        panel = mixNeutral(panel, dark ? 0 : 255, 0.18);
+    }
+    while (opacity > minimumOpacity && !allowsReadableInk(surfaceAt(opacity))) {
+        opacity = Math.max(minimumOpacity, opacity - 0.02);
+    }
+
+    const worstCase = surfaceAt(opacity);
+    const ink = dark ? '#fffaff' : '#2c2639';
     const text = readableColor(hex(theme.text, ink), worstCase, 4.5);
     const muted = readableColor(hex(theme.muted_text, text), worstCase, 4.5);
     const link = readableColor(hex(theme.link, accent), worstCase, 4.5);
     const buttonBackground = hex(theme.button_background, '#514a88');
 
-    return getProfileThemeStyle({
-        ...theme,
-        appearance: darkFeed ? 'dark' : 'light',
-        background: panel,
-        panel,
-        text,
-        muted_text: muted,
-        link,
-        input_background: panel,
-        input_text: text,
-        secondary_background: panel,
-        secondary_text: link,
-        button_background: buttonBackground,
-        button_text: readableColor(
-            hex(theme.button_text, '#ffffff'),
-            luminance(buttonBackground),
-            4.5,
-        ),
-    });
+    return {
+        ...getProfileThemeStyle({
+            ...theme,
+            appearance: dark ? 'dark' : 'light',
+            background: panel,
+            panel,
+            text,
+            muted_text: muted,
+            link,
+            input_background: panel,
+            input_text: text,
+            secondary_background: panel,
+            secondary_text: link,
+            button_background: buttonBackground,
+            button_text: readableColor(
+                hex(theme.button_text, '#ffffff'),
+                luminance(buttonBackground),
+                4.5,
+            ),
+        }),
+        '--feed-wallpaper-opacity': opacity,
+    } as CSSProperties;
 }
 
 export function getProfileThemeStyle(

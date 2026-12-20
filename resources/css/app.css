@@ -2753,7 +2753,6 @@ html:has(.myvibe-site-header) {
     isolation: isolate;
     border: 1px solid var(--myvibe-panel-border);
     border-radius: var(--myvibe-panel-radius);
-    background-image: linear-gradient(155deg, color-mix(in srgb, var(--myvibe-accent-color) 4%, transparent), transparent 70%);
     color: var(--myvibe-text-color);
 }
 
@@ -2765,8 +2764,8 @@ html:has(.myvibe-site-header) {
     pointer-events: none;
     content: '';
     background: var(--myvibe-wallpaper, none) var(--wallpaper-position, center) / cover no-repeat;
-    opacity: 0.14;
-    mask-image: linear-gradient(140deg, #0002, #0008 65%, #000);
+    opacity: var(--feed-wallpaper-opacity);
+    mask-image: linear-gradient(140deg, #000b, #000 65%);
 }
 
 .feed-soundtrack-toggle[aria-pressed='true'] {
