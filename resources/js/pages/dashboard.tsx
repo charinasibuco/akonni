@@ -5,7 +5,7 @@ import { index as musicIndex } from '@/routes/music';
 import { index as notificationsIndex } from '@/routes/notifications';
 import { edit as customize } from '@/routes/profile-themes';
 import { show } from '@/routes/profiles';
-import { getProfileThemeStyle } from '@/lib/profile-theme';
+import { getFeedPostThemeStyle } from '@/lib/profile-theme';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { Bell, Eye, Heart, Images, Music2, Palette, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -34,12 +34,14 @@ type Activity = {
 };
 function FeedPost({
     post,
+    darkFeed,
     playing,
     muted,
     toggle,
     stop,
 }: {
     post: Activity;
+    darkFeed: boolean;
     playing: boolean;
     muted: boolean;
     toggle: () => void;
@@ -73,14 +75,7 @@ function FeedPost({
             ref={card}
             className="myvibe-inset min-w-0 rounded-2xl bg-[#faf9ff] p-4 wrap-anywhere"
             data-author-theme={post.theme ? true : undefined}
-            style={getProfileThemeStyle(
-                post.theme
-                    ? {
-                          ...post.theme,
-                          background: post.theme.panel ?? post.theme.background,
-                      }
-                    : null,
-            )}
+            style={getFeedPostThemeStyle(post.theme, darkFeed)}
         >
             <div className="flex items-start justify-between gap-2">
                 <Person {...post.author} />
@@ -150,7 +145,7 @@ export default function Dashboard({
     const [showInvitations, setShowInvitations] = useState(
         pendingInvitations.length > 0,
     );
-    const { auth } = usePage().props;
+    const { auth, activeTheme } = usePage().props;
     const [playingPost, setPlayingPost] = useState<number | null>(null);
     const { muted } = useMessageSound(auth.user.id);
 
@@ -168,14 +163,14 @@ export default function Dashboard({
                 onOpenChange={setShowInvitations}
             />
             <div className="akonni-home myvibe-social-content space-y-6">
-                <section className="myvibe-panel myvibe-dashboard-heading rounded-[2rem] bg-gradient-to-br from-[#4c478a] via-[#7269b5] to-[#bc76a4] p-4 text-white shadow-xl sm:p-7">
-                    <p className="myvibe-muted text-xs font-bold tracking-widest text-white/75">
+                <section className="myvibe-panel myvibe-dashboard-heading rounded-[2rem] p-4 shadow-sm sm:p-7">
+                    <p className="myvibe-muted text-xs font-bold tracking-widest">
                         WELCOME BACK TO YOUR SPACE
                     </p>
                     <h1 className="mt-2 text-3xl font-black sm:text-4xl">
                         Hey, {auth.user.name.split(' ')[0]}.
                     </h1>
-                    <p className="myvibe-muted mt-2 hidden max-w-xl text-white/85 sm:block">
+                    <p className="myvibe-muted mt-2 hidden max-w-xl sm:block">
                         Catch up with your people, leave a shoutout, and make
                         your profile feel like you.
                     </p>
@@ -187,7 +182,7 @@ export default function Dashboard({
                             Find friends
                         </Link>
                         <Link
-                            className="myvibe-secondary rounded-full border border-white/40 px-5 py-2.5 text-sm font-bold"
+                            className="myvibe-secondary dashboard-profile-link rounded-full border px-5 py-2.5 text-sm font-bold"
                             href={`/members/${username}`}
                         >
                             {hasCustomizedProfile
@@ -251,6 +246,10 @@ export default function Dashboard({
                                         <FeedPost
                                             key={post.id}
                                             post={post}
+                                            darkFeed={
+                                                activeTheme?.styles
+                                                    .appearance === 'dark'
+                                            }
                                             playing={
                                                 !muted &&
                                                 playingPost === post.id

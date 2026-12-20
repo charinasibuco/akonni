@@ -197,6 +197,57 @@ function readableColor(hex: string, surface: number, minimum = 3) {
     return ink;
 }
 
+export function getFeedPostThemeStyle(
+    theme: Record<string, string | number | null> | null,
+    darkFeed: boolean,
+): CSSProperties | undefined {
+    if (!theme) return undefined;
+
+    const hex = (value: string | number | null, fallback: string) =>
+        typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+            ? value
+            : fallback;
+    const accent = hex(theme.accent, '#7354b8');
+    const base = darkFeed ? '#2c2738' : '#ffffff';
+    const accentChannels = channels(accent);
+    const panel =
+        '#' +
+        channels(base)
+            .map((channel, index) =>
+                Math.round(channel * 0.9 + accentChannels[index] * 0.1)
+                    .toString(16)
+                    .padStart(2, '0'),
+            )
+            .join('');
+    // Account for a bright or dark wallpaper showing through the card.
+    const worstCase = luminance(mixNeutral(panel, darkFeed ? 255 : 0, 0.18));
+    const ink = darkFeed ? '#fffaff' : '#2c2639';
+    const text = readableColor(hex(theme.text, ink), worstCase, 4.5);
+    const muted = readableColor(hex(theme.muted_text, text), worstCase, 4.5);
+    const link = readableColor(hex(theme.link, accent), worstCase, 4.5);
+    const buttonBackground = hex(theme.button_background, '#514a88');
+
+    return getProfileThemeStyle({
+        ...theme,
+        appearance: darkFeed ? 'dark' : 'light',
+        background: panel,
+        panel,
+        text,
+        muted_text: muted,
+        link,
+        input_background: panel,
+        input_text: text,
+        secondary_background: panel,
+        secondary_text: link,
+        button_background: buttonBackground,
+        button_text: readableColor(
+            hex(theme.button_text, '#ffffff'),
+            luminance(buttonBackground),
+            4.5,
+        ),
+    });
+}
+
 export function getProfileThemeStyle(
     theme: Record<string, string | number | null> | null | undefined,
 ): CSSProperties | undefined {

@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
     backgroundMotion,
     getProfileThemeStyle,
+    getFeedPostThemeStyle,
     wallpaperSlugs,
 } from '../resources/js/lib/profile-theme.ts';
 
@@ -307,4 +308,35 @@ void test('personal wallpaper uses independent screen crops without replacing th
         })['--myvibe-wallpaper'],
         'none',
     );
+});
+
+void test('feed cards keep author wallpaper with readable text on light and dark feeds', () => {
+    const theme = {
+        accent: '#eab966',
+        background_image: '/images/themes/gothic-rose.webp',
+        panel: '#301515',
+        text: '#ffffff',
+        muted_text: '#d8b8b8',
+        link: '#eab966',
+    };
+    for (const dark of [false, true]) {
+        const style = getFeedPostThemeStyle(theme, dark);
+        assert.equal(
+            style['--myvibe-wallpaper'],
+            'url("/images/themes/gothic-rose.webp")',
+        );
+        assert.equal(style['--myvibe-accent-color'], theme.accent);
+        assert.ok(
+            dark
+                ? luminance(style.backgroundColor) < 0.18
+                : luminance(style.backgroundColor) > 0.75,
+        );
+        for (const key of [
+            '--myvibe-text-color',
+            '--myvibe-muted-color',
+            '--myvibe-link-color',
+        ]) {
+            assert.ok(contrast(style[key], style.backgroundColor) >= 4.5, key);
+        }
+    }
 });

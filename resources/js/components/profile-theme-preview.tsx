@@ -14,6 +14,7 @@ export default function ProfileThemePreview({
     const frame = useRef<HTMLIFrameElement>(null);
     const viewport = useRef<HTMLDivElement>(null);
     const [scale, setScale] = useState(1);
+    const [attempt, setAttempt] = useState(0);
     const [status, setStatus] = useState<'loading' | 'ready' | 'delayed'>(
         'loading',
     );
@@ -42,6 +43,21 @@ export default function ProfileThemePreview({
     }, [full]);
 
     useEffect(() => {
+        function onApplied(event: MessageEvent) {
+            if (
+                event.origin === window.location.origin &&
+                event.source === frame.current?.contentWindow &&
+                event.data?.type === 'myvibe:preview-theme-applied'
+            ) {
+                setStatus('ready');
+            }
+        }
+
+        window.addEventListener('message', onApplied);
+        return () => window.removeEventListener('message', onApplied);
+    }, []);
+
+    useEffect(() => {
         function updatePreview() {
             frame.current?.contentWindow?.postMessage(
                 { type: 'myvibe:preview-theme', styles, paused },
@@ -49,21 +65,12 @@ export default function ProfileThemePreview({
             );
         }
 
-        function onReady(event: MessageEvent) {
-            if (
-                event.origin === window.location.origin &&
-                event.source === frame.current?.contentWindow &&
-                event.data?.type === 'myvibe:preview-ready'
-            ) {
-                updatePreview();
-                setStatus('ready');
-            }
-        }
-
-        window.addEventListener('message', onReady);
         updatePreview();
-        return () => window.removeEventListener('message', onReady);
-    }, [styles, paused]);
+        if (status !== 'loading') return;
+
+        const timer = window.setInterval(updatePreview, 500);
+        return () => window.clearInterval(timer);
+    }, [styles, paused, status, attempt]);
 
     return (
         <div
@@ -84,8 +91,7 @@ export default function ProfileThemePreview({
                             className="myvibe-editor-button"
                             onClick={() => {
                                 setStatus('loading');
-                                if (frame.current)
-                                    frame.current.src = preview.url();
+                                setAttempt((previous) => previous + 1);
                             }}
                         >
                             Retry loading profile
@@ -94,15 +100,22 @@ export default function ProfileThemePreview({
                 </p>
             )}
             <iframe
+                key={attempt}
                 ref={frame}
                 title="Your profile preview"
                 src={preview.url()}
+                onLoad={() => {
+                    setStatus('loading');
+                }}
+                aria-hidden={status !== 'ready'}
+                tabIndex={status === 'ready' ? undefined : -1}
                 className="absolute top-0 left-0 origin-top-left border-0"
                 style={{
                     width: `${100 / scale}%`,
                     height: `${100 / scale}%`,
                     transform: `scale(${scale})`,
-                    visibility: status === 'ready' ? 'visible' : 'hidden',
+                    opacity: status === 'ready' ? 1 : 0,
+                    pointerEvents: status === 'ready' ? undefined : 'none',
                 }}
             />
         </div>

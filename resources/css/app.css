@@ -1315,7 +1315,19 @@ html:has(.myvibe-site-header) {
 }
 
 .myvibe-social-content .myvibe-dashboard-heading {
-    background-image: none;
+    border: 1px solid var(--myvibe-panel-border, #e0dbea);
+    background: color-mix(in srgb, var(--myvibe-accent-color, #795fc0) 10%, var(--myvibe-panel-color, white));
+    color: var(--myvibe-text-color, #292550);
+}
+
+.myvibe-dashboard-heading .myvibe-muted {
+    color: var(--myvibe-muted-color, #575271);
+}
+
+.myvibe-dashboard-heading .dashboard-profile-link {
+    color: var(--myvibe-secondary-text, #453177);
+    background: var(--myvibe-secondary-background, #fff);
+    border-color: var(--myvibe-secondary-border, #d8cdeb);
 }
 
 .myvibe-social-content :is(.text-slate-400, .text-slate-500, .text-slate-600),
@@ -2588,6 +2600,8 @@ html:has(.myvibe-site-header) {
     }
 
     .myvibe-profile-arrangement > .myvibe-profile-sidebar {
+        position: relative;
+        z-index: 1;
         margin: -0.75rem -0.75rem 0;
     }
 
@@ -2598,7 +2612,7 @@ html:has(.myvibe-site-header) {
     .myvibe-profile-arrangement:not(:has(.myvibe-profile-hero .myvibe-profile-title))
         .myvibe-profile-identity .profile-picture {
         align-self: start;
-        margin-top: -1.3rem;
+        margin-top: -1.65rem;
         border-radius: var(--myvibe-avatar-radius);
         box-shadow: 0 0 0 3px var(--myvibe-panel-color);
     }
@@ -2739,7 +2753,7 @@ html:has(.myvibe-site-header) {
     isolation: isolate;
     border: 1px solid var(--myvibe-panel-border);
     border-radius: var(--myvibe-panel-radius);
-    background-image: linear-gradient(155deg, color-mix(in srgb, var(--myvibe-accent-color) 9%, transparent), transparent 70%);
+    background-image: linear-gradient(155deg, color-mix(in srgb, var(--myvibe-accent-color) 4%, transparent), transparent 70%);
     color: var(--myvibe-text-color);
 }
 
@@ -2751,8 +2765,8 @@ html:has(.myvibe-site-header) {
     pointer-events: none;
     content: '';
     background: var(--myvibe-wallpaper, none) var(--wallpaper-position, center) / cover no-repeat;
-    opacity: 0.5;
-    mask-image: linear-gradient(140deg, #0004, #000b 65%, #000);
+    opacity: 0.14;
+    mask-image: linear-gradient(140deg, #0002, #0008 65%, #000);
 }
 
 .feed-soundtrack-toggle[aria-pressed='true'] {

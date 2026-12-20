@@ -43,6 +43,10 @@ export function useProfilePreview(enabled: boolean) {
                     styles: event.data.styles,
                     paused: event.data.paused !== false,
                 });
+                window.parent.postMessage(
+                    { type: 'myvibe:preview-theme-applied' },
+                    window.location.origin,
+                );
             }
         }
 
@@ -54,10 +58,6 @@ export function useProfilePreview(enabled: boolean) {
 
         window.addEventListener('message', receive);
         document.addEventListener('visibilitychange', refreshProfile);
-        window.parent.postMessage(
-            { type: 'myvibe:preview-ready' },
-            window.location.origin,
-        );
         return () => {
             window.removeEventListener('message', receive);
             document.removeEventListener('visibilitychange', refreshProfile);
