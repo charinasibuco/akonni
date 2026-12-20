@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
         $this->call(ProfileThemePresetSeeder::class);
         $this->call(MyVibeBackgroundsBatchASeeder::class);
         $this->call(MyVibeBackgroundsBatchBSeeder::class);
+        $this->call(MyVibeBackgroundsBatchCSeeder::class);
 
         // User::factory(10)->create();
 

@@ -30,6 +30,7 @@ Route::get('/media/profiles/{user:username}/cover', [MediaController::class, 'co
 Route::get('/media/wallpapers/{filename}', [MediaController::class, 'wallpaper'])
     ->where('filename', '[A-Za-z0-9]{40}\.(?:jpg|jpeg|png|webp)')->name('media.wallpaper');
 Route::get('/media/audio/{playlistTrack}', [MediaController::class, 'audio'])->name('media.audio');
+Route::get('/media/bulletins/{bulletin}/image', [MediaController::class, 'bulletinImage'])->name('media.bulletin-image');
 Route::get('/media/posts/{socialPost}/image/{index?}', [MediaController::class, 'postImage'])->whereNumber('index')->name('media.post-image');
 Route::get('/media/posts/{socialPost}/comments/{comment}/image', [MediaController::class, 'commentImage'])->whereNumber('comment')->name('media.comment-image');
 Route::get('/media/photos/{profilePhoto}', [MediaController::class, 'photo'])->name('media.photos.show');
@@ -43,6 +44,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/profile/avatar', [ProfileSettingsController::class, 'updateAvatar'])
         ->middleware('throttle:20,1')
         ->name('profile-settings.avatar');
+    Route::patch('/profile/visit-sharing', [ProfileSettingsController::class, 'updateVisitSharing'])->name('profile-settings.visit-sharing');
     Route::patch('/profile/about', [ProfileSettingsController::class, 'updateAbout'])
         ->middleware('throttle:20,1')
         ->name('profile-settings.about');
@@ -122,6 +124,7 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/playlist-tracks/{playlistTrack}', [MusicController::class, 'destroyTrack'])->name('playlist-tracks.destroy');
 
     Route::post('/bulletins', [BulletinController::class, 'store'])->name('bulletins.store');
+    Route::patch('/bulletins/{bulletin}', [BulletinController::class, 'update'])->name('bulletins.update');
     Route::delete('/bulletins/{bulletin}', [BulletinController::class, 'destroy'])->name('bulletins.destroy');
 
     Route::get('/media/messages/{directMessage}/attachment', [MediaController::class, 'messageAttachment'])->name('media.message-attachment');

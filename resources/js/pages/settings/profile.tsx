@@ -1,3 +1,4 @@
+import ProfileVisitSharingSwitch from '@/components/profile-visit-sharing-switch';
 import MessageSoundSwitch from '@/components/message-sound-switch';
 import { Form, Head, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
@@ -37,6 +38,7 @@ export default function Profile() {
                         browser.
                     </p>
                 </div>
+                <ProfileVisitSharingSwitch />
                 <Form
                     {...ProfileController.update.form()}
                     options={{

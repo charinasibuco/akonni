@@ -14,6 +14,9 @@ export const headingFonts = [
     'Poppins',
     'Cinzel',
     'Cormorant Garamond',
+    'DM Sans',
+    'Sora',
+    'Space Grotesk',
 ] as const;
 export const bodyFonts = [
     'Nunito',
@@ -43,6 +46,11 @@ export const wallpaperSlugs = [
     'skull-rebel',
     'gothic-rose',
     'moonlight-diary',
+    'strawberry-daydream',
+    'rainy-blue-hour',
+    'nocturne-garden',
+    'vinyl-sunset',
+    'electric-confetti',
 ] as const;
 
 export const motionEffects = {
@@ -264,6 +272,10 @@ export function getProfileThemeStyle(
         Poppins: 'Poppins, "Instrument Sans", sans-serif',
         Cinzel: 'Cinzel, Georgia, serif',
         'Cormorant Garamond': '"Cormorant Garamond", Georgia, serif',
+        'DM Sans': '"DM Sans", "Instrument Sans", Arial, sans-serif',
+        Sora: 'Sora, "Instrument Sans", Arial, sans-serif',
+        'Space Grotesk':
+            '"Space Grotesk", "Instrument Sans", Arial, sans-serif',
         Lora: 'Lora, Georgia, serif',
     };
     const bodyFonts = {

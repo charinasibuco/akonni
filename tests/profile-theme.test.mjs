@@ -7,7 +7,7 @@ import {
     wallpaperSlugs,
 } from '../resources/js/lib/profile-theme.ts';
 
-const presets = ['a', 'b'].flatMap((batch) =>
+const presets = ['a', 'b', 'c'].flatMap((batch) =>
     JSON.parse(
         readFileSync(
             new URL(

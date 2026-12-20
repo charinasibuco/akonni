@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Social;
 
 use App\Http\Controllers\Controller;
+use App\Models\Bulletin;
 use App\Models\DirectMessage;
 use App\Models\PlaylistTrack;
 use App\Models\ProfilePhoto;
@@ -17,6 +18,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MediaController extends Controller
 {
+    public function bulletinImage(Request $request, Bulletin $bulletin, ProfileAccess $access): StreamedResponse
+    {
+        abort_unless($access->canViewContent($bulletin->user, $bulletin->visibility, $request->user()), 404);
+
+        return $this->discussionImage($bulletin->image_path);
+    }
+
     public function postImage(SocialPost $socialPost, PostDiscussions $discussions, int $index = 0): StreamedResponse
     {
         $discussions->authorize($socialPost);

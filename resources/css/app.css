@@ -664,6 +664,11 @@
     object-fit: cover;
 }
 
+.myvibe-theme-tile img {
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+}
+
 .myvibe-theme-tile > span {
     display: block;
     padding: 0.5rem 0.6rem;
@@ -2448,7 +2453,7 @@ html:has(.myvibe-site-header) {
     font-weight: 650;
 }
 
-.akonni-bottom-nav a[aria-current='page'] {
+.akonni-bottom-nav a[aria-current] {
     border-radius: var(--myvibe-button-radius, 0.75rem);
     color: var(--myvibe-secondary-text, #453177);
     background: var(--myvibe-secondary-background, #f1eafd);
@@ -2801,7 +2806,6 @@ dialog .myvibe-profile-cover {
     position: relative;
     align-content: end;
     padding-bottom: 0.2rem;
-    color: var(--myvibe-link-color, #514a88);
     font-size: 0.85rem;
     font-weight: 800;
 }
@@ -2901,5 +2905,18 @@ dialog .myvibe-profile-cover {
 
     .myvibe-profile-arrangement:has(> .message-workspace) .myvibe-profile-identity {
         padding-bottom: 0.4rem;
+    }
+}
+
+@media (max-width: 767px) {
+    .myvibe-site-header .myvibe-account-menu summary[data-active],
+    .myvibe-site-header .myvibe-account-dropdown a[aria-current] {
+        color: var(--myvibe-secondary-text, #453177);
+        background: var(--myvibe-secondary-background, #f1eafd);
+        box-shadow: inset 0 0 0 1px var(--myvibe-secondary-border, #d8cdeb);
+    }
+
+    .myvibe-account-dropdown a[aria-current] {
+        font-weight: 800;
     }
 }

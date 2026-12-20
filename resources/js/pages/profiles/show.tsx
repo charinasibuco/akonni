@@ -1,3 +1,6 @@
+import ProfileBulletins, {
+    type Bulletin,
+} from '@/components/profile-bulletins';
 import { PostPhotos } from '@/components/post-photos';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { Form, Head, Link } from '@inertiajs/react';
@@ -6,6 +9,7 @@ import { useState } from 'react';
 import {
     Eye,
     ImagePlus,
+    Megaphone,
     MessageSquareQuote,
     Music2,
     Users,
@@ -23,7 +27,7 @@ import PostDiscussion, { type Discussion } from '@/components/post-discussion';
 import { index as albums } from '@/routes/albums';
 import { index as friends } from '@/routes/friends';
 import { index as music } from '@/routes/music';
-import { Card, Field, Person, PostForm, Submit } from '@/pages/social/ui';
+import { Card, Person, PostForm, Submit } from '@/pages/social/ui';
 
 type ProfileData = ProfileIdentity & {
     soundtrack: Soundtrack | null;
@@ -41,12 +45,7 @@ type ProfileData = ProfileIdentity & {
         createdAt: string | null;
         author: { name: string; avatarUrl: string | null; username: string };
     }[];
-    bulletins: {
-        id: number;
-        title: string;
-        body: string;
-        createdAt: string | null;
-    }[];
+    bulletins: Bulletin[];
     testimonials: {
         id: number;
         body: string;
@@ -198,6 +197,19 @@ export default function Profile({
                                 <MobileShortcutsSheet
                                     title="Profile extras"
                                     items={[
+                                        ...(isOwner || profile.bulletins.length
+                                            ? [
+                                                  {
+                                                      label: 'Bulletins',
+                                                      detail: profile.bulletins
+                                                          .length
+                                                          ? `${profile.bulletins.length} posted`
+                                                          : 'Post a bulletin',
+                                                      href: '#profile-bulletins',
+                                                      icon: Megaphone,
+                                                  },
+                                              ]
+                                            : []),
                                         ...(song || isOwner
                                             ? [
                                                   {
@@ -238,22 +250,13 @@ export default function Profile({
                                     ]}
                                 />
                             )}
-                            {!profile.posts.length &&
-                                !profile.bulletins.length && (
-                                    <Card title="Updates">
-                                        <p className="myvibe-muted">
-                                            No posts to show yet.
-                                        </p>
-                                    </Card>
-                                )}
-                            {profile.bulletins.map((b) => (
-                                <Card
-                                    key={`b${b.id}`}
-                                    title={`Bulletin: ${b.title}`}
-                                >
-                                    <p>{b.body}</p>
+                            {!profile.posts.length && (
+                                <Card title="Updates">
+                                    <p className="myvibe-muted">
+                                        No posts to show yet.
+                                    </p>
                                 </Card>
-                            ))}
+                            )}
                             {profile.posts.map((p) => (
                                 <Card
                                     key={`p${p.id}`}
@@ -288,36 +291,6 @@ export default function Profile({
                                 </Card>
                             ))}
                         </div>
-                        {isOwner && (
-                            <Card title="Post a bulletin">
-                                <Form
-                                    action="/bulletins"
-                                    method="post"
-                                    className="grid gap-3"
-                                >
-                                    <Field
-                                        label="Headline"
-                                        name="title"
-                                        required
-                                    />
-                                    <textarea
-                                        className="rounded-xl border p-3"
-                                        name="body"
-                                        required
-                                        placeholder="News for your friends"
-                                    />
-                                    <select
-                                        name="visibility"
-                                        className="w-fit rounded-xl border p-2"
-                                    >
-                                        <option>public</option>
-                                        <option>friends</option>
-                                        <option>private</option>
-                                    </select>
-                                    <Submit>Post bulletin</Submit>
-                                </Form>
-                            </Card>
-                        )}
                         {canLeaveTestimonial && (
                             <Card title="Leave a testimonial">
                                 <Form
@@ -523,6 +496,10 @@ export default function Profile({
                                     </Link>
                                 )}
                             </Card>
+                            <ProfileBulletins
+                                bulletins={profile.bulletins}
+                                canManage={isOwner}
+                            />
                             {playlists.length > 0 && (
                                 <div
                                     id={

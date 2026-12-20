@@ -17,6 +17,18 @@ class ProfileSettingsController extends Controller
 {
     private const AVATAR_RULES = ['image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'];
 
+    public function updateVisitSharing(Request $request): RedirectResponse
+    {
+        $request->validate(['share_profile_visits' => ['required', 'boolean']]);
+
+        $user = $request->user();
+        $user->forceFill([
+            'share_profile_visits_from' => $request->boolean('share_profile_visits') ? ($user->share_profile_visits_from ?? now()) : null,
+        ])->save();
+
+        return back();
+    }
+
     public function updateAvatar(Request $request): RedirectResponse
     {
         $validated = $request->validate(['avatar' => ['required', ...self::AVATAR_RULES]]);

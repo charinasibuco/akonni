@@ -1,0 +1,247 @@
+[
+    {
+        "slug": "strawberry-daydream",
+        "name": "Strawberry Daydream",
+        "description": "Pastel strawberry tones with an ivory panel.",
+        "background": {
+            "file": "strawberry-daydream.webp",
+            "suggested_public_url": "/images/themes/strawberry-daydream.webp",
+            "color": "#F7B9CA",
+            "dimensions_px": [
+                1672,
+                941
+            ]
+        },
+        "fonts": {
+            "heading": "Fredoka",
+            "body": "Nunito"
+        },
+        "colors": {
+            "surface": "#FFF9F8",
+            "text": "#502B3B",
+            "muted_text": "#765364",
+            "primary": "#C43569",
+            "primary_hover": "#a12555",
+            "accent": "#C43569",
+            "border": "#E9A3BE",
+            "link": "#C43569",
+            "focus_ring": "#C43569",
+            "input_background": "#FFF9F8",
+            "input_text": "#502B3B"
+        },
+        "panel": {
+            "radius_px": 20,
+            "opacity": 0.96,
+            "border_width_px": 1
+        },
+        "button": {
+            "radius_px": 999,
+            "font_weight": 700,
+            "background": "#B72A61",
+            "text": "#FFFFFF",
+            "secondary_background": "#f8e1e7",
+            "secondary_text": "#502B3B",
+            "secondary_border": "#E9A3BE",
+            "hover_background": "#a12555"
+        },
+        "appearance": "light",
+        "style_notes": "Pastel strawberry tones with an ivory panel.",
+        "motion_effect": "hearts"
+    },
+    {
+        "slug": "rainy-blue-hour",
+        "name": "Rainy Blue Hour",
+        "description": "Cool slate blue and softly lit rainy skies.",
+        "background": {
+            "file": "rainy-blue-hour.webp",
+            "suggested_public_url": "/images/themes/rainy-blue-hour.webp",
+            "color": "#162B48",
+            "dimensions_px": [
+                1672,
+                941
+            ]
+        },
+        "fonts": {
+            "heading": "DM Sans",
+            "body": "Nunito"
+        },
+        "colors": {
+            "surface": "#E8F0F7",
+            "text": "#182C44",
+            "muted_text": "#465D73",
+            "primary": "#365F8A",
+            "primary_hover": "#234b6e",
+            "accent": "#365F8A",
+            "border": "#A9C0D4",
+            "link": "#365F8A",
+            "focus_ring": "#365F8A",
+            "input_background": "#E8F0F7",
+            "input_text": "#182C44"
+        },
+        "panel": {
+            "radius_px": 20,
+            "opacity": 0.96,
+            "border_width_px": 1
+        },
+        "button": {
+            "radius_px": 12,
+            "font_weight": 700,
+            "background": "#28557D",
+            "text": "#FFFFFF",
+            "secondary_background": "#d3dfea",
+            "secondary_text": "#182C44",
+            "secondary_border": "#A9C0D4",
+            "hover_background": "#234b6e"
+        },
+        "appearance": "light",
+        "style_notes": "Cool slate blue and softly lit rainy skies.",
+        "motion_effect": "slow-rain"
+    },
+    {
+        "slug": "nocturne-garden",
+        "name": "Nocturne Garden",
+        "description": "A moonlit garden with ink panels and lilac accents.",
+        "background": {
+            "file": "nocturne-garden.webp",
+            "suggested_public_url": "/images/themes/nocturne-garden.webp",
+            "color": "#111019",
+            "dimensions_px": [
+                1672,
+                941
+            ]
+        },
+        "fonts": {
+            "heading": "Cormorant Garamond",
+            "body": "Inter"
+        },
+        "colors": {
+            "surface": "#24202F",
+            "text": "#F6F0FA",
+            "muted_text": "#C9BCD5",
+            "primary": "#C8A1EE",
+            "primary_hover": "#a87ed1",
+            "accent": "#C8A1EE",
+            "border": "#574768",
+            "link": "#C8A1EE",
+            "focus_ring": "#C8A1EE",
+            "input_background": "#24202F",
+            "input_text": "#F6F0FA"
+        },
+        "panel": {
+            "radius_px": 16,
+            "opacity": 0.96,
+            "border_width_px": 1
+        },
+        "button": {
+            "radius_px": 12,
+            "font_weight": 700,
+            "background": "#9C6CCB",
+            "text": "#140D1C",
+            "secondary_background": "#382f46",
+            "secondary_text": "#F6F0FA",
+            "secondary_border": "#574768",
+            "hover_background": "#a87ed1"
+        },
+        "appearance": "dark",
+        "style_notes": "A moonlit garden with ink panels and lilac accents.",
+        "motion_effect": "stars"
+    },
+    {
+        "slug": "vinyl-sunset",
+        "name": "Vinyl Sunset",
+        "description": "Warm terracotta and cream with a record-inspired sunset.",
+        "background": {
+            "file": "vinyl-sunset.webp",
+            "suggested_public_url": "/images/themes/vinyl-sunset.webp",
+            "color": "#A94E2C",
+            "dimensions_px": [
+                1672,
+                941
+            ]
+        },
+        "fonts": {
+            "heading": "Sora",
+            "body": "Nunito"
+        },
+        "colors": {
+            "surface": "#FFF1E1",
+            "text": "#402519",
+            "muted_text": "#765342",
+            "primary": "#A13F22",
+            "primary_hover": "#883620",
+            "accent": "#A13F22",
+            "border": "#D6A27D",
+            "link": "#A13F22",
+            "focus_ring": "#A13F22",
+            "input_background": "#FFF1E1",
+            "input_text": "#402519"
+        },
+        "panel": {
+            "radius_px": 20,
+            "opacity": 0.96,
+            "border_width_px": 1
+        },
+        "button": {
+            "radius_px": 20,
+            "font_weight": 700,
+            "background": "#9B3D24",
+            "text": "#FFFFFF",
+            "secondary_background": "#f4dcca",
+            "secondary_text": "#402519",
+            "secondary_border": "#D6A27D",
+            "hover_background": "#883620"
+        },
+        "appearance": "light",
+        "style_notes": "Warm terracotta and cream with a record-inspired sunset.",
+        "motion_effect": "none"
+    },
+    {
+        "slug": "electric-confetti",
+        "name": "Electric Confetti",
+        "description": "Bold turquoise against a dark plum backdrop.",
+        "background": {
+            "file": "electric-confetti.webp",
+            "suggested_public_url": "/images/themes/electric-confetti.webp",
+            "color": "#230627",
+            "dimensions_px": [
+                1672,
+                941
+            ]
+        },
+        "fonts": {
+            "heading": "Space Grotesk",
+            "body": "Inter"
+        },
+        "colors": {
+            "surface": "#32113B",
+            "text": "#FFF7FF",
+            "muted_text": "#DFC5E7",
+            "primary": "#22D3CD",
+            "primary_hover": "#3bcecb",
+            "accent": "#22D3CD",
+            "border": "#A458B8",
+            "link": "#22D3CD",
+            "focus_ring": "#22D3CD",
+            "input_background": "#32113B",
+            "input_text": "#FFF7FF"
+        },
+        "panel": {
+            "radius_px": 16,
+            "opacity": 0.96,
+            "border_width_px": 1
+        },
+        "button": {
+            "radius_px": 20,
+            "font_weight": 700,
+            "background": "#20C7C4",
+            "text": "#1B0925",
+            "secondary_background": "#30284d",
+            "secondary_text": "#FFF7FF",
+            "secondary_border": "#A458B8",
+            "hover_background": "#3bcecb"
+        },
+        "appearance": "dark",
+        "style_notes": "Bold turquoise against a dark plum backdrop.",
+        "motion_effect": "sparks"
+    }
+]

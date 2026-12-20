@@ -1,3 +1,4 @@
+import ProfileVisitSharingSwitch from '@/components/profile-visit-sharing-switch';
 import MessageSoundSwitch from '@/components/message-sound-switch';
 import BioField from '@/components/bio-field';
 import { Form, Link } from '@inertiajs/react';
@@ -33,6 +34,9 @@ export default function ProfileSettings({ profile }: { profile: Profile }) {
                     Control message chimes and profile soundtracks in this
                     browser.
                 </p>
+            </Card>
+            <Card title="Profile visits">
+                <ProfileVisitSharingSwitch />
             </Card>
             <Card title="Your profile">
                 <div className="myvibe-inset mb-5 flex items-center gap-4 rounded-2xl bg-violet-50 p-4">
@@ -118,12 +122,12 @@ export default function ProfileSettings({ profile }: { profile: Profile }) {
                                     ],
                                     [
                                         'allow_profile_visits',
-                                        'Allow visitor tracking',
+                                        'Record visits to my profile',
                                         profile.allowProfileVisits,
                                     ],
                                     [
                                         'show_profile_visits',
-                                        'Show visitors on my profile',
+                                        'Show my recent visitors',
                                         profile.showProfileVisits,
                                     ],
                                 ].map(([key, label, checked]) => (

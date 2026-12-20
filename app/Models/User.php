@@ -35,6 +35,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property bool $profile_is_private
  * @property bool $show_online_status
  * @property bool $allow_profile_visits
+ * @property Carbon|null $share_profile_visits_from
  * @property bool $show_profile_visits
  * @property Carbon|null $last_active_at
  * @property bool $is_moderator
@@ -74,6 +75,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'show_online_status',
     'allow_profile_visits',
     'show_profile_visits',
+    'share_profile_visits_from',
     'last_active_at',
     'is_moderator',
 ])]
@@ -125,6 +127,7 @@ class User extends Authenticatable
                     ->whereNotNull('image_path')->pluck('image_path'))
                 ->merge(DirectMessage::query()->where(fn ($query) => $query->where('sender_id', $user->id)->orWhere('recipient_id', $user->id))
                     ->whereNotNull('attachment_path')->pluck('attachment_path'))
+                ->merge(Bulletin::query()->where('user_id', $user->id)->whereNotNull('image_path')->pluck('image_path'))
                 ->merge(ProfilePhoto::query()->where('user_id', $user->id)->pluck('path'))
                 ->merge(
                     PlaylistTrack::query()->whereIn('playlist_id', $user->playlists()->select('id'))
@@ -182,6 +185,7 @@ class User extends Authenticatable
             'show_online_status' => 'boolean',
             'allow_profile_visits' => 'boolean',
             'show_profile_visits' => 'boolean',
+            'share_profile_visits_from' => 'datetime',
             'last_active_at' => 'datetime',
             'is_moderator' => 'boolean',
         ];

@@ -31,11 +31,11 @@ class ProfileController extends Controller
 
         $isOwner = $viewer?->is($user) ?? false;
         $previewing = $request->routeIs('profiles.preview');
-        if ($viewer && ! $previewing) {
+        if ($viewer && ! $previewing && ! $request->prefetch()) {
             $activeUser = $isOwner ? $user : $viewer;
             $activeUser->forceFill(['last_active_at' => now()])->save();
 
-            if (! $isOwner && $user->allow_profile_visits && $viewer->show_profile_visits) {
+            if (! $isOwner && $user->allow_profile_visits && $viewer->share_profile_visits_from !== null) {
                 ProfileVisit::query()->updateOrCreate(
                     [
                         'profile_user_id' => $user->id,
@@ -87,6 +87,8 @@ class ProfileController extends Controller
                 'id' => $bulletin->id,
                 'title' => $bulletin->title,
                 'body' => $bulletin->body,
+                'imageUrl' => $bulletin->imageUrl(),
+                'visibility' => $bulletin->visibility,
                 'createdAt' => $bulletin->created_at?->toIso8601String(),
             ])
             ->values();
@@ -195,6 +197,8 @@ class ProfileController extends Controller
                 ? ProfileVisit::query()
                     ->with('visitorUser:id,name,username,avatar_path')
                     ->where('profile_user_id', $user->id)
+                    ->whereHas('visitorUser', fn ($query) => $query->whereNotNull('share_profile_visits_from')
+                        ->whereColumn('profile_visits.visited_at', '>=', 'users.share_profile_visits_from'))
                     ->latest('visited_at')
                     ->limit(12)
                     ->get()

@@ -63,6 +63,11 @@ abstract class MyVibeBackgroundsSeeder extends Seeder
                         'blue-sadness' => 'dark',
                         default => 'soft',
                     },
+                    ...isset($theme['motion_effect']) ? [
+                        'motion_effect' => $theme['motion_effect'],
+                        'motion_intensity' => 'gentle',
+                        'motion_speed' => 'normal',
+                    ] : [],
                     'pattern' => 'none',
                     'border' => 'solid',
                 ],

@@ -60,12 +60,22 @@ export function PostPhotos({ urls }: { urls: string[] }) {
     if (!urls.length) return null;
 
     return (
-        <div className={multiple ? 'my-2 grid grid-cols-2 gap-2' : 'my-2'}>
+        <div
+            className={
+                multiple
+                    ? `my-2 grid grid-cols-2 gap-1.5 rounded-2xl border-2 border-(--myvibe-panel-border,#e0dbea) bg-(--myvibe-panel-color,white) p-1.5 ${urls.length === 2 ? 'aspect-[8/3]' : 'aspect-[4/3] grid-rows-2'}`
+                    : 'my-2'
+            }
+        >
             {urls.map((url, index) => (
                 <button
                     key={url}
                     type="button"
-                    className={`block cursor-zoom-in rounded-xl ${urls.length === 3 && index === 2 ? 'col-span-2' : ''}`}
+                    className={
+                        multiple
+                            ? `block min-h-0 min-w-0 cursor-zoom-in overflow-hidden rounded-lg border border-(--myvibe-panel-border,#e0dbea) ${urls.length === 3 && index === 0 ? 'row-span-2' : ''}`
+                            : 'block cursor-zoom-in rounded-xl'
+                    }
                     aria-label={`Open photo ${index + 1}`}
                     aria-haspopup="dialog"
                     onClick={() => {
@@ -80,7 +90,7 @@ export function PostPhotos({ urls }: { urls: string[] }) {
                         loading="lazy"
                         className={
                             multiple
-                                ? 'aspect-[4/3] w-full rounded-xl object-cover'
+                                ? 'size-full object-cover'
                                 : 'max-h-[34rem] max-w-full rounded-xl object-contain'
                         }
                     />

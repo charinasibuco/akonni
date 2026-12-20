@@ -1,3 +1,5 @@
+import { edit as socialProfileEdit } from '@/routes/profile-settings';
+import { index as musicIndex } from '@/routes/music';
 import MemberAvatar from '@/components/member-avatar';
 import ProfileCover from '@/components/profile-cover';
 import { index as friendsIndex } from '@/routes/friends';
@@ -58,6 +60,10 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
     const home = currentTeam ? dashboard(currentTeam.slug) : '/';
     const homePath = typeof home === 'string' ? home : home.url;
     const path = page.url.split('?')[0];
+    const inSection = (section: string) =>
+        path === section || path.startsWith(section + '/');
+    const editingProfile = path === socialProfileEdit.url();
+    const inAccountSettings = inSection('/settings');
     const isProfilePage = page.component === 'profiles/show';
     const isEditorPage = page.component === 'social/customize';
     const { profile, profilePanel, onlineFriends, isOwner } = page.props;
@@ -119,7 +125,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
             unread: inbox?.messages,
             href: messagesIndex.url(),
             icon: MessageCircle,
-            active: path.startsWith(messagesIndex.url()),
+            active: inSection(messagesIndex.url()),
         },
         {
             label: 'Photos',
@@ -139,7 +145,20 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
             unread: undefined,
         },
         ...['Messages', 'Notifications', 'My Profile'].flatMap((label) =>
-            links.filter((link) => link.label === label),
+            links
+                .filter((link) => link.label === label)
+                .map((link) =>
+                    link.label === 'My Profile'
+                        ? {
+                              ...link,
+                              active:
+                                  isProfilePage ||
+                                  isEditorPage ||
+                                  inSection(albumsIndex.url()) ||
+                                  inSection(musicIndex.url()),
+                          }
+                        : link,
+                ),
         ),
     ];
     const mobileNavigation = Boolean(user && !previewing);
@@ -222,7 +241,14 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                             key={`account-menu:${path}`}
                             className="myvibe-account-menu"
                         >
-                            <summary aria-label="Account and page menu">
+                            <summary
+                                aria-label="Account and page menu"
+                                data-active={
+                                    editingProfile ||
+                                    inAccountSettings ||
+                                    undefined
+                                }
+                            >
                                 <span className="myvibe-account-avatar">
                                     {initials(user.name)}
                                     {auth.avatarUrl && (
@@ -262,6 +288,13 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                         key={name}
                                         className="akonni-mobile-only"
                                         href={href}
+                                        aria-current={
+                                            path === href.url
+                                                ? 'page'
+                                                : inSection(href.url)
+                                                  ? 'location'
+                                                  : undefined
+                                        }
                                     >
                                         <Icon size={16} aria-hidden="true" />
                                         {name}
@@ -274,20 +307,38 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                         </span>
                                     </Link>
                                 ))}
-                                <Link href="/profile/settings">
-                                    <UserRound
-                                        size={16}
-                                        aria-hidden="true"
-                                    />{' '}
+                                <Link
+                                    href={socialProfileEdit()}
+                                    aria-current={
+                                        editingProfile ? 'page' : undefined
+                                    }
+                                >
+                                    <UserRound size={16} aria-hidden="true" />{' '}
                                     Edit profile
                                 </Link>
-                                <Link href={profileEdit()}>
+                                <Link
+                                    href={profileEdit()}
+                                    aria-current={
+                                        path === profileEdit.url()
+                                            ? 'page'
+                                            : inAccountSettings
+                                              ? 'location'
+                                              : undefined
+                                    }
+                                >
                                     <Settings size={16} aria-hidden="true" />{' '}
                                     Account settings
                                 </Link>
                                 <Link
                                     href={teamsIndex()}
                                     className="akonni-desktop-only"
+                                    aria-current={
+                                        inSection(teamsIndex.url())
+                                            ? path === teamsIndex.url()
+                                                ? 'page'
+                                                : 'location'
+                                            : undefined
+                                    }
                                 >
                                     <Users size={16} aria-hidden="true" /> Teams
                                 </Link>
@@ -383,7 +434,13 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                             <Link
                                 key={label}
                                 href={href}
-                                aria-current={active ? 'page' : undefined}
+                                aria-current={
+                                    active
+                                        ? path === href
+                                            ? 'page'
+                                            : 'location'
+                                        : undefined
+                                }
                                 className={
                                     label === 'My Profile'
                                         ? 'akonni-bottom-profile'

@@ -86,7 +86,7 @@ class ModerationController extends Controller
             'comment' => PostComment::query()->find($report->target_id)?->delete(),
             'photo' => $this->deletePhoto($report->target_id),
             'testimonial' => Testimonial::query()->whereKey($report->target_id)->delete(),
-            'bulletin' => Bulletin::query()->whereKey($report->target_id)->delete(),
+            'bulletin' => Bulletin::query()->find($report->target_id)?->delete(),
             'message' => DirectMessage::query()->find($report->target_id)?->delete(),
             default => null,
         };

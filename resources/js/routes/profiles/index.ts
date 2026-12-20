@@ -181,7 +181,7 @@ preview.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     preview.form = previewForm
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::cover
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:28
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:40
  * @route '/members/{user}/cover'
  */
 export const cover = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -196,7 +196,7 @@ cover.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::cover
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:28
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:40
  * @route '/members/{user}/cover'
  */
 cover.url = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions) => {
@@ -229,7 +229,7 @@ cover.url = (args: { user: string | { username: string } } | [user: string | { u
 
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::cover
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:28
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:40
  * @route '/members/{user}/cover'
  */
 cover.post = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -239,7 +239,7 @@ cover.post = (args: { user: string | { username: string } } | [user: string | { 
 
     /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::cover
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:28
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:40
  * @route '/members/{user}/cover'
  */
     const coverForm = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -249,7 +249,7 @@ cover.post = (args: { user: string | { username: string } } | [user: string | { 
 
             /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::cover
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:28
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:40
  * @route '/members/{user}/cover'
  */
         coverForm.post = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

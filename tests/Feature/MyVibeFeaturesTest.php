@@ -1,11 +1,13 @@
 <?php
 
+use App\Models\Bulletin;
 use App\Models\ContentReport;
 use App\Models\DirectMessage;
 use App\Models\Friendship;
 use App\Models\PhotoAlbum;
 use App\Models\ProfilePhoto;
 use App\Models\ProfileTheme;
+use App\Models\ProfileVisit;
 use App\Models\SocialPost;
 use App\Models\Testimonial;
 use App\Models\User;
@@ -383,7 +385,7 @@ it('stores profile avatars and updates the member avatar path', function () {
 
 it('shows protected avatar links for friend posts, comments and recent visitors', function () {
     $member = User::factory()->create(['allow_profile_visits' => true, 'show_profile_visits' => true]);
-    $friend = User::factory()->create(['avatar_path' => 'profiles/avatars/example.jpg', 'show_profile_visits' => true]);
+    $friend = User::factory()->create(['avatar_path' => 'profiles/avatars/example.jpg', 'share_profile_visits_from' => now()->subMinute()]);
     Friendship::factory()->create(['requester_id' => $member->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
     $post = SocialPost::factory()->for($friend, 'author')->create(['kind' => 'post', 'visibility' => 'friends']);
     $post->comments()->create(['user_id' => $friend->id, 'body' => 'Hi']);
@@ -540,4 +542,86 @@ it('sends private photos and audio in conversations and denies attachment access
     $this->post($url, ['image' => UploadedFile::fake()->image('blocked.png')])->assertForbidden();
     $photo->delete();
     Storage::assertMissing($photo->attachment_path);
+});
+
+it('lets bulletin owners revise visibility and remove their bulletins', function () {
+    $owner = User::factory()->create();
+    $visitor = User::factory()->create();
+    $profile = route('profiles.show', $owner->username);
+    $this->actingAs($owner)->from($profile)->post(route('bulletins.store'), [
+        'title' => 'My plans', 'body' => 'An update for everyone.', 'visibility' => 'public',
+    ])->assertSessionHasNoErrors();
+    $bulletin = Bulletin::query()->sole();
+    $change = ['title' => 'Revised plans', 'body' => 'An update for myself.', 'visibility' => 'private'];
+
+    $this->actingAs($visitor)->patch(route('bulletins.update', $bulletin), $change)->assertForbidden();
+    $this->delete(route('bulletins.destroy', $bulletin))->assertForbidden();
+    $this->actingAs($owner)->patch(route('bulletins.update', $bulletin), [...$change, 'visibility' => 'invalid'])->assertSessionHasErrors('visibility');
+    $this->from($profile)->patch(route('bulletins.update', $bulletin), $change)->assertSessionHasNoErrors()->assertRedirect($profile);
+    $this->get($profile)->assertInertia(fn (Assert $page) => $page
+        ->where('profile.bulletins.0.title', 'Revised plans')->where('profile.bulletins.0.visibility', 'private'));
+    $this->actingAs($visitor)->get($profile)->assertInertia(fn (Assert $page) => $page->has('profile.bulletins', 0));
+
+    $this->actingAs($owner)->delete(route('bulletins.destroy', $bulletin))->assertRedirect();
+    $this->assertModelMissing($bulletin);
+});
+
+it('protects bulletin photos and lets the owner replace or remove them', function () {
+    Storage::fake();
+    [$owner, $viewer] = User::factory()->count(2)->create();
+    $profile = route('profiles.show', $owner->username);
+
+    $this->actingAs($owner)->from($profile)->post(route('bulletins.store'), [
+        'title' => 'Photo bulletin', 'visibility' => 'private',
+        'image' => UploadedFile::fake()->image('photo.png'),
+    ])->assertSessionHasNoErrors();
+
+    $bulletin = Bulletin::query()->sole();
+    $first = $bulletin->image_path;
+    $imageUrl = $bulletin->imageUrl();
+    $this->get($imageUrl)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+    $this->actingAs($viewer)->get($imageUrl)->assertNotFound();
+    $update = route('bulletins.update', $bulletin);
+    $this->post($update, ['_method' => 'patch', 'image' => UploadedFile::fake()->image('fake.png')])->assertForbidden();
+
+    $this->actingAs($owner)->post($update, [
+        '_method' => 'patch', 'title' => 'Replaced photo', 'visibility' => 'public',
+        'image' => UploadedFile::fake()->image('replacement.jpg'),
+    ])->assertSessionHasNoErrors();
+    $second = $bulletin->refresh()->image_path;
+    Storage::assertMissing($first);
+    Storage::assertExists($second);
+
+    $this->actingAs($viewer)->get($imageUrl)->assertOk();
+    $this->actingAs($owner)->patch($update, [
+        'title' => 'Text only', 'body' => 'Photo removed.', 'visibility' => 'public', 'remove_image' => true,
+    ])->assertSessionHasNoErrors();
+    Storage::assertMissing($second);
+    $this->get($imageUrl)->assertNotFound();
+});
+
+it('shares only opted-in profile visits and skips background previews', function () {
+    [$owner, $viewer] = User::factory()->count(2)->create();
+    $profile = route('profiles.show', $owner->username);
+    $setting = route('profile-settings.visit-sharing');
+    $getVisitors = fn () => $this->actingAs($owner)->get($profile);
+
+    expect($viewer->refresh()->share_profile_visits_from)->toBeNull();
+    $this->actingAs($viewer)->get($profile)->assertOk();
+    $this->assertDatabaseMissing('profile_visits', ['visitor_user_id' => $viewer->id]);
+    ProfileVisit::factory()->create([
+        'profile_user_id' => $owner->id, 'visitor_user_id' => $viewer->id, 'visited_at' => now()->subDay(),
+    ]);
+
+    $this->from(route('profile-settings.edit'))->patch($setting, ['share_profile_visits' => true])->assertSessionHasNoErrors();
+    $getVisitors()->assertInertia(fn (Assert $page) => $page->has('visitors', 0));
+
+    $this->actingAs($viewer->fresh())->withHeaders(['Purpose' => 'prefetch'])->get($profile)->assertOk();
+    $getVisitors()->assertInertia(fn (Assert $page) => $page->has('visitors', 0));
+    $this->flushHeaders();
+    $this->actingAs($viewer->fresh())->get($profile)->assertOk();
+    $getVisitors()->assertInertia(fn (Assert $page) => $page->where('visitors.0.username', $viewer->username));
+
+    $this->actingAs($viewer->fresh())->patch($setting, ['share_profile_visits' => false])->assertSessionHasNoErrors();
+    $getVisitors()->assertInertia(fn (Assert $page) => $page->has('visitors', 0));
 });
