@@ -57,11 +57,13 @@ class ProfileController extends Controller
                 ->first()
             : null;
         $isFriend = $relationship?->status === 'accepted';
+        $focusedPostId = $request->integer('post');
         $posts = $discussions->posts()
             ->with('author:id,name,username,avatar_path')
             ->where(fn ($query) => $query
                 ->where('user_id', $user->id)
                 ->orWhere('profile_user_id', $user->id))
+            ->when($focusedPostId > 0, fn ($query) => $query->orderByRaw('CASE WHEN social_posts.id = ? THEN 0 ELSE 1 END', [$focusedPostId]))
             ->latest('id')
             ->limit(40)
             ->get();
@@ -69,11 +71,13 @@ class ProfileController extends Controller
         $posts = $posts
             ->map(fn (SocialPost $post): array => [
                 'id' => $post->id,
-                'canManage' => $post->kind === 'post' && $post->user_id === $viewer?->id,
+                'focused' => $post->id === $focusedPostId,
+                'canManage' => $post->kind === 'post' && $post->user_id === $viewer?->id && ! $post->daily_dose_date,
                 'discussion' => $discussions->discussion($post),
                 'visibility' => $post->visibility,
                 'kind' => $post->kind,
                 'body' => $post->body,
+                'dailyDose' => $post->dailyDoseCredit(),
                 'imageUrls' => $post->imageUrls(),
                 'photos' => $post->galleryPhotos(),
                 'createdAt' => $post->created_at?->toIso8601String(),

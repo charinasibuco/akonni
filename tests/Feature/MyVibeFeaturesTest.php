@@ -697,8 +697,20 @@ it('protects bulletin photos and lets the owner replace or remove them', functio
     $this->get($imageUrl)->assertNotFound();
 });
 
-it('shares only opted-in profile visits and skips background previews', function () {
+it('shares visits by default for a new account', function () {
     [$owner, $viewer] = User::factory()->count(2)->create();
+
+    $this->actingAs($viewer)->get(route('profiles.show', $owner->username))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('auth.sharesProfileVisits', true));
+
+    expect($viewer->refresh()->share_profile_visits_from)->not->toBeNull();
+    $this->assertDatabaseHas('profile_visits', ['profile_user_id' => $owner->id, 'visitor_user_id' => $viewer->id]);
+    expect($owner->notifications()->sole()->data['activity'])->toBe('profile_visit');
+});
+
+it('respects disabled visit sharing and skips background previews', function () {
+    $owner = User::factory()->create();
+    $viewer = User::factory()->create(['share_profile_visits_from' => null]);
     $profile = route('profiles.show', $owner->username);
     $setting = route('profile-settings.visit-sharing');
     $getVisitors = fn () => $this->actingAs($owner)->get($profile);

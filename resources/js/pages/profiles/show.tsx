@@ -5,7 +5,7 @@ import { PostPhotos, type GalleryPhoto } from '@/components/post-photos';
 import PostActions from '@/components/post-actions';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { Form, Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     Eye,
     ImagePlus,
@@ -24,6 +24,7 @@ import SoundtrackPlayer, {
 import ProfileFriends, { type Presence } from '@/components/profile-friends';
 import ProfileCover, { type Cover } from '@/components/profile-cover';
 import PostDiscussion, { type Discussion } from '@/components/post-discussion';
+import { DailyDoseMessage, type DailyDose } from '@/components/daily-dose';
 import { index as albums } from '@/routes/albums';
 import { index as friends } from '@/routes/friends';
 import { index as music } from '@/routes/music';
@@ -37,6 +38,7 @@ type ProfileData = ProfileIdentity & {
     isPrivate: boolean;
     posts: {
         id: number;
+        focused: boolean;
         discussion: Discussion;
         canManage: boolean;
         imageUrls: string[];
@@ -44,6 +46,7 @@ type ProfileData = ProfileIdentity & {
         visibility: string;
         kind: string;
         body: string;
+        dailyDose: DailyDose | null;
         createdAt: string | null;
         author: { name: string; avatarUrl: string | null; username: string };
     }[];
@@ -103,6 +106,14 @@ export default function Profile({
     }[];
 }) {
     const [addingPhoto, setAddingPhoto] = useState(false);
+    const focusedPostId = profile.posts.find((post) => post.focused)?.id;
+    useEffect(() => {
+        if (focusedPostId) {
+            document.getElementById(`post-${focusedPostId}`)?.scrollIntoView({
+                block: 'start',
+            });
+        }
+    }, [focusedPostId]);
     const song = profile.soundtrack;
     const playlists = profile.playlists
         .map((playlist) => {
@@ -237,10 +248,13 @@ export default function Profile({
                             {profile.posts.map((p) => (
                                 <Card
                                     key={`p${p.id}`}
+                                    id={`post-${p.id}`}
                                     title={
-                                        p.kind === 'shoutout'
-                                            ? 'Shoutout'
-                                            : 'Update'
+                                        p.dailyDose
+                                            ? 'Daily Dose by Akonni'
+                                            : p.kind === 'shoutout'
+                                              ? 'Shoutout'
+                                              : 'Update'
                                     }
                                     action={
                                         p.canManage && <PostActions post={p} />
@@ -260,16 +274,25 @@ export default function Profile({
                                             </>
                                         )}
                                     </p>
-                                    <p className="whitespace-pre-wrap">
-                                        {p.body}
-                                    </p>
+                                    {p.dailyDose ? (
+                                        <DailyDoseMessage
+                                            dose={p.dailyDose}
+                                            body={p.body}
+                                        />
+                                    ) : (
+                                        <p className="whitespace-pre-wrap">
+                                            {p.body}
+                                        </p>
+                                    )}
                                     <PostPhotos
                                         photos={p.photos}
                                         urls={p.imageUrls}
                                     />
                                     <PostDiscussion
+                                        key={p.focused ? 'focused' : 'regular'}
                                         postId={p.id}
                                         initial={p.discussion}
+                                        initiallyExpanded={p.focused}
                                     />
                                 </Card>
                             ))}

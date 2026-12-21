@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['user_id', 'profile_user_id', 'kind', 'visibility', 'body', 'approved_at', 'image_path', 'extra_image_paths', 'photo_details'])]
+#[Fillable(['user_id', 'profile_user_id', 'kind', 'visibility', 'body', 'approved_at', 'image_path', 'extra_image_paths', 'photo_details', 'daily_dose_date', 'daily_dose_source'])]
 class SocialPost extends Model
 {
     /** @use HasFactory<SocialPostFactory> */
@@ -90,8 +90,21 @@ class SocialPost extends Model
         return $this->hasMany(PostReaction::class);
     }
 
+    /** @return array{category: string, author: string|null, attribution: string, sourceUrl: string|null}|null */
+    public function dailyDoseCredit(): ?array
+    {
+        $source = $this->daily_dose_source;
+
+        return $source ? [
+            'category' => $source['category'],
+            'author' => $source['author'],
+            'attribution' => $source['attribution'],
+            'sourceUrl' => $source['source_url'],
+        ] : null;
+    }
+
     protected function casts(): array
     {
-        return ['approved_at' => 'datetime', 'extra_image_paths' => 'array', 'photo_details' => 'array'];
+        return ['approved_at' => 'datetime', 'extra_image_paths' => 'array', 'photo_details' => 'array', 'daily_dose_source' => 'array'];
     }
 }

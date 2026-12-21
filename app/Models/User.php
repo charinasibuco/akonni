@@ -162,6 +162,10 @@ class User extends Authenticatable
         });
 
         static::creating(function (User $user): void {
+            if (! array_key_exists('share_profile_visits_from', $user->getAttributes())) {
+                $user->share_profile_visits_from = now();
+            }
+
             if ($user->username) {
                 return;
             }

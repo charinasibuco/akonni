@@ -15,20 +15,36 @@ use Illuminate\Validation\Rule;
 
 class PostDiscussionController extends Controller
 {
+    public function reactors(Request $request, SocialPost $socialPost, PostDiscussions $discussions): JsonResponse
+    {
+        $discussions->authorize($socialPost);
+        $data = $request->validate([
+            'type' => ['required', 'string', Rule::in(PostReaction::TYPES)],
+            'comment_id' => ['nullable', 'integer', 'min:1'],
+            'after' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $comment = isset($data['comment_id']) ? $discussions->comment($socialPost, (int) $data['comment_id']) : null;
+
+        return response()->json($discussions->reactors($socialPost, $data['type'], $comment, $request->integer('after')));
+    }
+
     public function react(Request $request, SocialPost $socialPost, PostDiscussions $discussions): JsonResponse
     {
         $discussions->authorize($socialPost);
         $data = $request->validate(['type' => ['required', 'string', Rule::in(PostReaction::TYPES)]]);
-        $userId = $request->user()->id;
+        $actor = $request->user();
 
-        DB::transaction(function () use ($socialPost, $data, $userId): void {
+        DB::transaction(function () use ($socialPost, $data, $actor, $discussions): void {
             SocialPost::query()->lockForUpdate()->findOrFail($socialPost->id);
-            $reaction = $socialPost->reactions()->firstOrNew(['user_id' => $userId]);
+            $reaction = $socialPost->reactions()->firstOrNew(['user_id' => $actor->id]);
             if ($reaction->type === $data['type']) {
                 $reaction->delete();
             } else {
                 $reaction->type = $data['type'];
                 $reaction->save();
+                if ($reaction->wasRecentlyCreated) {
+                    $discussions->notifyOwner($socialPost, $actor, 'post_reaction', "{$actor->name} reacted to your post.");
+                }
             }
         });
 
@@ -81,13 +97,21 @@ class PostDiscussionController extends Controller
             $discussions->comment($socialPost, (int) $data['parent_id']);
         }
 
-        $comment = DiscussionImage::attach($request->file('image'), fn (?string $path): PostComment => $socialPost->comments()->create([
-            'body' => $data['body'] ?? '',
-            'parent_id' => $data['parent_id'] ?? null,
-            'image_path' => $path,
-            'user_id' => $request->user()->id,
-        ]));
-        $comment->setRelation('author', $request->user());
+        $actor = $request->user();
+        $comment = DiscussionImage::attach($request->file('image'), function (?string $path) use ($socialPost, $data, $actor, $discussions): PostComment {
+            return DB::transaction(function () use ($socialPost, $data, $actor, $discussions, $path): PostComment {
+                $comment = $socialPost->comments()->create([
+                    'body' => $data['body'] ?? '',
+                    'parent_id' => $data['parent_id'] ?? null,
+                    'image_path' => $path,
+                    'user_id' => $actor->id,
+                ]);
+                $discussions->notifyOwner($socialPost, $actor, 'post_comment', "{$actor->name} commented on your post.");
+
+                return $comment;
+            });
+        });
+        $comment->setRelation('author', $actor);
 
         return response()->json($discussions->serializeComment($comment), 201);
     }

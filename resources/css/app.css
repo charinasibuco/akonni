@@ -1825,6 +1825,25 @@ html:has(.myvibe-site-header) {
     outline-offset: 2px;
 }
 
+.daily-dose-message {
+    border-radius: var(--myvibe-panel-radius, 1rem);
+    color: #fff;
+    background-color: #182841;
+}
+
+.daily-dose-message::before {
+    position: absolute;
+    inset: 0;
+    z-index: -10;
+    pointer-events: none;
+    background: linear-gradient(105deg, rgb(15 27 47 / 94%), rgb(20 31 52 / 72%));
+    content: '';
+}
+
+.myvibe-theme-scope .daily-dose-message a {
+    color: inherit;
+}
+
 .discussion-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1846,7 +1865,7 @@ html:has(.myvibe-site-header) {
     grid-row: 2;
 }
 
-.discussion-actions button {
+.discussion-actions > button {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1857,7 +1876,7 @@ html:has(.myvibe-site-header) {
     color: var(--discussion-link);
 }
 
-.discussion-actions button:hover,
+.discussion-actions > button:hover,
 .discussion-picker button[aria-pressed='true'] {
     background: var(--myvibe-secondary-background, var(--color-muted));
     color: var(--myvibe-secondary-text, var(--color-foreground));
@@ -1868,7 +1887,7 @@ html:has(.myvibe-site-header) {
     position: fixed;
     inset: auto;
     margin: 0;
-    width: min(17rem, 100vw - 1rem);
+    width: min(20rem, 100vw - 1rem);
     padding: 0.3rem;
     color: var(--myvibe-text-color, var(--color-foreground));
     background: var(--discussion-surface);
@@ -1879,7 +1898,7 @@ html:has(.myvibe-site-header) {
 
 .discussion-picker:popover-open {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.2rem;
 }
 
@@ -1918,6 +1937,18 @@ html:has(.myvibe-site-header) {
 .reaction-symbol[data-reaction='happy'] {
     --reaction-light: #eaac32;
     --reaction-dark: #a35b05;
+}
+
+.reaction-symbol[data-reaction='haha'] {
+    --reaction-light: #f5873c;
+    --reaction-dark: #a1380b;
+}
+
+.reaction-members-dialog {
+    background: var(--discussion-surface);
+    color: var(--myvibe-text-color, var(--color-foreground));
+    border: 1px solid var(--discussion-border);
+    border-radius: var(--myvibe-panel-radius, 1rem);
 }
 
 .reaction-symbol[data-reaction='wow'] {

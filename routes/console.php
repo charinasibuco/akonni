@@ -9,3 +9,8 @@ Schedule::call(function () {
         ->where('expires_at', '<', now())
         ->delete();
 })->daily()->description('Delete expired team invitations');
+
+Schedule::command('akonni:publish-daily-dose')
+    ->everyFifteenMinutes()
+    ->when(fn (): bool => filled(config('daily-dose.account_id')))
+    ->withoutOverlapping(10);

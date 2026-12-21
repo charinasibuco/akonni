@@ -35,6 +35,7 @@ Route::get('/media/posts/{socialPost}/image/{index?}', [MediaController::class, 
 Route::get('/media/posts/{socialPost}/comments/{comment}/image', [MediaController::class, 'commentImage'])->whereNumber('comment')->name('media.comment-image');
 Route::get('/media/photos/{profilePhoto}', [MediaController::class, 'photo'])->name('media.photos.show');
 Route::get('/posts/{socialPost}/comments', [PostDiscussionController::class, 'index'])->name('posts.comments.index');
+Route::get('/posts/{socialPost}/reactions', [PostDiscussionController::class, 'reactors'])->name('posts.reactors');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/profile/preview', [ProfileController::class, 'preview'])->name('profiles.preview');

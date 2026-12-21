@@ -12,6 +12,43 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
+it('sends post comment and reaction notifications that open the original discussion', function () {
+    [$owner, $viewer] = User::factory()->count(2)->create();
+    $post = SocialPost::factory()->for($owner, 'author')->create(['visibility' => 'public']);
+    SocialPost::factory()->for($owner, 'author')->count(40)->create();
+    $link = route('profiles.show', ['user' => $owner->username, 'post' => $post->id]).'#post-'.$post->id;
+
+    $this->actingAs($viewer)->postJson(route('posts.react', $post), ['type' => 'haha'])->assertOk();
+    $this->postJson(route('posts.react', $post), ['type' => 'love'])->assertOk();
+    $this->postJson(route('posts.react', $post), ['type' => 'love'])->assertOk();
+    $this->postJson(route('posts.comments.store', $post), ['body' => 'Great update.'])->assertCreated();
+
+    $notifications = $owner->unreadNotifications()->get()->keyBy('data.activity');
+    expect($owner->unreadNotifications()->count())->toBe(2)
+        ->and($notifications['post_reaction']->data['url'])->toBe($link)
+        ->and($notifications['post_comment']->data['actor_id'])->toBe($viewer->id)
+        ->and($notifications['post_comment']->data['url'])->toBe($link);
+
+    $this->actingAs($owner)->getJson(route('notifications.counts'))->assertOk()->assertJsonPath('notifications', 2);
+    $this->get($link)->assertInertia(fn (Assert $page) => $page
+        ->where('profile.posts.0.id', $post->id)
+        ->where('profile.posts.0.focused', true)
+        ->where('profile.posts.0.discussion.thread.items.0.body', 'Great update.'));
+});
+
+it('skips post notifications from the owner and from members hidden by privacy rules', function () {
+    $owner = User::factory()->create();
+    $privateViewer = User::factory()->create(['profile_is_private' => true]);
+    $post = SocialPost::factory()->for($owner, 'author')->create(['visibility' => 'public']);
+
+    foreach ([$owner, $privateViewer] as $actor) {
+        $this->actingAs($actor)->postJson(route('posts.react', $post), ['type' => 'happy'])->assertOk();
+        $this->postJson(route('posts.comments.store', $post), ['body' => 'An update.'])->assertCreated();
+    }
+
+    expect($owner->notifications()->count())->toBe(0);
+});
+
 it('lets the author edit or delete a post from the feed and profile', function () {
     [$author, $friend] = User::factory()->count(2)->create();
     Friendship::factory()->create(['requester_id' => $author->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
@@ -74,6 +111,48 @@ it('toggles and replaces only the signed-in member reaction', function () {
     expect($post->reactions()->count())->toBe(2);
     $this->postJson($url, ['type' => 'support'])->assertOk()->assertJsonPath('counts.support', 0)->assertJsonPath('reaction', null);
     expect($post->reactions()->count())->toBe(1);
+});
+
+it('lists members by reaction type on posts and comments while respecting visibility', function () {
+    [$author, $viewer, $hidden, $other] = User::factory()->count(4)->create();
+    $post = SocialPost::factory()->for($author, 'author')->create(['visibility' => 'public']);
+    $comment = $post->comments()->create(['user_id' => $author->id, 'body' => 'A joke']);
+    $unrelated = SocialPost::factory()->create(['visibility' => 'public']);
+    UserBlock::factory()->create(['blocked_id' => $viewer->id, 'blocker_id' => $hidden->id]);
+    $post->reactions()->create(['user_id' => $hidden->id, 'type' => 'haha']);
+    $post->reactions()->create(['user_id' => $other->id, 'type' => 'happy']);
+    $comment->reactors()->attach($hidden->id, ['type' => 'haha']);
+
+    $this->actingAs($viewer)->postJson(route('posts.react', $post), ['type' => 'haha'])
+        ->assertOk()->assertJsonPath('counts.haha', 1)->assertJsonPath('reaction', 'haha');
+    $this->postJson(route('posts.comments.react', [$post, $comment]), ['type' => 'haha'])
+        ->assertOk()->assertJsonPath('counts.haha', 1)->assertJsonPath('reaction', 'haha');
+
+    $lookup = route('posts.reactors', [$post, 'type' => 'haha']);
+    $this->getJson($lookup)->assertOk()->assertJsonCount(1, 'items')
+        ->assertJsonPath('items.0.username', $viewer->username);
+    $this->getJson(route('posts.reactors', [$post, 'type' => 'haha', 'comment_id' => $comment->id]))
+        ->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $viewer->id);
+    $this->getJson(route('posts.reactors', [$unrelated, 'type' => 'haha', 'comment_id' => $comment->id]))
+        ->assertNotFound();
+    $this->getJson(route('posts.reactors', [$post, 'type' => 'invalid']))->assertInvalid('type');
+    $this->postJson(route('posts.react', $post), ['type' => 'haha'])->assertJsonPath('counts.haha', 0);
+    $this->getJson($lookup)->assertJsonCount(0, 'items');
+    $post->update(['visibility' => 'private']);
+    $this->getJson($lookup)->assertNotFound();
+});
+
+it('paginates large reaction lists without repeating members', function () {
+    $post = SocialPost::factory()->create(['visibility' => 'public']);
+    $members = User::factory()->count(21)->create();
+    foreach ($members as $member) {
+        $post->reactions()->create(['user_id' => $member->id, 'type' => 'haha']);
+    }
+
+    $first = $this->getJson(route('posts.reactors', [$post, 'type' => 'haha']))
+        ->assertOk()->assertJsonCount(20, 'items')->assertJsonPath('next', $members[19]->id);
+    $this->getJson(route('posts.reactors', [$post, 'type' => 'haha', 'after' => $first->json('next')]))
+        ->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $members[20]->id)->assertJsonPath('next', null);
 });
 
 it('toggles comment and reply reactions independently and filters blocked members', function () {

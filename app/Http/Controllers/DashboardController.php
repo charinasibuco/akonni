@@ -44,13 +44,20 @@ class DashboardController extends Controller
         $friendIds = $discussions->friendIds();
         $feedUserIds = $friendIds->concat([$user->id])->unique()->values();
 
-        $posts = $discussions->posts()
+        $visiblePosts = $discussions->posts()
             ->with('author:id,name,username,avatar_path,soundtrack')
-            ->where('kind', 'post')
-            ->whereIn('user_id', $feedUserIds)
+            ->where('kind', 'post');
+        $latestDose = (clone $visiblePosts)->whereNotNull('daily_dose_date')
+            ->whereIn('daily_dose_source->category', ['motivation', 'quote'])
+            ->latest('daily_dose_date')->first();
+        $posts = $visiblePosts
+            ->where(fn ($query) => $query->whereIn('user_id', $feedUserIds)->orWhereNotNull('daily_dose_date'))
             ->latest('id')
             ->limit(30)
             ->get();
+        if ($latestDose && ! $posts->contains($latestDose)) {
+            $posts->push($latestDose);
+        }
         $discussions->load($posts);
         $themes = ProfileTheme::query()->where('is_active', true)
             ->whereIn('user_id', $posts->pluck('user_id')->unique())
@@ -68,9 +75,10 @@ class DashboardController extends Controller
 
             return [
                 'id' => $post->id,
-                'canManage' => $post->user_id === $user->id,
+                'canManage' => $post->user_id === $user->id && ! $post->daily_dose_date,
                 'discussion' => $discussions->discussion($post),
                 'body' => $post->body,
+                'dailyDose' => $post->dailyDoseCredit(),
                 'imageUrls' => $post->imageUrls(),
                 'photos' => $post->galleryPhotos(),
                 'soundtrack' => $soundtrack ? [...$soundtrack, 'autoplay' => false] : null,
@@ -97,6 +105,7 @@ class DashboardController extends Controller
                 || ($user->profile_cover['source'] ?? 'default') !== 'default'
                 || $user->profileThemes()->where('is_active', true)->exists(),
             'activity' => $activity,
+            'dailyDosePostId' => $latestDose?->id,
             'onlineFriends' => $friends->online($friendIds),
             'onlineFriendCount' => $friends->onlineCount($friendIds),
             'friendCount' => $friendIds->count(),

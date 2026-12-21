@@ -1,5 +1,9 @@
 import { PostPhotos, type GalleryPhoto } from '@/components/post-photos';
 import PostActions from '@/components/post-actions';
+import {
+    DailyDoseMessage,
+    type DailyDose,
+} from '@/components/daily-dose';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { index as albumsIndex } from '@/routes/albums';
 import { index as musicIndex } from '@/routes/music';
@@ -26,6 +30,7 @@ type Activity = {
     id: number;
     discussion: Discussion;
     body: string;
+    dailyDose: DailyDose | null;
     visibility: string;
     canManage: boolean;
     createdAt: string | null;
@@ -75,6 +80,8 @@ function FeedPost({
     return (
         <li
             ref={card}
+            id={post.dailyDose ? `daily-dose-post-${post.id}` : undefined}
+            tabIndex={post.dailyDose ? -1 : undefined}
             className="myvibe-inset min-w-0 rounded-2xl bg-[#faf9ff] p-4 wrap-anywhere"
             data-author-theme={post.theme ? true : undefined}
             style={getFeedPostThemeStyle(post.theme)}
@@ -104,7 +111,14 @@ function FeedPost({
                     {post.canManage && <PostActions post={post} />}
                 </div>
             </div>
-            <p className="my-2 whitespace-pre-wrap">{post.body}</p>
+            {post.dailyDose ? (
+                <div className="mt-2">
+                    <h3 className="text-sm font-bold">Daily Dose by Akonni</h3>
+                    <DailyDoseMessage dose={post.dailyDose} body={post.body} />
+                </div>
+            ) : (
+                <p className="my-2 whitespace-pre-wrap">{post.body}</p>
+            )}
             <PostPhotos photos={post.photos} urls={post.imageUrls} />
             <small className="myvibe-muted text-slate-400">
                 {post.createdAt}
@@ -133,6 +147,7 @@ type Online = {
 export default function Dashboard({
     pendingInvitations = [],
     activity = [],
+    dailyDosePostId = null,
     onlineFriends = [],
     onlineFriendCount = onlineFriends.length,
     friendCount = 0,
@@ -141,6 +156,7 @@ export default function Dashboard({
 }: {
     pendingInvitations?: DashboardInvitation[];
     activity?: Activity[];
+    dailyDosePostId?: number | null;
     onlineFriends?: Online[];
     onlineFriendCount?: number;
     friendCount?: number;
@@ -153,6 +169,7 @@ export default function Dashboard({
     const { auth } = usePage().props;
     const [playingPost, setPlayingPost] = useState<number | null>(null);
     const { muted } = useMessageSound(auth.user.id);
+    const dailyDosePost = activity.find((post) => post.id === dailyDosePostId);
 
     useEffect(() => {
         if (muted) setPlayingPost(null);
@@ -195,6 +212,26 @@ export default function Dashboard({
                                 : 'Build your profile'}
                         </Link>
                     </div>
+                    {dailyDosePost?.dailyDose && (
+                        <section
+                            aria-labelledby="daily-dose-heading"
+                            className="myvibe-inset mt-5 max-w-xl rounded-2xl p-4 wrap-anywhere"
+                        >
+                            <h2 id="daily-dose-heading" className="font-bold">
+                                Daily Dose by Akonni
+                            </h2>
+                            <DailyDoseMessage
+                                dose={dailyDosePost.dailyDose}
+                                body={dailyDosePost.body}
+                            />
+                            <a
+                                className="mt-2 inline-flex min-h-8 items-center text-sm font-bold underline underline-offset-2"
+                                href={`#daily-dose-post-${dailyDosePost.id}`}
+                            >
+                                View post
+                            </a>
+                        </section>
+                    )}
                 </section>
                 <div className="grid items-start gap-6 lg:grid-cols-[1.5fr_.8fr]">
                     <div className="space-y-5">

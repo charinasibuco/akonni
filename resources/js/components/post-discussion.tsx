@@ -4,10 +4,12 @@ import { Form, http, Link, usePage } from '@inertiajs/react';
 import {
     CircleAlert,
     Heart,
+    Laugh,
     MessageCircle,
     Plus,
     Send,
     Smile,
+    X,
 } from 'lucide-react';
 import {
     useEffect,
@@ -18,7 +20,7 @@ import {
     type RefObject,
 } from 'react';
 import { store as report } from '@/routes/content-reports';
-import { react } from '@/routes/posts';
+import { react, reactors as listReactors } from '@/routes/posts';
 import {
     destroy,
     index,
@@ -31,6 +33,7 @@ import { show } from '@/routes/profiles';
 const reactions = {
     love: { label: 'Love', icon: Heart, color: 'love' },
     happy: { label: 'Happy', icon: Smile, color: 'happy' },
+    haha: { label: 'Haha', icon: Laugh, color: 'haha' },
     wow: { label: 'Wow', icon: CircleAlert, color: 'wow' },
     support: { label: 'Support', icon: Plus, color: 'support' },
 };
@@ -59,6 +62,181 @@ export type Discussion = {
 
 type Action = { id: number; mode: 'edit' | 'reply' | 'report' | 'delete' };
 type Endpoint = { method: 'get' | 'post' | 'patch' | 'delete'; url: string };
+
+type ReactorPage = {
+    items: {
+        id: number;
+        name: string;
+        username: string;
+        avatarUrl: string | null;
+    }[];
+    next: number | null;
+};
+
+function ReactionTotals({
+    counts,
+    postId,
+    commentId,
+}: {
+    counts: Discussion['counts'];
+    postId: number;
+    commentId?: number;
+}) {
+    const dialog = useRef<HTMLDialogElement>(null);
+    const opener = useRef<HTMLButtonElement>(null);
+    const request = useRef<AbortController | null>(null);
+    const headingId = useId();
+    const [type, setType] = useState<Reaction | null>(null);
+    const [page, setPage] = useState<ReactorPage>({ items: [], next: null });
+    const [loading, setLoading] = useState(false);
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => () => request.current?.abort(), []);
+
+    async function load(reaction: Reaction, after?: number) {
+        request.current?.abort();
+        const controller = new AbortController();
+        request.current = controller;
+        setLoading(true);
+        setFailed(false);
+        try {
+            const response = await fetch(
+                listReactors.url(postId, {
+                    query: { type: reaction, comment_id: commentId, after },
+                }),
+                {
+                    signal: controller.signal,
+                    headers: { Accept: 'application/json' },
+                },
+            );
+            if (!response.ok) throw new Error('Reaction list unavailable');
+            const result = (await response.json()) as ReactorPage;
+            if (controller.signal.aborted) return;
+            setPage((current) => ({
+                items: after
+                    ? [...current.items, ...result.items]
+                    : result.items,
+                next: result.next,
+            }));
+        } catch {
+            if (!controller.signal.aborted) setFailed(true);
+        } finally {
+            if (!controller.signal.aborted) setLoading(false);
+        }
+    }
+
+    return (
+        <>
+            {types.map((reaction) => {
+                const { label, icon: Icon } = reactions[reaction];
+                const count = counts[reaction] ?? 0;
+                const content = (
+                    <>
+                        <Icon className="myvibe-icon" size={16} aria-hidden />
+                        {count}
+                    </>
+                );
+                if (count === 0) {
+                    return commentId ? null : (
+                        <span
+                            key={reaction}
+                            className="inline-flex items-center gap-1"
+                            title={label}
+                        >
+                            <span className="sr-only">{label}: </span>
+                            {content}
+                        </span>
+                    );
+                }
+                return (
+                    <button
+                        key={reaction}
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-label={`See who reacted with ${label} (${count})`}
+                        title={`See ${label} reactions`}
+                        className="inline-flex min-h-8 items-center gap-1 rounded px-1 hover:underline"
+                        onClick={(event) => {
+                            opener.current = event.currentTarget;
+                            setType(reaction);
+                            setPage({ items: [], next: null });
+                            dialog.current?.showModal();
+                            void load(reaction);
+                        }}
+                    >
+                        {content}
+                    </button>
+                );
+            })}
+            <dialog
+                ref={dialog}
+                aria-labelledby={headingId}
+                className="reaction-members-dialog fixed inset-0 m-auto max-h-[75dvh] w-[calc(100%_-_2rem)] max-w-sm overflow-y-auto p-4 backdrop:bg-black/50"
+                onClose={() => {
+                    request.current?.abort();
+                    opener.current?.focus({ preventScroll: true });
+                }}
+            >
+                <div className="flex items-center justify-between gap-3">
+                    <h3 id={headingId} className="font-bold">
+                        {type
+                            ? `${reactions[type].label} reactions`
+                            : 'Reactions'}
+                    </h3>
+                    <button
+                        autoFocus
+                        type="button"
+                        aria-label="Close reactions"
+                        className="grid size-9 place-items-center rounded-lg hover:underline"
+                        onClick={() => dialog.current?.close()}
+                    >
+                        <X size={18} aria-hidden />
+                    </button>
+                </div>
+                <ul className="grid gap-1">
+                    {page.items.map((member) => (
+                        <li key={member.id}>
+                            <Link
+                                href={show.url(member.username)}
+                                className="flex min-h-10 items-center gap-2 rounded-lg wrap-anywhere hover:underline"
+                                onClick={() => dialog.current?.close()}
+                            >
+                                <MemberAvatar
+                                    name={member.name}
+                                    avatarUrl={member.avatarUrl}
+                                />
+                                <span>{member.name}</span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+                {loading && (
+                    <p role="status" className="mt-2">
+                        Loading reactions…
+                    </p>
+                )}
+                {failed && (
+                    <p role="alert" className="mt-2">
+                        Couldn’t load reactions.
+                    </p>
+                )}
+                {!loading && !failed && page.items.length === 0 && (
+                    <p className="mt-2">No visible reactions.</p>
+                )}
+                {(page.next || failed) && type && (
+                    <button
+                        type="button"
+                        disabled={loading}
+                        className="myvibe-secondary mt-3 rounded-lg px-3 py-2"
+                        onClick={() => void load(type, page.next ?? undefined)}
+                    >
+                        {failed ? 'Try again' : 'Load more'}
+                    </button>
+                )}
+            </dialog>
+        </>
+    );
+}
 
 function ReactionPicker({
     trigger,
@@ -134,11 +312,13 @@ function ReactionPicker({
 
 function CommentReactions({
     item,
+    postId,
     busy,
     choose,
     signedIn,
 }: {
     item: Comment;
+    postId: number;
     busy: boolean;
     signedIn: boolean;
     choose: (type: Reaction) => void;
@@ -184,22 +364,11 @@ function CommentReactions({
                     {selected?.label ?? 'React'}
                 </button>
             )}
-            {types.map((type) => {
-                const { icon: ReactionIcon, label } = reactions[type];
-                return (
-                    item.counts[type] > 0 && (
-                        <span
-                            key={type}
-                            title={label}
-                            className="inline-flex items-center gap-1"
-                        >
-                            <ReactionIcon size={14} aria-hidden />
-                            <span className="sr-only">{label}</span>
-                            {item.counts[type]}
-                        </span>
-                    )
-                );
-            })}
+            <ReactionTotals
+                counts={item.counts}
+                postId={postId}
+                commentId={item.id}
+            />
             {open && (
                 <ReactionPicker
                     trigger={trigger}
@@ -284,7 +453,7 @@ function Composer({
                 autoFocus={!!onCancel}
                 value={text}
                 onChange={(event) => setText(event.target.value)}
-                className="min-w-0 flex-1 resize-y rounded-xl border p-2.5 text-sm"
+                className="min-w-0 flex-1 resize-none rounded-xl border p-2.5 text-sm"
             />
             <div className="flex w-full flex-wrap items-center gap-2">
                 <EmojiPicker field={field} onChange={setText} />
@@ -322,21 +491,24 @@ function Composer({
 export default function PostDiscussion({
     postId,
     initial,
+    initiallyExpanded = false,
 }: {
     postId: number;
     initial: Discussion;
+    initiallyExpanded?: boolean;
 }) {
     const signedIn = !!usePage().props.auth.user;
     const [discussion, setDiscussion] = useState(initial);
     const [previous, setPrevious] = useState(initial);
     const [open, setOpen] = useState(false);
-    const [expanded, setExpanded] = useState(false);
+    const [expanded, setExpanded] = useState(initiallyExpanded);
     const conversationId = useId();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [action, setAction] = useState<Action | null>(null);
     const [reported, setReported] = useState<number[]>([]);
     const composer = useRef<HTMLTextAreaElement>(null);
+    const focusComposer = useRef(false);
     const trigger = useRef<HTMLButtonElement>(null);
     const pickerId = useId();
     if (previous !== initial) {
@@ -347,9 +519,17 @@ export default function PostDiscussion({
         ? reactions[discussion.reaction]
         : null;
     const ReactionIcon = selected?.icon ?? Heart;
+    function toggleConversation() {
+        setOpen(false);
+        focusComposer.current = !expanded;
+        setExpanded(!expanded);
+    }
 
     useEffect(() => {
-        if (expanded) composer.current?.focus({ preventScroll: true });
+        if (expanded && focusComposer.current) {
+            composer.current?.focus({ preventScroll: true });
+            focusComposer.current = false;
+        }
     }, [expanded]);
 
     async function send<T>(
@@ -523,6 +703,7 @@ export default function PostDiscussion({
                                         >
                                             <CommentReactions
                                                 item={item}
+                                                postId={postId}
                                                 signedIn={signedIn}
                                                 busy={busy}
                                                 choose={(type) => {
@@ -732,7 +913,7 @@ export default function PostDiscussion({
                         setOpen(false);
                 }}
                 onKeyDown={(event) => {
-                    if (event.key === 'Escape') {
+                    if (event.key === 'Escape' && open) {
                         setOpen(false);
                         trigger.current?.focus();
                     }
@@ -742,28 +923,20 @@ export default function PostDiscussion({
                     className="discussion-totals flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs"
                     aria-live="polite"
                 >
-                    {types.map((type) => {
-                        const { label, icon: Icon } = reactions[type];
-                        return (
-                            <span
-                                key={type}
-                                title={label}
-                                className="inline-flex items-center gap-1"
-                            >
-                                <Icon
-                                    className="myvibe-icon"
-                                    size={16}
-                                    aria-hidden
-                                />
-                                <span className="sr-only">{label} </span>
-                                {discussion.counts[type]}
-                            </span>
-                        );
-                    })}
-                    <span className="ml-auto">
+                    <ReactionTotals
+                        counts={discussion.counts}
+                        postId={postId}
+                    />
+                    <button
+                        type="button"
+                        className="ml-auto min-h-8 rounded px-1 font-semibold hover:underline"
+                        aria-expanded={expanded}
+                        aria-controls={conversationId}
+                        onClick={toggleConversation}
+                    >
                         {discussion.commentCount}{' '}
                         {discussion.commentCount === 1 ? 'comment' : 'comments'}
-                    </span>
+                    </button>
                 </div>
                 {signedIn && (
                     <>
@@ -799,10 +972,7 @@ export default function PostDiscussion({
                     type="button"
                     aria-expanded={expanded}
                     aria-controls={conversationId}
-                    onClick={() => {
-                        setOpen(false);
-                        setExpanded(!expanded);
-                    }}
+                    onClick={toggleConversation}
                 >
                     <MessageCircle size={17} aria-hidden />
                     {signedIn ? 'Comment' : 'Comments'}

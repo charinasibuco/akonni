@@ -72,7 +72,7 @@ class PostController extends Controller
 
     public function update(Request $request, SocialPost $socialPost): RedirectResponse
     {
-        abort_unless($socialPost->user_id === $request->user()->id, 403);
+        abort_unless($socialPost->user_id === $request->user()->id && ! $socialPost->daily_dose_date, 403);
         abort_unless($socialPost->kind === 'post', 404);
 
         $validated = $request->validate([
@@ -90,7 +90,7 @@ class PostController extends Controller
 
     public function destroy(Request $request, SocialPost $socialPost): RedirectResponse
     {
-        abort_unless($socialPost->user_id === $request->user()->id, 403);
+        abort_unless($socialPost->user_id === $request->user()->id && ! $socialPost->daily_dose_date, 403);
 
         $socialPost->delete();
 

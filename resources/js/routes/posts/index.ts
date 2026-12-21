@@ -312,7 +312,112 @@ react.post = (args: { socialPost: number | { id: number } } | [socialPost: numbe
         })
 
     react.form = reactForm
+
+/**
+* @see \App\Http\Controllers\Social\PostDiscussionController::reactors
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
+ * @route '/posts/{socialPost}/reactions'
+ */
+export const reactors = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: reactors.url(args, options),
+    method: 'get',
+})
+
+reactors.definition = {
+    methods: ["get","head"],
+    url: '/posts/{socialPost}/reactions',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Social\PostDiscussionController::reactors
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
+ * @route '/posts/{socialPost}/reactions'
+ */
+reactors.url = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { socialPost: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { socialPost: args.id }
+        }
+
+    if (Array.isArray(args)) {
+        args = {
+                    socialPost: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        socialPost: typeof args.socialPost === 'object'
+                ? args.socialPost.id
+                : args.socialPost,
+                }
+
+    return reactors.definition.url
+            .replace('{socialPost}', parsedArgs.socialPost.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Social\PostDiscussionController::reactors
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
+ * @route '/posts/{socialPost}/reactions'
+ */
+reactors.get = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: reactors.url(args, options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\Social\PostDiscussionController::reactors
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
+ * @route '/posts/{socialPost}/reactions'
+ */
+reactors.head = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: reactors.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\Social\PostDiscussionController::reactors
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
+ * @route '/posts/{socialPost}/reactions'
+ */
+    const reactorsForm = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: reactors.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\PostDiscussionController::reactors
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
+ * @route '/posts/{socialPost}/reactions'
+ */
+        reactorsForm.get = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: reactors.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\PostDiscussionController::reactors
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
+ * @route '/posts/{socialPost}/reactions'
+ */
+        reactorsForm.head = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: reactors.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+
+    reactors.form = reactorsForm
+
 const posts = {
+reactors: Object.assign(reactors, reactors),
     comments: Object.assign(comments, comments),
 store: Object.assign(store, store),
 update: Object.assign(update, update),

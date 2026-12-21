@@ -6,6 +6,7 @@ use App\Models\PostComment;
 use App\Models\PostReaction;
 use App\Models\SocialPost;
 use App\Models\User;
+use App\Notifications\SocialActivityNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -57,10 +58,53 @@ class PostDiscussions
         abort_unless($this->posts()->whereKey($post->id)->exists(), 404);
     }
 
+    public function notifyOwner(SocialPost $post, User $actor, string $activity, string $message): void
+    {
+        if ($post->user_id === $actor->id) {
+            return;
+        }
+
+        $owner = $post->author;
+        if (! $this->friends->visibleUsers($owner, $this->friends->friendIds($owner))->whereKey($actor->id)->exists()) {
+            return;
+        }
+
+        $owner->notify(new SocialActivityNotification(
+            $activity,
+            $actor,
+            $message,
+            route('profiles.show', ['user' => $owner->username, 'post' => $post->id]).'#post-'.$post->id,
+        ));
+    }
+
     public function comment(SocialPost $post, int $id, bool $lock = false): PostComment
     {
         return $post->comments()->whereIn('user_id', $this->visibleUsers())
             ->when($lock, fn ($query) => $query->lockForUpdate())->findOrFail($id);
+    }
+
+    /** @return array{items: list<array{id: int, name: string, username: string, avatarUrl: string|null}>, next: int|null} */
+    public function reactors(SocialPost $post, string $type, ?PostComment $comment, int $after): array
+    {
+        $matching = $comment
+            ? $comment->reactors()->wherePivot('type', $type)->select('users.id')->getQuery()
+            : $post->reactions()->where('type', $type)->select('user_id')->getQuery();
+        $pageSize = 20;
+        $members = $this->visibleUsers()
+            ->whereIn('id', $matching)->where('id', '>', $after)
+            ->select(['id', 'name', 'username', 'avatar_path'])
+            ->orderBy('id')->limit($pageSize + 1)->get();
+        $items = $members->take($pageSize);
+
+        return [
+            'items' => $items->map(fn (User $member): array => [
+                'id' => $member->id,
+                'name' => $member->name,
+                'username' => $member->username,
+                'avatarUrl' => $member->avatarUrl(),
+            ])->all(),
+            'next' => $members->count() > $pageSize ? $items->last()->id : null,
+        ];
     }
 
     /** @return array<string, \Closure> */
