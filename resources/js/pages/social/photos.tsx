@@ -1,6 +1,10 @@
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import PhotoFileInput from '@/components/photo-file-input';
+import {
+    PhotoThumbnail,
+    PhotoUploadFeedback,
+} from '@/components/photo-upload-feedback';
 import { Card, Field, SocialPage, Submit } from './ui';
 type Photo = { id: number; caption: string | null; url: string };
 type Album = {
@@ -26,7 +30,7 @@ function AlbumPhotoForm({ albumId }: { albumId: number }) {
             options={{ preserveScroll: true }}
             className="mb-4 flex flex-wrap items-end gap-3"
         >
-            {({ processing, errors }) => (
+            {({ processing, progress, errors }) => (
                 <>
                     <label className="grid gap-1.5 text-sm font-semibold">
                         Add photo
@@ -37,6 +41,17 @@ function AlbumPhotoForm({ albumId }: { albumId: number }) {
                             className="w-full min-w-0 rounded-xl border p-2.5"
                         />
                     </label>
+                    {photo && (
+                        <div className="flex items-center gap-2">
+                            <PhotoThumbnail file={photo} />
+                            {processing && (
+                                <PhotoUploadFeedback
+                                    uploading
+                                    percentage={progress?.percentage}
+                                />
+                            )}
+                        </div>
+                    )}
                     <Field label="Caption" name="caption" />
                     <button
                         className="myvibe-primary px-4 py-2 font-bold disabled:opacity-60"

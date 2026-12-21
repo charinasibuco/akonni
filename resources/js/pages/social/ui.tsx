@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { PostPhotoPreview } from '@/components/post-photos';
+import { PhotoUploadFeedback } from '@/components/photo-upload-feedback';
 import { EmojiPicker } from '@/components/discussion-input-tools';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
 import { photoAccept, preparePostPhotos } from '@/lib/prepare-photo';
@@ -176,18 +177,19 @@ export function PostForm() {
                 ]),
             ).values(),
         ];
-        if (next.length > 4) {
-            setPhotoError('Choose up to 4 photos per post.');
+        if (next.length > 10) {
+            setPhotoError('Choose up to 10 photos per post.');
             return;
         }
         setPhotoError('');
         void photos.prepare(
-            () => preparePostPhotos(next, photos.limits),
+            (report) => preparePostPhotos(next, photos.limits, report),
             (prepared) => {
                 form.clearErrors();
                 originals.current = next;
                 form.setData('images', prepared);
             },
+            { files: next },
         );
     }
 
@@ -221,38 +223,55 @@ export function PostForm() {
                     placeholder="What’s your vibe today?"
                     className="min-h-0 w-full flex-1 resize-none border-0 bg-transparent p-3 outline-none!"
                 />
-                {form.data.images.length > 0 && (
+                {(photos.previews.length > 0 ||
+                    form.data.images.length > 0) && (
                     <ul
                         aria-label="Selected photos"
                         className="flex shrink-0 gap-2 overflow-x-auto px-3 py-2"
                     >
-                        {form.data.images.map((file, index) => (
-                            <PostPhotoPreview
-                                key={photoKey(file)}
-                                file={file}
-                                remove={() => {
-                                    photos.reset();
-                                    originals.current =
-                                        originals.current.filter(
-                                            (_, position) => position !== index,
-                                        );
-                                    setPhotoError('');
-                                    form.clearErrors();
-                                    form.setData(
-                                        'images',
-                                        form.data.images.filter(
-                                            (image) => image !== file,
-                                        ),
-                                    );
-                                }}
-                            />
-                        ))}
+                        {photos.pending
+                            ? photos.previews.map(({ file, image }) => (
+                                  <PostPhotoPreview
+                                      key={photoKey(file)}
+                                      file={file}
+                                      image={image}
+                                  />
+                              ))
+                            : form.data.images.map((file, index) => (
+                                  <PostPhotoPreview
+                                      key={photoKey(file)}
+                                      file={file}
+                                      remove={() => {
+                                          photos.reset();
+                                          originals.current =
+                                              originals.current.filter(
+                                                  (_, position) =>
+                                                      position !== index,
+                                              );
+                                          setPhotoError('');
+                                          form.clearErrors();
+                                          form.setData(
+                                              'images',
+                                              form.data.images.filter(
+                                                  (image) => image !== file,
+                                              ),
+                                          );
+                                      }}
+                                  />
+                              ))}
                     </ul>
                 )}
-                {photos.pending && (
-                    <p role="status" className="myvibe-muted px-3 pb-2 text-sm">
-                        Preparing photos…
-                    </p>
+                {(photos.pending ||
+                    (form.processing && form.data.images.length > 0)) && (
+                    <div className="shrink-0 px-3 pb-1">
+                        <PhotoUploadFeedback
+                            message={
+                                photos.pending ? photos.message : undefined
+                            }
+                            uploading={form.processing}
+                            percentage={form.progress?.percentage}
+                        />
+                    </div>
                 )}
                 {composerError && (
                     <p
@@ -270,7 +289,7 @@ export function PostForm() {
                 />
                 <label
                     className="myvibe-secondary relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg focus-within:outline-2 focus-within:outline-offset-2"
-                    title="Add up to 4 photos"
+                    title="Add up to 10 photos"
                 >
                     <ImagePlus size={19} aria-hidden="true" />
                     <input

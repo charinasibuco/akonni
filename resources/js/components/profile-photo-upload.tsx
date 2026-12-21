@@ -3,6 +3,10 @@ import { useState } from 'react';
 import { store as createAlbum } from '@/routes/albums';
 import { store as uploadPhoto } from '@/routes/albums/photos';
 import PhotoFileInput from '@/components/photo-file-input';
+import {
+    PhotoThumbnail,
+    PhotoUploadFeedback,
+} from '@/components/photo-upload-feedback';
 
 type Album = { id: number; name: string; visibility: string };
 
@@ -30,7 +34,7 @@ export default function ProfilePhotoUpload({
             }}
             className="mb-4 grid min-w-0 grid-cols-1 gap-3 text-sm"
         >
-            {({ processing, errors }) => (
+            {({ processing, progress, errors }) => (
                 <>
                     {albums.length > 0 && (
                         <label className="grid gap-1">
@@ -92,6 +96,17 @@ export default function ProfilePhotoUpload({
                                     className="w-full min-w-0 border p-2 file:mr-2 file:cursor-pointer file:font-bold"
                                 />
                             </label>
+                            {photo && (
+                                <div className="flex items-center gap-2">
+                                    <PhotoThumbnail file={photo} />
+                                    {processing && (
+                                        <PhotoUploadFeedback
+                                            uploading
+                                            percentage={progress?.percentage}
+                                        />
+                                    )}
+                                </div>
+                            )}
                             <label className="grid gap-1">
                                 Caption (optional)
                                 <input

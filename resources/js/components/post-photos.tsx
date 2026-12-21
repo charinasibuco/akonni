@@ -1,112 +1,205 @@
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+﻿import { ChevronLeft, ChevronRight, ImageOff, X } from 'lucide-react';
+import { type CSSProperties, useRef, useState } from 'react';
+import { PhotoThumbnail } from '@/components/photo-upload-feedback';
 
 export function PostPhotoPreview({
     file,
+    image,
     remove,
 }: {
     file: File;
-    remove: () => void;
+    image?: Blob;
+    remove?: () => void;
 }) {
-    const [url, setUrl] = useState('');
-
-    useEffect(() => {
-        const previewUrl = URL.createObjectURL(file);
-        setUrl(previewUrl);
-        return () => URL.revokeObjectURL(previewUrl);
-    }, [file]);
-
     return (
         <li className="relative size-11 shrink-0">
-            {url && (
-                <img
-                    src={url}
-                    alt="Selected photo"
-                    className="size-full rounded-lg border border-current/15 object-contain"
-                />
+            <PhotoThumbnail file={file} image={image} />
+            {remove && (
+                <button
+                    type="button"
+                    className="absolute top-0 right-0 grid size-6 place-items-center rounded-full bg-slate-950/85 text-white focus-visible:outline-2 focus-visible:-outline-offset-2"
+                    aria-label={`Remove ${file.name}`}
+                    title="Remove photo"
+                    onClick={remove}
+                >
+                    <X size={14} aria-hidden="true" />
+                </button>
             )}
-            <button
-                type="button"
-                className="absolute top-0 right-0 grid size-6 place-items-center rounded-full bg-slate-950/85 text-white focus-visible:outline-2 focus-visible:-outline-offset-2"
-                aria-label={`Remove ${file.name}`}
-                title="Remove photo"
-                onClick={remove}
-            >
-                <X size={14} aria-hidden="true" />
-            </button>
         </li>
     );
 }
 
-export function PostPhotos({ urls }: { urls: string[] }) {
-    const gallery = useRef<HTMLDialogElement>(null);
-    const swipeStart = useRef<{ x: number; y: number } | null>(null);
-    const [active, setActive] = useState<number | null>(null);
-    const [failedUrl, setFailedUrl] = useState<string>();
-    const selected =
-        active === null ? null : urls[Math.min(active, urls.length - 1)];
-    const multiple = urls.length > 1;
+export type GalleryPhoto = {
+    url: string;
+    thumbnailUrl?: string | null;
+    width?: number | null;
+    height?: number | null;
+};
 
-    function step(offset: number) {
-        if (multiple) {
-            setActive((current) =>
-                current === null
-                    ? null
-                    : (current + offset + urls.length) % urls.length,
-            );
-        }
-    }
+function clamp(value: number, min: number, max: number) {
+    return Math.max(min, Math.min(max, value));
+}
 
-    if (!urls.length) return null;
+function meanAspect(ratios: number[]) {
+    return Math.exp(
+        ratios.reduce((sum, ratio) => sum + Math.log(ratio), 0) / ratios.length,
+    );
+}
+
+function GalleryTile({
+    photo,
+    index,
+    remaining,
+    open,
+    onMeasure,
+}: {
+    photo: GalleryPhoto;
+    index: number;
+    remaining: number;
+    open: (button: HTMLButtonElement) => void;
+    onMeasure: (ratio: number) => void;
+}) {
+    const [failedSource, setFailedSource] = useState<string>();
+    const source =
+        photo.thumbnailUrl && failedSource !== photo.thumbnailUrl
+            ? photo.thumbnailUrl
+            : photo.url;
 
     return (
-        <div
-            className={
-                multiple
-                    ? `my-2 grid grid-cols-2 gap-1.5 rounded-2xl border-2 border-(--myvibe-panel-border,#e0dbea) bg-(--myvibe-panel-color,white) p-1.5 ${urls.length === 2 ? 'aspect-[8/3]' : 'aspect-[4/3] grid-rows-2'}`
-                    : 'my-2'
+        <button
+            type="button"
+            className="post-gallery-tile relative grid min-h-0 min-w-0 cursor-zoom-in place-items-center overflow-hidden rounded-xl bg-current/5 focus-visible:-outline-offset-2"
+            aria-label={
+                remaining
+                    ? `Open photo ${index + 1}, ${remaining} more photos`
+                    : `Open photo ${index + 1}`
             }
+            aria-haspopup="dialog"
+            onClick={(event) => open(event.currentTarget)}
         >
-            {urls.map((url, index) => (
-                <button
-                    key={url}
-                    type="button"
-                    className={
-                        multiple
-                            ? `block min-h-0 min-w-0 cursor-zoom-in overflow-hidden rounded-lg border border-(--myvibe-panel-border,#e0dbea) ${urls.length === 3 && index === 0 ? 'row-span-2' : ''}`
-                            : 'block cursor-zoom-in rounded-xl'
-                    }
-                    aria-label={`Open photo ${index + 1}`}
-                    aria-haspopup="dialog"
-                    onClick={() => {
-                        setFailedUrl(undefined);
-                        setActive(index);
-                        gallery.current?.showModal();
+            {failedSource === photo.url ? (
+                <span className="myvibe-muted flex items-center gap-1 p-2 text-xs">
+                    <ImageOff size={16} aria-hidden="true" />
+                    Photo unavailable
+                </span>
+            ) : (
+                <img
+                    src={source}
+                    alt=""
+                    width={photo.width ?? undefined}
+                    height={photo.height ?? undefined}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-full min-h-0 min-w-0 object-contain"
+                    onError={() => setFailedSource(source)}
+                    onLoad={(event) => {
+                        if (photo.width && photo.height) return;
+                        const { naturalWidth, naturalHeight } =
+                            event.currentTarget;
+                        if (naturalHeight)
+                            onMeasure(naturalWidth / naturalHeight);
                     }}
+                />
+            )}
+            {remaining > 0 && (
+                <span
+                    aria-hidden="true"
+                    className="absolute inset-0 grid place-items-center bg-slate-950/65 text-2xl font-bold text-white"
                 >
-                    <img
-                        src={url}
-                        alt={`Photo ${index + 1} attached to post`}
-                        loading="lazy"
-                        className={
-                            multiple
-                                ? 'size-full object-contain'
-                                : 'max-h-[34rem] max-w-full rounded-xl object-contain'
+                    +{remaining}
+                </span>
+            )}
+        </button>
+    );
+}
+
+export function PostPhotos({
+    photos,
+    urls = [],
+}: {
+    photos?: GalleryPhoto[];
+    urls?: string[];
+}) {
+    const entries = photos ?? urls.map((url): GalleryPhoto => ({ url }));
+    const gallery = useRef<HTMLDialogElement>(null);
+    const opener = useRef<HTMLButtonElement>(null);
+    const swipeStart = useRef<{ x: number; y: number } | null>(null);
+    const [active, setActive] = useState<number | null>(null);
+    const [measured, setMeasured] = useState<Record<string, number>>({});
+    const [failedUrl, setFailedUrl] = useState<string>();
+    const current =
+        active === null ? null : Math.min(active, entries.length - 1);
+    const selected = current === null ? null : entries[current];
+    const multiple = entries.length > 1;
+
+    function step(offset: number) {
+        if (!multiple) return;
+        setFailedUrl(undefined);
+        setActive((index) =>
+            index === null
+                ? null
+                : (index + offset + entries.length) % entries.length,
+        );
+    }
+
+    if (!entries.length) return null;
+
+    const visible = entries.slice(0, 4);
+    const ratios = visible.map(({ url, width, height }) =>
+        width && height ? width / height : (measured[url] ?? 4 / 3),
+    );
+    const pair = meanAspect(ratios.slice(-2));
+    const aspect =
+        visible.length === 2
+            ? 2 * clamp(pair, 0.62, 2.2)
+            : visible.length === 3
+              ? 1 /
+                (1 / clamp(ratios[0], 0.9, 2.4) + 1 / (2 * clamp(pair, 0.7, 2)))
+              : clamp(meanAspect(ratios), 0.77, 1.65);
+    const style = {
+        '--gallery-aspect': aspect,
+        '--gallery-wide-aspect': clamp(meanAspect(ratios) * 1.35, 1.15, 2.25),
+        '--gallery-single-aspect': ratios[0],
+    } as CSSProperties;
+
+    return (
+        <>
+            <div
+                className="post-gallery my-2"
+                data-count={visible.length}
+                style={style}
+            >
+                {visible.map((photo, index) => (
+                    <GalleryTile
+                        key={photo.url}
+                        photo={photo}
+                        index={index}
+                        remaining={
+                            index === 3 ? entries.length - visible.length : 0
                         }
+                        onMeasure={(ratio) =>
+                            setMeasured((current) => ({
+                                ...current,
+                                [photo.url]: ratio,
+                            }))
+                        }
+                        open={(button) => {
+                            opener.current = button;
+                            setFailedUrl(undefined);
+                            setActive(index);
+                            gallery.current?.showModal();
+                        }}
                     />
-                </button>
-            ))}
+                ))}
+            </div>
             <dialog
                 ref={gallery}
                 aria-label="Post photos"
-                className="myvibe-panel m-auto w-[min(94vw,60rem)] max-w-none overflow-hidden rounded-xl border border-(--myvibe-panel-border,#e0dbea) bg-(--myvibe-panel-color,white) text-(--myvibe-text-color,#292550) shadow-xl backdrop:bg-black/70"
+                className="post-photo-viewer fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-slate-950 p-0 text-white backdrop:bg-slate-950 open:flex open:flex-col"
                 onClose={() => {
                     swipeStart.current = null;
                     setActive(null);
-                }}
-                onClick={(event) => {
-                    if (event.target === event.currentTarget)
-                        gallery.current?.close();
+                    opener.current?.focus({ preventScroll: true });
                 }}
                 onKeyDown={(event) => {
                     if (!multiple) return;
@@ -127,17 +220,15 @@ export function PostPhotos({ urls }: { urls: string[] }) {
                     }
                 }}
             >
-                <div className="flex items-center justify-between gap-3 px-3 py-1.5 sm:px-4">
+                <div className="flex shrink-0 items-center justify-between gap-3 px-3 pt-[max(0.375rem,env(safe-area-inset-top))] pb-1.5 sm:px-4">
                     <p aria-live="polite" className="text-sm font-bold">
-                        {multiple
-                            ? `Photo ${(active ?? 0) + 1} of ${urls.length}`
-                            : 'Post photo'}
+                        Photo {(current ?? 0) + 1} of {entries.length}
                     </p>
                     <button
                         autoFocus
                         type="button"
                         aria-label="Close photos"
-                        className="myvibe-secondary grid size-11 shrink-0 place-items-center rounded-full"
+                        className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 focus-visible:outline-2"
                         onClick={() => gallery.current?.close()}
                     >
                         <X size={21} aria-hidden="true" />
@@ -145,7 +236,7 @@ export function PostPhotos({ urls }: { urls: string[] }) {
                 </div>
                 {selected && (
                     <div
-                        className="relative grid h-[min(68dvh,44rem)] touch-pan-y grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden bg-slate-950 text-white"
+                        className="relative grid min-h-0 flex-1 touch-pan-y grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden pb-[env(safe-area-inset-bottom)]"
                         onTouchStart={(event) => {
                             const finger = event.touches[0];
                             swipeStart.current =
@@ -168,7 +259,7 @@ export function PostPhotos({ urls }: { urls: string[] }) {
                             swipeStart.current = null;
                         }}
                     >
-                        {failedUrl === selected ? (
+                        {failedUrl === selected.url ? (
                             <p
                                 role="status"
                                 className="p-4 text-center text-sm"
@@ -177,11 +268,12 @@ export function PostPhotos({ urls }: { urls: string[] }) {
                             </p>
                         ) : (
                             <img
-                                src={selected}
-                                alt={`Photo ${(active ?? 0) + 1} attached to post`}
+                                key={selected.url}
+                                src={selected.url}
+                                alt={`Photo ${(current ?? 0) + 1} attached to post`}
                                 draggable={false}
                                 className="size-full min-h-0 min-w-0 object-contain"
-                                onError={() => setFailedUrl(selected)}
+                                onError={() => setFailedUrl(selected.url)}
                             />
                         )}
                         {multiple && (
@@ -210,6 +302,6 @@ export function PostPhotos({ urls }: { urls: string[] }) {
                     </div>
                 )}
             </dialog>
-        </div>
+        </>
     );
 }

@@ -2,6 +2,10 @@ import { useForm } from '@inertiajs/react';
 import { Camera, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ProfileAbout from '@/components/profile-about';
+import {
+    PhotoThumbnail,
+    PhotoUploadFeedback,
+} from '@/components/photo-upload-feedback';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
 import { photoAccept, preparePhoto } from '@/lib/prepare-photo';
 import { cover } from '@/routes/profiles';
@@ -45,13 +49,14 @@ export default function ProfileCover({
         overflow: number;
     }>(null);
     const photo = usePhotoPreparation();
-    const { data, setData, post, processing, errors, clearErrors } = useForm({
-        source: saved.source,
-        image: null as File | null,
-        x: saved.x,
-        y: saved.y,
-        fit: saved.fit ?? 'contain',
-    });
+    const { data, setData, post, processing, progress, errors, clearErrors } =
+        useForm({
+            source: saved.source,
+            image: null as File | null,
+            x: saved.x,
+            y: saved.y,
+            fit: saved.fit ?? 'contain',
+        });
     const url =
         data.source === 'default'
             ? defaultUrl
@@ -376,11 +381,13 @@ export default function ProfileCover({
                                                     clearErrors();
                                                     event.target.value = '';
                                                     void photo.prepare(
-                                                        () =>
+                                                        (report) =>
                                                             preparePhoto(
                                                                 file,
                                                                 photo.limits
                                                                     .profile,
+                                                                false,
+                                                                report,
                                                             ),
                                                         (prepared) => {
                                                             setData({
@@ -391,6 +398,7 @@ export default function ProfileCover({
                                                                 fit: 'contain',
                                                             });
                                                         },
+                                                        { files: [file] },
                                                     );
                                                 }}
                                             />
@@ -401,8 +409,24 @@ export default function ProfileCover({
                                         resized automatically.
                                     </p>
                                 </details>
-                                {photo.pending && (
-                                    <p role="status">Preparing photo…</p>
+                                {(photo.pending ||
+                                    (processing && data.image)) && (
+                                    <div className="flex items-center gap-2">
+                                        {photo.previews.map(
+                                            ({ file, image }) => (
+                                                <PhotoThumbnail
+                                                    key={file.name}
+                                                    file={file}
+                                                    image={image}
+                                                />
+                                            ),
+                                        )}
+                                        <PhotoUploadFeedback
+                                            message={photo.message}
+                                            uploading={processing}
+                                            percentage={progress?.percentage}
+                                        />
+                                    </div>
                                 )}
                                 {photo.error && (
                                     <p role="alert">{photo.error}</p>

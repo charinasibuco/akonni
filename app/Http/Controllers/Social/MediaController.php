@@ -25,11 +25,16 @@ class MediaController extends Controller
         return $this->discussionImage($bulletin->image_path);
     }
 
-    public function postImage(SocialPost $socialPost, PostDiscussions $discussions, int $index = 0): StreamedResponse
+    public function postImage(Request $request, SocialPost $socialPost, PostDiscussions $discussions, int $index = 0): StreamedResponse
     {
         $discussions->authorize($socialPost);
 
-        return $this->discussionImage($socialPost->imagePaths()[$index] ?? null);
+        $path = $socialPost->imagePaths()[$index] ?? null;
+        if ($path && $request->boolean('thumbnail')) {
+            $path = $socialPost->photo_details[$index]['thumbnail'] ?? $path;
+        }
+
+        return $this->discussionImage($path);
     }
 
     public function commentImage(SocialPost $socialPost, int $comment, PostDiscussions $discussions): StreamedResponse

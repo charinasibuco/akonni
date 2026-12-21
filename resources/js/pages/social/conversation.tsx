@@ -11,6 +11,10 @@ import { useEffect, useRef, useState } from 'react';
 import MemberAvatar from '@/components/member-avatar';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
 import { photoAccept, preparePhoto } from '@/lib/prepare-photo';
+import {
+    PhotoThumbnail,
+    PhotoUploadFeedback,
+} from '@/components/photo-upload-feedback';
 import { index, store } from '@/routes/messages';
 import { show } from '@/routes/profiles';
 
@@ -166,7 +170,7 @@ export default function Conversation({
                 }}
                 className="message-composer shrink-0 border-t border-(--myvibe-panel-border) p-2.5 sm:p-3"
             >
-                {({ processing, errors }) => (
+                {({ processing, progress, errors }) => (
                     <>
                         <div className="flex items-end gap-2">
                             <details
@@ -243,12 +247,14 @@ export default function Conversation({
                                                         if (!file) return;
                                                         if (type === 'image') {
                                                             void photo.prepare(
-                                                                () =>
+                                                                (report) =>
                                                                     preparePhoto(
                                                                         file,
                                                                         photo
                                                                             .limits
                                                                             .attachment,
+                                                                        false,
+                                                                        report,
                                                                     ),
                                                                 (prepared) => {
                                                                     setAttachment(
@@ -257,6 +263,11 @@ export default function Conversation({
                                                                             type,
                                                                         },
                                                                     );
+                                                                },
+                                                                {
+                                                                    files: [
+                                                                        file,
+                                                                    ],
                                                                 },
                                                             );
                                                         } else {
@@ -331,10 +342,22 @@ export default function Conversation({
                                 </button>
                             </div>
                         )}
-                        {photo.pending && (
-                            <p role="status" className="text-sm">
-                                Preparing photo…
-                            </p>
+                        {(photo.pending ||
+                            (processing && attachment?.type === 'image')) && (
+                            <div className="flex items-center gap-2">
+                                {photo.previews.map(({ file, image }) => (
+                                    <PhotoThumbnail
+                                        key={file.name}
+                                        file={file}
+                                        image={image}
+                                    />
+                                ))}
+                                <PhotoUploadFeedback
+                                    message={photo.message}
+                                    uploading={processing}
+                                    percentage={progress?.percentage}
+                                />
+                            </div>
                         )}
                         {(photo.error ||
                             errors.body ||

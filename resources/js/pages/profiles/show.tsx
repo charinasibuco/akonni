@@ -1,7 +1,7 @@
 import ProfileBulletins, {
     type Bulletin,
 } from '@/components/profile-bulletins';
-import { PostPhotos } from '@/components/post-photos';
+import { PostPhotos, type GalleryPhoto } from '@/components/post-photos';
 import PostActions from '@/components/post-actions';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { Form, Head, Link } from '@inertiajs/react';
@@ -40,6 +40,7 @@ type ProfileData = ProfileIdentity & {
         discussion: Discussion;
         canManage: boolean;
         imageUrls: string[];
+        photos: GalleryPhoto[];
         visibility: string;
         kind: string;
         body: string;
@@ -262,7 +263,10 @@ export default function Profile({
                                     <p className="whitespace-pre-wrap">
                                         {p.body}
                                     </p>
-                                    <PostPhotos urls={p.imageUrls} />
+                                    <PostPhotos
+                                        photos={p.photos}
+                                        urls={p.imageUrls}
+                                    />
                                     <PostDiscussion
                                         postId={p.id}
                                         initial={p.discussion}

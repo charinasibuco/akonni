@@ -2,6 +2,10 @@ import { ImagePlus, Smile, X } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
 import { photoAccept, preparePhoto } from '@/lib/prepare-photo';
+import {
+    PhotoThumbnail,
+    PhotoUploadFeedback,
+} from '@/components/photo-upload-feedback';
 
 const emojis = [
     ['😀', 'Grinning face'],
@@ -128,10 +132,18 @@ export function ImagePicker({
                         if (!nextFile) return;
                         onPreparing(true);
                         void photo.prepare(
-                            () =>
-                                preparePhoto(nextFile, photo.limits.attachment),
+                            (report) =>
+                                preparePhoto(
+                                    nextFile,
+                                    photo.limits.attachment,
+                                    false,
+                                    report,
+                                ),
                             onChange,
-                            () => onPreparing(false),
+                            {
+                                files: [nextFile],
+                                onSettled: () => onPreparing(false),
+                            },
                         );
                     }}
                 />
@@ -161,11 +173,10 @@ export function ImagePicker({
                     </button>
                 </>
             )}
-            {photo.pending && (
-                <span role="status" className="text-xs">
-                    Preparing photo…
-                </span>
-            )}
+            {photo.previews.map(({ file, image }) => (
+                <PhotoThumbnail key={file.name} file={file} image={image} />
+            ))}
+            {photo.pending && <PhotoUploadFeedback message={photo.message} />}
             {photo.error && (
                 <span role="alert" className="text-xs">
                     {photo.error}

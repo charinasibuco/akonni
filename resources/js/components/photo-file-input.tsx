@@ -1,5 +1,9 @@
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
 import { photoAcceptWithGif, preparePhoto } from '@/lib/prepare-photo';
+import {
+    PhotoThumbnail,
+    PhotoUploadFeedback,
+} from '@/components/photo-upload-feedback';
 
 export default function PhotoFileInput({
     required,
@@ -12,7 +16,8 @@ export default function PhotoFileInput({
     className?: string;
     onPhoto: (file: File | null) => void;
 }) {
-    const { pending, error, prepare, reset, limits } = usePhotoPreparation();
+    const { pending, error, message, previews, prepare, reset, limits } =
+        usePhotoPreparation();
     return (
         <>
             <input
@@ -32,11 +37,13 @@ export default function PhotoFileInput({
                         return;
                     }
                     await prepare(
-                        () => preparePhoto(file, limits.profile, true),
+                        (report) =>
+                            preparePhoto(file, limits.profile, true, report),
                         (photo) => {
                             input.setCustomValidity('');
                             onPhoto(photo);
                         },
+                        { files: [file] },
                     );
                     if (
                         input.files?.[0] === file &&
@@ -47,7 +54,18 @@ export default function PhotoFileInput({
                     }
                 }}
             />
-            {pending && <span role="status">Preparing photo…</span>}
+            {pending && (
+                <span className="flex items-center gap-2">
+                    {previews.map(({ file, image }) => (
+                        <PhotoThumbnail
+                            key={file.name}
+                            file={file}
+                            image={image}
+                        />
+                    ))}
+                    <PhotoUploadFeedback message={message} />
+                </span>
+            )}
             {error && <span role="alert">{error}</span>}
         </>
     );

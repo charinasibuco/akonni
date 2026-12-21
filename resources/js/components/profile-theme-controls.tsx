@@ -1,4 +1,5 @@
 import WallpaperCrop from '@/components/wallpaper-crop';
+import type { PhotoPreparationState } from '@/hooks/use-photo-preparation';
 import {
     bodyFonts,
     motionEffects,
@@ -52,7 +53,7 @@ export default function ProfileThemeControls({
     onChange,
 }: {
     onWallpaper: (file: File | null) => void;
-    wallpaperPreparation: { pending: boolean; error: string };
+    wallpaperPreparation: PhotoPreparationState;
     styles: ProfileThemeStyles;
     presets: DatabaseThemePreset[];
     motion: { paused: boolean; toggle: () => void };

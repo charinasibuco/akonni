@@ -75,6 +75,7 @@ class ProfileController extends Controller
                 'kind' => $post->kind,
                 'body' => $post->body,
                 'imageUrls' => $post->imageUrls(),
+                'photos' => $post->galleryPhotos(),
                 'createdAt' => $post->created_at?->toIso8601String(),
                 'author' => [
                     'name' => $post->author->name,

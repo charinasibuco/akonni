@@ -1,3 +1,5 @@
+import type { HeicDecoderResult } from './heic-decoder.worker';
+
 const mebibyte = 1024 * 1024;
 export const photoAccept =
     'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
@@ -12,13 +14,39 @@ const formats: Record<string, string> = {
     'image/heif': 'heif',
 };
 
+export type PhotoPreparationUpdate = {
+    message: string;
+    preview?: { file: File; image: Blob };
+};
+type ReportPreparation = (update: PhotoPreparationUpdate) => void;
+
 function encode(canvas: HTMLCanvasElement, type: string, quality: number) {
-    return new Promise<Blob | null>((resolve) => {
-        canvas.toBlob(resolve, type, quality);
+    return new Promise<Blob | null>((resolve, reject) => {
+        const timer = setTimeout(
+            () =>
+                reject(
+                    new Error(
+                        'The photo took too long to prepare. Try again or choose a smaller copy.',
+                    ),
+                ),
+            8000,
+        );
+        canvas.toBlob(
+            (blob) => {
+                clearTimeout(timer);
+                resolve(blob);
+            },
+            type,
+            quality,
+        );
     });
 }
 
-async function decodeHeic(file: File): Promise<ImageBitmap> {
+async function decodeHeic(
+    file: File,
+    report?: ReportPreparation,
+): Promise<ImageBitmap | ImageData> {
+    report?.({ message: 'Loading HEIC converter…' });
     const worker = new Worker(
         new URL('./heic-decoder.worker.ts', import.meta.url),
         {
@@ -28,20 +56,30 @@ async function decodeHeic(file: File): Promise<ImageBitmap> {
     let timeout: ReturnType<typeof setTimeout> | undefined;
 
     try {
-        return await new Promise<ImageBitmap>((resolve, reject) => {
+        return await new Promise<ImageBitmap | ImageData>((resolve, reject) => {
             const fail = () =>
                 reject(
                     new Error(
                         'This HEIC photo could not be converted. Try a JPG or PNG copy.',
                     ),
                 );
-            worker.onmessage = ({ data }: MessageEvent<ImageBitmap | null>) => {
-                if (data) resolve(data);
+            worker.onmessage = ({ data }: MessageEvent<HeicDecoderResult>) => {
+                if (data === 'decoding')
+                    report?.({ message: 'Decoding HEIC photo…' });
+                else if (data) resolve(data);
                 else fail();
             };
             worker.onerror = fail;
             worker.onmessageerror = fail;
-            timeout = setTimeout(fail, 45_000);
+            timeout = setTimeout(
+                () =>
+                    reject(
+                        new Error(
+                            'HEIC conversion timed out. Try again or choose a JPG or PNG copy.',
+                        ),
+                    ),
+                30_000,
+            );
             worker.postMessage(file);
         });
     } finally {
@@ -54,6 +92,7 @@ export async function preparePhoto(
     file: File,
     limit: number,
     allowGif = false,
+    report?: ReportPreparation,
 ): Promise<File> {
     if (limit <= 0) throw new Error('Photo uploads are unavailable right now.');
     const detectedType = file.type.toLowerCase();
@@ -87,11 +126,20 @@ export async function preparePhoto(
     );
     const image = new Image();
     const canvas = document.createElement('canvas');
-    let decoded: ImageBitmap | undefined;
+    let decoded: ImageBitmap | HTMLCanvasElement | undefined;
     try {
+        report?.({ message: 'Opening photo…' });
         const loaded = await new Promise<boolean>((resolve) => {
-            image.onload = () => resolve(true);
-            image.onerror = () => resolve(false);
+            const timer = setTimeout(
+                () => resolve(false),
+                phoneFormat ? 1800 : 10_000,
+            );
+            const done = (success: boolean) => {
+                clearTimeout(timer);
+                resolve(success);
+            };
+            image.onload = () => done(true);
+            image.onerror = () => done(false);
             image.src = url;
         });
         if (!loaded) {
@@ -99,7 +147,21 @@ export async function preparePhoto(
                 throw new Error(
                     'This photo could not be opened. Try a different image.',
                 );
-            decoded = await decodeHeic(file);
+            image.removeAttribute('src');
+            const result = await decodeHeic(file, report);
+            if (result instanceof ImageData) {
+                decoded = document.createElement('canvas');
+                decoded.width = result.width;
+                decoded.height = result.height;
+                const pixels = decoded.getContext('2d');
+                if (!pixels)
+                    throw new Error(
+                        'This browser could not prepare the HEIC photo.',
+                    );
+                pixels.putImageData(result, 0, 0);
+            } else {
+                decoded = result;
+            }
         }
         const width = decoded?.width ?? image.naturalWidth;
         const height = decoded?.height ?? image.naturalHeight;
@@ -115,6 +177,27 @@ export async function preparePhoto(
             throw new Error('This browser could not resize the photo.');
         const outputType =
             type === 'image/png' || phoneFormat ? 'image/webp' : type;
+        if (phoneFormat && report) {
+            const scale = Math.min(1, 120 / Math.max(width, height));
+            canvas.width = Math.max(1, Math.round(width * scale));
+            canvas.height = Math.max(1, Math.round(height * scale));
+            context.drawImage(
+                decoded ?? image,
+                0,
+                0,
+                canvas.width,
+                canvas.height,
+            );
+            const thumbnail = await encode(canvas, 'image/webp', 0.75).catch(
+                () => null,
+            );
+            if (thumbnail)
+                report({
+                    message: 'Optimizing photo…',
+                    preview: { file, image: thumbnail },
+                });
+        }
+        report?.({ message: 'Optimizing photo…' });
         let scale = Math.min(
             1,
             8192 / Math.max(width, height),
@@ -166,8 +249,10 @@ export async function preparePhoto(
         );
     } finally {
         URL.revokeObjectURL(url);
-        decoded?.close();
-        image.src = '';
+        if (decoded instanceof HTMLCanvasElement)
+            decoded.width = decoded.height = 0;
+        else decoded?.close();
+        image.removeAttribute('src');
         canvas.width = canvas.height = 0;
     }
 }
@@ -175,10 +260,22 @@ export async function preparePhoto(
 export async function preparePostPhotos(
     files: File[],
     limits: { attachment: number; postTotal: number },
+    report?: ReportPreparation,
 ): Promise<File[]> {
     const photos = [];
     for (const file of files) {
-        photos.push(await preparePhoto(file, limits.attachment));
+        const photo = await preparePhoto(
+            file,
+            limits.attachment,
+            false,
+            report,
+        );
+        photos.push(photo);
+        if (photo !== file)
+            report?.({
+                message: 'Preparing photos…',
+                preview: { file, image: photo },
+            });
     }
     if (photos.reduce((sum, photo) => sum + photo.size, 0) <= limits.postTotal)
         return photos;
@@ -190,7 +287,12 @@ export async function preparePostPhotos(
     for (const [position, { photo, index }] of bySize.entries()) {
         const budget = Math.floor(remaining / (photos.length - position));
         if (photo.size > budget)
-            photos[index] = await preparePhoto(files[index], budget);
+            photos[index] = await preparePhoto(
+                files[index],
+                budget,
+                false,
+                report,
+            );
         remaining -= photos[index].size;
     }
     return photos;

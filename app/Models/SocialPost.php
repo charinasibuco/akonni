@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['user_id', 'profile_user_id', 'kind', 'visibility', 'body', 'approved_at', 'image_path', 'extra_image_paths'])]
+#[Fillable(['user_id', 'profile_user_id', 'kind', 'visibility', 'body', 'approved_at', 'image_path', 'extra_image_paths', 'photo_details'])]
 class SocialPost extends Model
 {
     /** @use HasFactory<SocialPostFactory> */
@@ -20,7 +20,7 @@ class SocialPost extends Model
     {
         static::deleting(function (SocialPost $post): void {
             $paths = $post->comments()->whereNotNull('image_path')->pluck('image_path');
-            $paths = $paths->merge($post->imagePaths());
+            $paths = $paths->merge($post->storedImagePaths());
             if ($paths->isNotEmpty()) {
                 Storage::disk()->delete($paths->all());
             }
@@ -44,6 +44,28 @@ class SocialPost extends Model
         return array_map(fn (int $index): string => $index === 0
             ? route('media.post-image', $this)
             : route('media.post-image', [$this, $index]), array_keys($this->imagePaths()));
+    }
+
+    /** @return list<array{url: string, thumbnailUrl: string|null, width: int|null, height: int|null}> */
+    public function galleryPhotos(): array
+    {
+        return array_map(function (string $url, int $index): array {
+            $details = $this->photo_details[$index] ?? [];
+
+            return [
+                'url' => $url,
+                'thumbnailUrl' => isset($details['thumbnail'])
+                    ? route('media.post-image', [$this, 'index' => $index, 'thumbnail' => 1]) : null,
+                'width' => $details['width'] ?? null,
+                'height' => $details['height'] ?? null,
+            ];
+        }, $this->imageUrls(), array_keys($this->imagePaths()));
+    }
+
+    /** @return list<string> */
+    public function storedImagePaths(): array
+    {
+        return [...$this->imagePaths(), ...array_column($this->photo_details ?? [], 'thumbnail')];
     }
 
     public function author(): BelongsTo
@@ -70,6 +92,6 @@ class SocialPost extends Model
 
     protected function casts(): array
     {
-        return ['approved_at' => 'datetime', 'extra_image_paths' => 'array'];
+        return ['approved_at' => 'datetime', 'extra_image_paths' => 'array', 'photo_details' => 'array'];
     }
 }

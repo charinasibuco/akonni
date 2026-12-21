@@ -1,5 +1,9 @@
 ﻿import { useForm } from '@inertiajs/react';
 import { Camera } from 'lucide-react';
+import {
+    PhotoThumbnail,
+    PhotoUploadFeedback,
+} from '@/components/photo-upload-feedback';
 import { useEffect, useRef, useState } from 'react';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
 import { photoAcceptWithGif, preparePhoto } from '@/lib/prepare-photo';
@@ -416,8 +420,13 @@ export default function AvatarEditor({
                                             (isGif ? 0 : reserve),
                                     );
                                     void photo.prepare(
-                                        () =>
-                                            preparePhoto(selected, limit, true),
+                                        (report) =>
+                                            preparePhoto(
+                                                selected,
+                                                limit,
+                                                true,
+                                                report,
+                                            ),
                                         (prepared) => {
                                             setUsingSaved(false);
                                             setCrop(initialCrop);
@@ -427,6 +436,7 @@ export default function AvatarEditor({
                                             });
                                             setFile(prepared);
                                         },
+                                        { files: [selected] },
                                     );
                                 }}
                             />
@@ -437,8 +447,21 @@ export default function AvatarEditor({
                                 full picture.
                             </p>
                         )}
-                        {photo.pending && (
-                            <p role="status">Preparing picture…</p>
+                        {(photo.pending || form.processing) && (
+                            <div className="flex items-center gap-2">
+                                {photo.previews.map(({ file, image }) => (
+                                    <PhotoThumbnail
+                                        key={file.name}
+                                        file={file}
+                                        image={image}
+                                    />
+                                ))}
+                                <PhotoUploadFeedback
+                                    message={photo.message}
+                                    uploading={form.processing}
+                                    percentage={form.progress?.percentage}
+                                />
+                            </div>
                         )}
                         {(photo.error ||
                             form.errors.avatar ||

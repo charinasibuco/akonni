@@ -132,7 +132,7 @@ class User extends Authenticatable
                 $user->avatar_original_path,
                 $user->profile_cover['path'] ?? null,
             ])
-                ->merge(SocialPost::query()->where(fn ($query) => $query->where('user_id', $user->id)->orWhere('profile_user_id', $user->id))->whereNotNull('image_path')->get(['image_path', 'extra_image_paths'])->flatMap(fn (SocialPost $post): array => $post->imagePaths()))
+                ->merge(SocialPost::query()->where(fn ($query) => $query->where('user_id', $user->id)->orWhere('profile_user_id', $user->id))->whereNotNull('image_path')->get(['image_path', 'extra_image_paths', 'photo_details'])->flatMap(fn (SocialPost $post): array => $post->storedImagePaths()))
                 ->merge(PostComment::query()->where(fn ($query) => $query->where('user_id', $user->id)
                     ->orWhereIn('social_post_id', SocialPost::query()->where('user_id', $user->id)->orWhere('profile_user_id', $user->id)->select('id')))
                     ->whereNotNull('image_path')->pluck('image_path'))

@@ -244,6 +244,36 @@ it('supports image-only posts and replies while protecting private and blocked i
     Storage::assertMissing([$post->image_path, $reply->image_path]);
 });
 
+it('stores ordered photo details and protects thumbnail and original access', function () {
+    Storage::fake();
+    $author = User::factory()->create();
+    $visitor = User::factory()->create();
+    $this->actingAs($author)->post(route('posts.store'), [
+        'visibility' => 'private',
+        'images' => [
+            UploadedFile::fake()->image('portrait.jpg', 1200, 1800),
+            UploadedFile::fake()->image('landscape.jpg', 320, 180),
+            UploadedFile::fake()->image('square.jpg', 300, 300),
+            UploadedFile::fake()->image('portrait-two.jpg', 180, 320),
+            UploadedFile::fake()->image('landscape-two.jpg', 300, 200),
+        ],
+    ])->assertSessionHasNoErrors();
+    $post = SocialPost::query()->where('user_id', $author->id)->sole();
+    $gallery = $post->galleryPhotos();
+    expect(array_column($gallery, 'width'))->toBe([1200, 320, 300, 180, 300])
+        ->and(array_column($gallery, 'height'))->toBe([1800, 180, 300, 320, 200]);
+    $thumbnail = $gallery[0]['thumbnailUrl'];
+    expect($thumbnail)->not->toBeNull()->and($gallery[1]['thumbnailUrl'])->toBeNull();
+    $this->get($thumbnail)->assertOk()->assertHeader('Content-Type', 'image/webp');
+    $this->get($gallery[4]['url'])->assertOk();
+    $this->actingAs($visitor)->get($thumbnail)->assertNotFound();
+    $this->get($gallery[4]['url'])->assertNotFound();
+
+    $paths = $post->storedImagePaths();
+    $this->actingAs($author)->delete(route('posts.destroy', $post))->assertRedirect();
+    Storage::assertMissing($paths);
+});
+
 it('stores multiple post photos in order and applies post visibility to each photo', function () {
     Storage::fake();
     $author = User::factory()->create();
@@ -251,7 +281,7 @@ it('stores multiple post photos in order and applies post visibility to each pho
     $store = route('posts.store');
     $this->actingAs($author)->post($store, [
         'visibility' => 'private',
-        'images' => array_map(fn (int $number) => UploadedFile::fake()->image("photo-{$number}.png"), range(1, 5)),
+        'images' => array_map(fn (int $number) => UploadedFile::fake()->image("photo-{$number}.png"), range(1, 11)),
     ])->assertSessionHasErrors('images');
     $this->post($store, [
         'visibility' => 'private',

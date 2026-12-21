@@ -1,4 +1,4 @@
-import { PostPhotos } from '@/components/post-photos';
+import { PostPhotos, type GalleryPhoto } from '@/components/post-photos';
 import PostActions from '@/components/post-actions';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { index as albumsIndex } from '@/routes/albums';
@@ -20,6 +20,7 @@ import { Card, Person, PostForm } from '@/pages/social/ui';
 import type { DashboardInvitation } from '@/types';
 type Activity = {
     imageUrls: string[];
+    photos: GalleryPhoto[];
     soundtrack: Soundtrack | null;
     theme: Record<string, string | number | null> | null;
     id: number;
@@ -104,7 +105,7 @@ function FeedPost({
                 </div>
             </div>
             <p className="my-2 whitespace-pre-wrap">{post.body}</p>
-            <PostPhotos urls={post.imageUrls} />
+            <PostPhotos photos={post.photos} urls={post.imageUrls} />
             <small className="myvibe-muted text-slate-400">
                 {post.createdAt}
             </small>

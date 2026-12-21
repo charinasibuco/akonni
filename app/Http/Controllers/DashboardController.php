@@ -72,6 +72,7 @@ class DashboardController extends Controller
                 'discussion' => $discussions->discussion($post),
                 'body' => $post->body,
                 'imageUrls' => $post->imageUrls(),
+                'photos' => $post->galleryPhotos(),
                 'soundtrack' => $soundtrack ? [...$soundtrack, 'autoplay' => false] : null,
                 'theme' => isset($themes[$post->user_id]) ? Arr::only($themes[$post->user_id]->styles, [
                     'background_image', 'wallpaper_url', 'wallpaper_x', 'wallpaper_y',

@@ -3,6 +3,7 @@ import { useProfileMotion } from '@/hooks/use-profile-motion';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
+import { PhotoUploadFeedback } from '@/components/photo-upload-feedback';
 import { preparePhoto } from '@/lib/prepare-photo';
 import ProfileThemeControls from '@/components/profile-theme-controls';
 import ProfileThemePreview from '@/components/profile-theme-preview';
@@ -74,6 +75,9 @@ export default function Customize({
     const [tab, setTab] = useState<Tab>(activeTheme ? 'saved' : 'templates');
     const [busy, setBusy] = useState(false);
     const wallpaper = usePhotoPreparation();
+    const [wallpaperUpload, setWallpaperUpload] = useState<{
+        percentage?: number;
+    }>();
     const [message, setMessage] = useState('');
     const dialog = useRef<HTMLDialogElement>(null);
     const motion = useProfileMotion();
@@ -90,8 +94,15 @@ export default function Customize({
     function setWallpaper(file: File | null) {
         if (file) {
             void wallpaper.prepare(
-                () => preparePhoto(file, wallpaper.limits.attachment),
+                (report) =>
+                    preparePhoto(
+                        file,
+                        wallpaper.limits.attachment,
+                        false,
+                        report,
+                    ),
                 applyWallpaper,
+                { files: [file] },
             );
         } else {
             wallpaper.reset();
@@ -162,8 +173,18 @@ export default function Customize({
             onError: () => setTab('customize'),
             preserveScroll: true,
             preserveState: true,
-            onStart: () => setBusy(true),
-            onFinish: () => setBusy(false),
+            onStart: () => {
+                setBusy(true);
+                if (draft.wallpaper) setWallpaperUpload({});
+            },
+            onProgress: (progress?: { percentage?: number }) => {
+                if (draft.wallpaper)
+                    setWallpaperUpload({ percentage: progress?.percentage });
+            },
+            onFinish: () => {
+                setBusy(false);
+                setWallpaperUpload(undefined);
+            },
             onSuccess: (page: { props: Record<string, unknown> }) => {
                 const nextThemes = receiveThemes(page);
                 const previousIds = new Set(themes.map((theme) => theme.id));
@@ -653,6 +674,12 @@ export default function Customize({
                             </div>
                         </div>
                         <footer className="myvibe-editor-actions">
+                            {wallpaperUpload && (
+                                <PhotoUploadFeedback
+                                    uploading
+                                    percentage={wallpaperUpload.percentage}
+                                />
+                            )}
                             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                 <p role="status">
                                     {dirty || selectedTemplate

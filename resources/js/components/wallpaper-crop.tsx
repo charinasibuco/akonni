@@ -1,4 +1,9 @@
 import { photoAccept } from '@/lib/prepare-photo';
+import {
+    PhotoThumbnail,
+    PhotoUploadFeedback,
+} from '@/components/photo-upload-feedback';
+import type { PhotoPreparationState } from '@/hooks/use-photo-preparation';
 import { useState } from 'react';
 import type { ProfileThemeStyles } from '@/lib/profile-theme';
 
@@ -11,7 +16,7 @@ export default function WallpaperCrop({
     styles: ProfileThemeStyles;
     onChange: (styles: ProfileThemeStyles) => void;
     onWallpaper: (file: File | null) => void;
-    preparation: { pending: boolean; error: string };
+    preparation: PhotoPreparationState;
 }) {
     const [phone, setPhone] = useState(
         () =>
@@ -47,7 +52,18 @@ export default function WallpaperCrop({
                 who can view your profile can see the uploaded photo. Shared
                 theme copies exclude it.
             </p>
-            {preparation.pending && <p role="status">Preparing photo…</p>}
+            {preparation.pending && (
+                <div className="flex items-center gap-2">
+                    {preparation.previews.map(({ file, image }) => (
+                        <PhotoThumbnail
+                            key={file.name}
+                            file={file}
+                            image={image}
+                        />
+                    ))}
+                    <PhotoUploadFeedback message={preparation.message} />
+                </div>
+            )}
             {preparation.error && <p role="alert">{preparation.error}</p>}
             {styles.wallpaper_url && (
                 <fieldset className="grid min-w-0 gap-3 rounded-xl border border-current/20 p-3">

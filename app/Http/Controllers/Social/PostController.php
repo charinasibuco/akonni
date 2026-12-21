@@ -7,6 +7,7 @@ use App\Models\SocialPost;
 use App\Models\User;
 use App\Notifications\SocialActivityNotification;
 use App\Services\DiscussionImage;
+use App\Services\PostPhotoDetails;
 use App\Services\ProfileAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class PostController extends Controller
         $validated = $request->validate([
             'body' => ['nullable', 'required_without_all:image,images', 'string', 'max:1000'],
             'image' => ['nullable', 'prohibits:images', ...DiscussionImage::FILE_RULES],
-            'images' => ['nullable', 'array', 'list', 'max:4', 'prohibits:image'],
+            'images' => ['nullable', 'array', 'list', 'max:10', 'prohibits:image'],
             'images.*' => ['required', ...DiscussionImage::FILE_RULES],
             'visibility' => ['required', 'in:public,friends,private'],
         ]);
@@ -30,13 +31,14 @@ class PostController extends Controller
             throw ValidationException::withMessages(['images' => 'The photos must be 6 MB or less combined.']);
         }
 
-        DiscussionImage::attachMany($images, fn (array $paths): SocialPost => SocialPost::query()->create([
+        PostPhotoDetails::attach($images, fn (array $paths, array $details): SocialPost => SocialPost::query()->create([
             'user_id' => $request->user()->id,
             'kind' => 'post',
             'visibility' => $validated['visibility'],
             'body' => $validated['body'] ?? '',
             'image_path' => $paths[0] ?? null,
             'extra_image_paths' => array_slice($paths, 1) ?: null,
+            'photo_details' => $details ?: null,
         ]));
 
         return back();
