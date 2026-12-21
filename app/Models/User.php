@@ -33,7 +33,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $avatar_path
  * @property string|null $avatar_original_path
  * @property array{x: float, y: float, zoom: float}|null $avatar_crop
- * @property array{source: string, path: string|null, x: int, y: int}|null $profile_cover
+ * @property array{source: string, path: string|null, x: int, y: int, fit?: string}|null $profile_cover
  * @property bool $profile_is_private
  * @property bool $show_online_status
  * @property bool $allow_profile_visits
@@ -95,7 +95,7 @@ class User extends Authenticatable
         'blue-sadness' => 'Blue Sadness',
     ];
 
-    /** @return array{source: string, url: string|null, x: int, y: int} */
+    /** @return array{source: string, url: string|null, x: int, y: int, fit: string} */
     public function profileCover(): array
     {
         $cover = $this->profile_cover;
@@ -110,6 +110,7 @@ class User extends Authenticatable
             },
             'x' => $cover['x'] ?? 50,
             'y' => $cover['y'] ?? 50,
+            'fit' => $source === 'upload' ? ($cover['fit'] ?? 'contain') : 'cover',
         ];
     }
 

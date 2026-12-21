@@ -61,6 +61,7 @@ class ProfileSettingsController extends Controller
             ],
             'x' => ['required', 'integer', 'between:0,100'],
             'y' => ['required', 'integer', 'between:0,100'],
+            'fit' => ['sometimes', Rule::in(['contain', 'cover'])],
         ]);
 
         $path = $data['source'] === 'upload' ? $oldPath : null;
@@ -76,6 +77,9 @@ class ProfileSettingsController extends Controller
             'path' => $path,
             'x' => (int) $data['x'],
             'y' => (int) $data['y'],
+            'fit' => $data['source'] === 'upload'
+                ? ($data['fit'] ?? $user->profile_cover['fit'] ?? 'contain')
+                : 'cover',
         ];
         $user->save();
 

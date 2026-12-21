@@ -4,7 +4,7 @@ import { ImagePlus } from 'lucide-react';
 import { PostPhotoPreview } from '@/components/post-photos';
 import { EmojiPicker } from '@/components/discussion-input-tools';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
-import { preparePostPhotos } from '@/lib/prepare-photo';
+import { photoAccept, preparePostPhotos } from '@/lib/prepare-photo';
 import { store as storePost } from '@/routes/posts';
 import MemberAvatar from '@/components/member-avatar';
 import { Head, Link } from '@inertiajs/react';
@@ -160,6 +160,8 @@ export function PostForm() {
     const uploadError = Object.entries(form.errors).find(
         ([key]) => key === 'images' || key.startsWith('images.'),
     )?.[1];
+    const composerError =
+        photoError || photos.error || uploadError || form.errors.body;
 
     function photoKey(file: File) {
         return JSON.stringify([file.name, file.size, file.lastModified]);
@@ -206,33 +208,76 @@ export function PostForm() {
                 });
             }}
         >
-            <textarea
-                ref={field}
-                name="body"
-                aria-label="Share an update"
-                value={form.data.body}
-                onChange={(event) =>
-                    form.setData('body', event.currentTarget.value)
-                }
-                maxLength={1000}
-                placeholder="What’s your vibe today?"
-                className="min-h-24 rounded-2xl border border-slate-200 p-3"
-            />
+            <div className="flex h-36 min-w-0 flex-col overflow-hidden rounded-2xl border border-(--myvibe-panel-border,#e2e8f0) bg-(--myvibe-input-background,white) focus-within:outline-2 focus-within:outline-(--myvibe-focus-ring,#7354b8)">
+                <textarea
+                    ref={field}
+                    name="body"
+                    aria-label="Share an update"
+                    value={form.data.body}
+                    onChange={(event) =>
+                        form.setData('body', event.currentTarget.value)
+                    }
+                    maxLength={1000}
+                    placeholder="What’s your vibe today?"
+                    className="min-h-0 w-full flex-1 resize-none border-0 bg-transparent p-3 outline-none!"
+                />
+                {form.data.images.length > 0 && (
+                    <ul
+                        aria-label="Selected photos"
+                        className="flex shrink-0 gap-2 overflow-x-auto px-3 py-2"
+                    >
+                        {form.data.images.map((file, index) => (
+                            <PostPhotoPreview
+                                key={photoKey(file)}
+                                file={file}
+                                remove={() => {
+                                    photos.reset();
+                                    originals.current =
+                                        originals.current.filter(
+                                            (_, position) => position !== index,
+                                        );
+                                    setPhotoError('');
+                                    form.clearErrors();
+                                    form.setData(
+                                        'images',
+                                        form.data.images.filter(
+                                            (image) => image !== file,
+                                        ),
+                                    );
+                                }}
+                            />
+                        ))}
+                    </ul>
+                )}
+                {photos.pending && (
+                    <p role="status" className="myvibe-muted px-3 pb-2 text-sm">
+                        Preparing photos…
+                    </p>
+                )}
+                {composerError && (
+                    <p
+                        role="alert"
+                        className="max-h-10 shrink-0 overflow-y-auto px-3 pb-2 text-sm"
+                    >
+                        {composerError}
+                    </p>
+                )}
+            </div>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <EmojiPicker
                     field={field}
                     onChange={(value) => form.setData('body', value)}
                 />
                 <label
-                    className="myvibe-secondary grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg focus-within:outline-2 focus-within:outline-offset-2"
+                    className="myvibe-secondary relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg focus-within:outline-2 focus-within:outline-offset-2"
                     title="Add up to 4 photos"
                 >
                     <ImagePlus size={19} aria-hidden="true" />
                     <input
                         type="file"
-                        className="sr-only"
+                        className="absolute inset-0 size-full cursor-pointer opacity-0!"
                         aria-label="Add photos"
-                        accept="image/jpeg,image/png,image/webp"
+                        accept={photoAccept}
                         multiple
                         disabled={photos.pending || form.processing}
                         onChange={(event) => {
@@ -268,49 +313,6 @@ export function PostForm() {
                     Share update
                 </button>
             </div>
-            {form.data.images.length > 0 && (
-                <ul
-                    aria-label="Selected photos"
-                    className="flex flex-wrap gap-3 pt-1.5"
-                >
-                    {form.data.images.map((file, index) => (
-                        <PostPhotoPreview
-                            key={photoKey(file)}
-                            file={file}
-                            remove={() => {
-                                photos.reset();
-                                originals.current = originals.current.filter(
-                                    (_, position) => position !== index,
-                                );
-                                setPhotoError('');
-                                form.clearErrors();
-                                form.setData(
-                                    'images',
-                                    form.data.images.filter(
-                                        (image) => image !== file,
-                                    ),
-                                );
-                            }}
-                        />
-                    ))}
-                </ul>
-            )}
-            {photos.pending && (
-                <p role="status" className="text-sm">
-                    Preparing photos…
-                </p>
-            )}
-            {(photoError ||
-                photos.error ||
-                uploadError ||
-                form.errors.body) && (
-                <p role="alert" className="text-sm">
-                    {photoError ||
-                        photos.error ||
-                        uploadError ||
-                        form.errors.body}
-                </p>
-            )}
         </form>
     );
 }

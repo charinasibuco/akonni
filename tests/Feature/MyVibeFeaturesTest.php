@@ -706,6 +706,7 @@ it('shares only opted-in profile visits and skips background previews', function
     expect($viewer->refresh()->share_profile_visits_from)->toBeNull();
     $this->actingAs($viewer)->get($profile)->assertOk();
     $this->assertDatabaseMissing('profile_visits', ['visitor_user_id' => $viewer->id]);
+    expect($owner->notifications()->count())->toBe(0);
     ProfileVisit::factory()->create([
         'profile_user_id' => $owner->id, 'visitor_user_id' => $viewer->id, 'visited_at' => now()->subDay(),
     ]);
@@ -715,10 +716,47 @@ it('shares only opted-in profile visits and skips background previews', function
 
     $this->actingAs($viewer->fresh())->withHeaders(['Purpose' => 'prefetch'])->get($profile)->assertOk();
     $getVisitors()->assertInertia(fn (Assert $page) => $page->has('visitors', 0));
+    expect($owner->notifications()->count())->toBe(0);
     $this->flushHeaders();
     $this->actingAs($viewer->fresh())->get($profile)->assertOk();
     $getVisitors()->assertInertia(fn (Assert $page) => $page->where('visitors.0.username', $viewer->username));
+    $this->get(route('notifications.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('unreadCount', 1)
+        ->where('notifications.0.data.activity', 'profile_visit')
+        ->where('notifications.0.data.actor_id', $viewer->id)
+        ->where('notifications.0.data.message', $viewer->name.' visited your profile.')
+        ->where('notifications.0.data.url', route('profiles.show', $viewer->username)));
+    $this->getJson(route('notifications.counts'))->assertOk()->assertJsonPath('notifications', 1);
+    expect($viewer->notifications()->count())->toBe(0);
 
     $this->actingAs($viewer->fresh())->patch($setting, ['share_profile_visits' => false])->assertSessionHasNoErrors();
+    $this->travel(6)->minutes();
+    $this->actingAs($viewer->fresh())->get($profile)->assertOk();
     $getVisitors()->assertInertia(fn (Assert $page) => $page->has('visitors', 0));
+    expect($owner->notifications()->count())->toBe(1);
+});
+
+it('groups quick repeat profile visits and respects the profile owner’s privacy', function () {
+    $owner = User::factory()->create(['allow_profile_visits' => false]);
+    $viewer = User::factory()->create(['share_profile_visits_from' => now()->subMinute()]);
+    $profile = route('profiles.show', $owner->username);
+
+    $this->actingAs($viewer)->get($profile)->assertOk();
+    expect($owner->notifications()->count())->toBe(0);
+    $owner->update(['allow_profile_visits' => true, 'profile_is_private' => true]);
+    $this->get($profile)->assertNotFound();
+    expect($owner->notifications()->count())->toBe(0);
+
+    $owner->update(['profile_is_private' => false]);
+    $this->head($profile)->assertOk();
+    expect($owner->notifications()->count())->toBe(0);
+    $this->get($profile)->assertOk();
+    $this->travel(2)->minutes();
+    $this->get($profile)->assertOk();
+    expect($owner->notifications()->count())->toBe(1);
+
+    $this->travel(6)->minutes();
+    $this->get($profile)->assertOk();
+    expect($owner->notifications()->count())->toBe(2);
+    expect(ProfileVisit::query()->where('profile_user_id', $owner->id)->count())->toBe(1);
 });

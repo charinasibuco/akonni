@@ -2,7 +2,7 @@
 import { Camera } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
-import { preparePhoto } from '@/lib/prepare-photo';
+import { photoAcceptWithGif, preparePhoto } from '@/lib/prepare-photo';
 import { avatar } from '@/routes/profile-settings';
 
 export type AvatarCrop = { x: number; y: number; zoom: number };
@@ -393,7 +393,7 @@ export default function AvatarEditor({
                             <input
                                 type="file"
                                 className="w-full min-w-0 file:mr-2 file:cursor-pointer file:font-bold"
-                                accept="image/jpeg,image/png,image/webp,image/gif"
+                                accept={photoAcceptWithGif}
                                 disabled={busy}
                                 onChange={(event) => {
                                     const selected =

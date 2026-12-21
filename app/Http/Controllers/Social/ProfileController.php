@@ -9,11 +9,13 @@ use App\Models\ProfileVisit;
 use App\Models\SocialPost;
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Notifications\SocialActivityNotification;
 use App\Services\FriendDirectory;
 use App\Services\PostDiscussions;
 use App\Services\ProfileAccess;
 use App\Services\ProfileSoundtrack;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -37,18 +39,12 @@ class ProfileController extends Controller
 
         $isOwner = $viewer?->is($user) ?? false;
         $previewing = $request->routeIs('profiles.preview');
-        if ($viewer && ! $previewing && ! $request->prefetch()) {
+        if ($viewer && $request->isMethod('GET') && ! $previewing && ! $request->prefetch()) {
             $activeUser = $isOwner ? $user : $viewer;
             $activeUser->forceFill(['last_active_at' => now()])->save();
 
             if (! $isOwner && $user->allow_profile_visits && $viewer->share_profile_visits_from !== null) {
-                ProfileVisit::query()->updateOrCreate(
-                    [
-                        'profile_user_id' => $user->id,
-                        'visitor_user_id' => $viewer->id,
-                    ],
-                    ['visited_at' => now()],
-                );
+                $this->recordSharedVisit($user, $viewer);
             }
         }
 
@@ -73,6 +69,7 @@ class ProfileController extends Controller
         $posts = $posts
             ->map(fn (SocialPost $post): array => [
                 'id' => $post->id,
+                'canManage' => $post->kind === 'post' && $post->user_id === $viewer?->id,
                 'discussion' => $discussions->discussion($post),
                 'visibility' => $post->visibility,
                 'kind' => $post->kind,
@@ -220,5 +217,36 @@ class ProfileController extends Controller
                     ])
                 : [],
         ]);
+    }
+
+    private function recordSharedVisit(User $owner, User $viewer): void
+    {
+        DB::transaction(function () use ($owner, $viewer): void {
+            $members = User::query()->whereKey([$owner->id, $viewer->id])
+                ->orderBy('id')->lockForUpdate()
+                ->get(['id', 'allow_profile_visits', 'share_profile_visits_from'])->keyBy('id');
+            if (! $members->get($owner->id)?->allow_profile_visits ||
+                $members->get($viewer->id)?->share_profile_visits_from === null) {
+                return;
+            }
+
+            $now = now();
+            $visit = ProfileVisit::query()->firstOrNew([
+                'profile_user_id' => $owner->id,
+                'visitor_user_id' => $viewer->id,
+            ]);
+            $newVisit = ! $visit->exists || $visit->visited_at->lte($now->copy()->subMinutes(5));
+            $visit->visited_at = $now;
+            $visit->save();
+
+            if ($newVisit) {
+                $owner->notify(new SocialActivityNotification(
+                    'profile_visit',
+                    $viewer,
+                    $viewer->name.' visited your profile.',
+                    route('profiles.show', $viewer->username),
+                ));
+            }
+        }, attempts: 3);
     }
 }

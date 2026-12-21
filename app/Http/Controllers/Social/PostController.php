@@ -68,6 +68,24 @@ class PostController extends Controller
         return back();
     }
 
+    public function update(Request $request, SocialPost $socialPost): RedirectResponse
+    {
+        abort_unless($socialPost->user_id === $request->user()->id, 403);
+        abort_unless($socialPost->kind === 'post', 404);
+
+        $validated = $request->validate([
+            'body' => [$socialPost->image_path ? 'present' : 'required', 'nullable', 'string', 'max:1000'],
+            'visibility' => ['required', 'in:public,friends,private'],
+        ]);
+
+        $socialPost->update([
+            'body' => $validated['body'] ?? '',
+            'visibility' => $validated['visibility'],
+        ]);
+
+        return back();
+    }
+
     public function destroy(Request $request, SocialPost $socialPost): RedirectResponse
     {
         abort_unless($socialPost->user_id === $request->user()->id, 403);

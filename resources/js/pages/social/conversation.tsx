@@ -10,7 +10,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import MemberAvatar from '@/components/member-avatar';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
-import { preparePhoto } from '@/lib/prepare-photo';
+import { photoAccept, preparePhoto } from '@/lib/prepare-photo';
 import { index, store } from '@/routes/messages';
 import { show } from '@/routes/profiles';
 
@@ -198,7 +198,7 @@ export default function Conversation({
                                                 type: 'image',
                                                 icon: ImagePlus,
                                                 label: 'Attach photo',
-                                                accept: 'image/jpeg,image/png,image/webp',
+                                                accept: photoAccept,
                                             },
                                             {
                                                 type: 'audio',

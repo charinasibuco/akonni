@@ -1,49 +1,41 @@
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
-import { preparePhoto } from '@/lib/prepare-photo';
+import { photoAcceptWithGif, preparePhoto } from '@/lib/prepare-photo';
 
 export default function PhotoFileInput({
-    name,
     required,
     disabled,
     className,
     onPhoto,
 }: {
-    name: string;
     required?: boolean;
     disabled?: boolean;
     className?: string;
-    onPhoto?: (file: File | null) => void;
+    onPhoto: (file: File | null) => void;
 }) {
     const { pending, error, prepare, reset, limits } = usePhotoPreparation();
     return (
         <>
             <input
                 type="file"
-                name={name}
                 required={required}
                 disabled={disabled}
                 className={className}
-                accept="image/jpeg,image/png,image/webp,image/gif"
+                accept={photoAcceptWithGif}
                 aria-busy={pending}
                 onChange={async (event) => {
                     const input = event.currentTarget;
                     const file = input.files?.[0];
+                    onPhoto(null);
                     input.setCustomValidity(file ? 'Preparing photo…' : '');
                     if (!file) {
                         reset();
-                        onPhoto?.(null);
                         return;
                     }
                     await prepare(
                         () => preparePhoto(file, limits.profile, true),
                         (photo) => {
-                            if (photo !== file) {
-                                const transfer = new DataTransfer();
-                                transfer.items.add(photo);
-                                input.files = transfer.files;
-                            }
                             input.setCustomValidity('');
-                            onPhoto?.(photo);
+                            onPhoto(photo);
                         },
                     );
                     if (
@@ -52,7 +44,6 @@ export default function PhotoFileInput({
                     ) {
                         input.value = '';
                         input.setCustomValidity('');
-                        onPhoto?.(null);
                     }
                 }}
             />

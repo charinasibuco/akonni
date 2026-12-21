@@ -3,7 +3,7 @@ import { Camera, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import ProfileAbout from '@/components/profile-about';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
-import { preparePhoto } from '@/lib/prepare-photo';
+import { photoAccept, preparePhoto } from '@/lib/prepare-photo';
 import { cover } from '@/routes/profiles';
 
 export type Cover = {
@@ -11,6 +11,7 @@ export type Cover = {
     url: string | null;
     x: number;
     y: number;
+    fit?: 'contain' | 'cover';
 };
 
 type Props = {
@@ -49,6 +50,7 @@ export default function ProfileCover({
         image: null as File | null,
         x: saved.x,
         y: saved.y,
+        fit: saved.fit ?? 'contain',
     });
     const url =
         data.source === 'default'
@@ -108,7 +110,7 @@ export default function ProfileCover({
                     <img
                         alt=""
                         src={saved.url}
-                        className="absolute inset-0 size-full object-cover"
+                        className={`absolute inset-0 size-full object-cover ${saved.source === 'upload' && saved.fit !== 'cover' ? 'bg-(--myvibe-panel-color) md:object-contain' : ''}`}
                         style={{
                             objectPosition: `${saved.x}% ${saved.y}%`,
                         }}
@@ -143,6 +145,7 @@ export default function ProfileCover({
                                     image: null,
                                     x: saved.x,
                                     y: saved.y,
+                                    fit: saved.fit ?? 'contain',
                                 });
                                 setEditing(true);
                                 dialog.current?.showModal();
@@ -185,6 +188,12 @@ export default function ProfileCover({
                                     className={`myvibe-profile-cover relative rounded-xl ${url ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
                                     onPointerDown={(event) => {
                                         const element = image.current;
+                                        if (
+                                            element &&
+                                            getComputedStyle(element)
+                                                .objectFit === 'contain'
+                                        )
+                                            return;
                                         if (
                                             !element?.naturalWidth ||
                                             event.button !== 0 ||
@@ -255,7 +264,7 @@ export default function ProfileCover({
                                             ref={image}
                                             alt="Cover crop preview"
                                             src={url}
-                                            className="pointer-events-none absolute inset-0 size-full object-cover"
+                                            className={`pointer-events-none absolute inset-0 size-full object-cover ${data.source === 'upload' && data.fit === 'contain' ? 'bg-(--myvibe-panel-color) md:object-contain' : ''}`}
                                             draggable={false}
                                             style={{
                                                 objectPosition: `${data.x}% ${data.y}%`,
@@ -263,8 +272,35 @@ export default function ProfileCover({
                                         />
                                     )}
                                 </div>
-                                {url && (
+                                {data.source === 'upload' && (
                                     <label className="flex flex-wrap items-center gap-3">
+                                        Desktop cover
+                                        <select
+                                            value={data.fit}
+                                            onChange={(event) =>
+                                                setData(
+                                                    'fit',
+                                                    event.currentTarget
+                                                        .value === 'cover'
+                                                        ? 'cover'
+                                                        : 'contain',
+                                                )
+                                            }
+                                            className="rounded-lg border p-2"
+                                        >
+                                            <option value="contain">
+                                                Show whole photo
+                                            </option>
+                                            <option value="cover">
+                                                Fill and crop
+                                            </option>
+                                        </select>
+                                    </label>
+                                )}
+                                {url && (
+                                    <label
+                                        className={`flex flex-wrap items-center gap-3 ${data.source === 'upload' && data.fit === 'contain' ? 'md:hidden' : ''}`}
+                                    >
                                         {axis === 'x'
                                             ? 'Horizontal position'
                                             : 'Vertical position'}
@@ -310,6 +346,7 @@ export default function ProfileCover({
                                                         image: null,
                                                         x: 50,
                                                         y: 50,
+                                                        fit: 'contain',
                                                     });
                                                 }}
                                             >
@@ -330,8 +367,8 @@ export default function ProfileCover({
                                             <Upload size={16} /> Upload image
                                             <input
                                                 type="file"
-                                                className="sr-only"
-                                                accept="image/jpeg,image/png,image/webp"
+                                                className="absolute inset-0 size-full cursor-pointer opacity-0!"
+                                                accept={photoAccept}
                                                 onChange={(event) => {
                                                     const file =
                                                         event.target.files?.[0];
@@ -351,6 +388,7 @@ export default function ProfileCover({
                                                                 image: prepared,
                                                                 x: 50,
                                                                 y: 50,
+                                                                fit: 'contain',
                                                             });
                                                         },
                                                     );

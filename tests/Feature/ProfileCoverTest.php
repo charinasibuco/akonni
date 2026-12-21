@@ -60,8 +60,12 @@ it('protects uploaded covers, allows repositioning and removes replaced images',
         ->assertHeader('Cache-Control', 'no-store, private')
         ->assertStreamedContent(Storage::disk('s3')->get($path));
 
-    $this->post($update, [...$position, 'x' => 100])->assertSessionHasNoErrors();
-    expect($owner->fresh()->profile_cover)->toMatchArray(['path' => $path, 'x' => 100]);
+    $profile = route('profiles.show', $owner->username);
+    $this->get($profile)->assertInertia(fn (Assert $page) => $page->where('profile.cover.fit', 'contain'));
+    $this->post($update, [...$position, 'fit' => 'stretch'])->assertInvalid('fit');
+    $this->post($update, [...$position, 'x' => 100, 'fit' => 'cover'])->assertSessionHasNoErrors();
+    expect($owner->fresh()->profile_cover)->toMatchArray(['path' => $path, 'x' => 100, 'fit' => 'cover']);
+    $this->get($profile)->assertInertia(fn (Assert $page) => $page->where('profile.cover.fit', 'cover'));
 
     $visitor = User::factory()->create();
     $this->actingAs($visitor)->get($media)->assertNotFound();

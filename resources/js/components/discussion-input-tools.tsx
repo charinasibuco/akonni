@@ -1,7 +1,7 @@
 import { ImagePlus, Smile, X } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
-import { preparePhoto } from '@/lib/prepare-photo';
+import { photoAccept, preparePhoto } from '@/lib/prepare-photo';
 
 const emojis = [
     ['😀', 'Grinning face'],
@@ -111,16 +111,16 @@ export function ImagePicker({
     return (
         <div className="flex min-w-0 items-center gap-1">
             <label
-                className="myvibe-secondary grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg focus-within:outline-2 focus-within:outline-offset-2"
+                className="myvibe-secondary relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg focus-within:outline-2 focus-within:outline-offset-2"
                 title="Add a JPG, PNG or WebP image"
             >
                 <ImagePlus size={19} aria-hidden="true" />
                 <input
                     ref={input}
-                    className="sr-only"
+                    className="absolute inset-0 size-full cursor-pointer opacity-0!"
                     aria-label="Add image"
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept={photoAccept}
                     disabled={photo.pending}
                     onChange={(event) => {
                         const nextFile = event.currentTarget.files?.[0];

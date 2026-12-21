@@ -53,11 +53,100 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
             action: store.url(options),
             method: 'post',
         })
-    
+
     store.form = storeForm
 /**
-* @see \App\Http\Controllers\Social\PostController::destroy
+* @see \App\Http\Controllers\Social\PostController::update
  * @see app/Http/Controllers/Social/PostController.php:71
+ * @route '/posts/{socialPost}'
+ */
+export const update = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+    url: update.url(args, options),
+    method: 'patch',
+})
+
+update.definition = {
+    methods: ["patch"],
+    url: '/posts/{socialPost}',
+} satisfies RouteDefinition<["patch"]>
+
+/**
+* @see \App\Http\Controllers\Social\PostController::update
+ * @see app/Http/Controllers/Social/PostController.php:71
+ * @route '/posts/{socialPost}'
+ */
+update.url = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { socialPost: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { socialPost: args.id }
+        }
+
+    if (Array.isArray(args)) {
+        args = {
+                    socialPost: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        socialPost: typeof args.socialPost === 'object'
+                ? args.socialPost.id
+                : args.socialPost,
+                }
+
+    return update.definition.url
+            .replace('{socialPost}', parsedArgs.socialPost.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Social\PostController::update
+ * @see app/Http/Controllers/Social/PostController.php:71
+ * @route '/posts/{socialPost}'
+ */
+update.patch = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+    url: update.url(args, options),
+    method: 'patch',
+})
+
+    /**
+* @see \App\Http\Controllers\Social\PostController::update
+ * @see app/Http/Controllers/Social/PostController.php:71
+ * @route '/posts/{socialPost}'
+ */
+    const updateForm = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: update.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'PATCH',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\PostController::update
+ * @see app/Http/Controllers/Social/PostController.php:71
+ * @route '/posts/{socialPost}'
+ */
+        updateForm.patch = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: update.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'PATCH',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+
+    update.form = updateForm
+/**
+* @see \App\Http\Controllers\Social\PostController::destroy
+ * @see app/Http/Controllers/Social/PostController.php:89
  * @route '/posts/{socialPost}'
  */
 export const destroy = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -72,7 +161,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\PostController::destroy
- * @see app/Http/Controllers/Social/PostController.php:71
+ * @see app/Http/Controllers/Social/PostController.php:89
  * @route '/posts/{socialPost}'
  */
 destroy.url = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -83,7 +172,7 @@ destroy.url = (args: { socialPost: number | { id: number } } | [socialPost: numb
             if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
             args = { socialPost: args.id }
         }
-    
+
     if (Array.isArray(args)) {
         args = {
                     socialPost: args[0],
@@ -105,7 +194,7 @@ destroy.url = (args: { socialPost: number | { id: number } } | [socialPost: numb
 
 /**
 * @see \App\Http\Controllers\Social\PostController::destroy
- * @see app/Http/Controllers/Social/PostController.php:71
+ * @see app/Http/Controllers/Social/PostController.php:89
  * @route '/posts/{socialPost}'
  */
 destroy.delete = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -115,7 +204,7 @@ destroy.delete = (args: { socialPost: number | { id: number } } | [socialPost: n
 
     /**
 * @see \App\Http\Controllers\Social\PostController::destroy
- * @see app/Http/Controllers/Social/PostController.php:71
+ * @see app/Http/Controllers/Social/PostController.php:89
  * @route '/posts/{socialPost}'
  */
     const destroyForm = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -130,7 +219,7 @@ destroy.delete = (args: { socialPost: number | { id: number } } | [socialPost: n
 
             /**
 * @see \App\Http\Controllers\Social\PostController::destroy
- * @see app/Http/Controllers/Social/PostController.php:71
+ * @see app/Http/Controllers/Social/PostController.php:89
  * @route '/posts/{socialPost}'
  */
         destroyForm.delete = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -142,7 +231,7 @@ destroy.delete = (args: { socialPost: number | { id: number } } | [socialPost: n
                     }),
             method: 'post',
         })
-    
+
     destroy.form = destroyForm
 /**
 * @see \App\Http\Controllers\Social\PostDiscussionController::react
@@ -172,7 +261,7 @@ react.url = (args: { socialPost: number | { id: number } } | [socialPost: number
             if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
             args = { socialPost: args.id }
         }
-    
+
     if (Array.isArray(args)) {
         args = {
                     socialPost: args[0],
@@ -221,11 +310,12 @@ react.post = (args: { socialPost: number | { id: number } } | [socialPost: numbe
             action: react.url(args, options),
             method: 'post',
         })
-    
+
     react.form = reactForm
 const posts = {
     comments: Object.assign(comments, comments),
 store: Object.assign(store, store),
+update: Object.assign(update, update),
 destroy: Object.assign(destroy, destroy),
 react: Object.assign(react, react),
 }

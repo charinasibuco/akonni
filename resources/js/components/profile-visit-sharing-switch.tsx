@@ -21,7 +21,7 @@ export default function ProfileVisitSharingSwitch() {
             onSuccess: () =>
                 setStatus(
                     enabled
-                        ? 'Profile visits are private.'
+                        ? 'Profile visit sharing is off.'
                         : 'Profile visit sharing is on.',
                 ),
             onError: () =>
@@ -56,9 +56,8 @@ export default function ProfileVisitSharingSwitch() {
                 </span>
             </button>
             <p id={hint} className="myvibe-muted text-sm">
-                When on, your name can appear in Recent visitors on profiles you
-                visit. This only applies to new visits and respects the other
-                person’s privacy settings.
+                When on, people who allow shared visits can get a notification
+                and see your name in Recent visitors after you visit their profile.
             </p>
             <p role="status" className="myvibe-muted text-sm">
                 {status}

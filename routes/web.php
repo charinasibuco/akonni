@@ -89,6 +89,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/posts', [PostController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('posts.store');
+    Route::patch('/posts/{socialPost}', [PostController::class, 'update'])->name('posts.update');
     Route::delete('/posts/{socialPost}', [PostController::class, 'destroy'])->name('posts.destroy');
     Route::prefix('posts/{socialPost}')->name('posts.')->middleware('throttle:60,1')->group(function () {
         Route::post('/reaction', [PostDiscussionController::class, 'react'])->name('react');

@@ -2321,11 +2321,6 @@ html:has(.myvibe-site-header) {
     padding: 1rem;
 }
 
-#profile-composer textarea {
-    width: 100%;
-    min-height: 4rem;
-}
-
 @media (max-width: 1000px) {
     .myvibe-profile-body {
         grid-template-columns: minmax(0, 1fr);
@@ -2594,6 +2589,7 @@ html:has(.myvibe-site-header) {
 
     .myvibe-profile-arrangement > .myvibe-profile-sidebar {
         position: relative;
+        top: auto;
         z-index: 1;
         margin: -0.75rem -0.75rem 0;
     }

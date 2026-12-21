@@ -1,4 +1,5 @@
 import { PostPhotos } from '@/components/post-photos';
+import PostActions from '@/components/post-actions';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { index as albumsIndex } from '@/routes/albums';
 import { index as musicIndex } from '@/routes/music';
@@ -24,6 +25,8 @@ type Activity = {
     id: number;
     discussion: Discussion;
     body: string;
+    visibility: string;
+    canManage: boolean;
     createdAt: string | null;
     author: {
         name: string;
@@ -75,27 +78,30 @@ function FeedPost({
             data-author-theme={post.theme ? true : undefined}
             style={getFeedPostThemeStyle(post.theme)}
         >
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-2">
                 <Person {...post.author} />
-                {post.soundtrack && (
-                    <button
-                        type="button"
-                        className="myvibe-secondary feed-soundtrack-toggle grid size-9 shrink-0 place-items-center rounded-lg"
-                        aria-label={`Play ${post.author.name}’s soundtrack`}
-                        aria-pressed={playing}
-                        title={
-                            muted
-                                ? 'Turn sound on in the navigation first'
-                                : playing
-                                  ? 'Stop soundtrack'
-                                  : 'Play soundtrack for this post'
-                        }
-                        disabled={muted}
-                        onClick={toggle}
-                    >
-                        <Music2 size={18} aria-hidden="true" />
-                    </button>
-                )}
+                <div className="ml-auto flex items-center gap-1">
+                    {post.soundtrack && (
+                        <button
+                            type="button"
+                            className="myvibe-secondary feed-soundtrack-toggle grid size-9 shrink-0 place-items-center rounded-lg"
+                            aria-label={`Play ${post.author.name}’s soundtrack`}
+                            aria-pressed={playing}
+                            title={
+                                muted
+                                    ? 'Turn sound on in the navigation first'
+                                    : playing
+                                      ? 'Stop soundtrack'
+                                      : 'Play soundtrack for this post'
+                            }
+                            disabled={muted}
+                            onClick={toggle}
+                        >
+                            <Music2 size={18} aria-hidden="true" />
+                        </button>
+                    )}
+                    {post.canManage && <PostActions post={post} />}
+                </div>
             </div>
             <p className="my-2 whitespace-pre-wrap">{post.body}</p>
             <PostPhotos urls={post.imageUrls} />

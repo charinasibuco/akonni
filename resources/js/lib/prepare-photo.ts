@@ -1,25 +1,20 @@
 const mebibyte = 1024 * 1024;
+export const photoAccept =
+    'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
+export const photoAcceptWithGif = photoAccept + ',image/gif';
+
 const formats: Record<string, string> = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
     'image/webp': 'webp',
     'image/gif': 'gif',
+    'image/heic': 'heic',
+    'image/heif': 'heif',
 };
 
 function encode(canvas: HTMLCanvasElement, type: string, quality: number) {
-    return new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob(
-            (blob) =>
-                blob
-                    ? resolve(blob)
-                    : reject(
-                          new Error(
-                              'Could not resize this photo. Try a different image.',
-                          ),
-                      ),
-            type,
-            quality,
-        );
+    return new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, type, quality);
     });
 }
 
@@ -29,12 +24,14 @@ export async function preparePhoto(
     allowGif = false,
 ): Promise<File> {
     if (limit <= 0) throw new Error('Photo uploads are unavailable right now.');
-    const type =
-        file.type ||
-        Object.keys(formats).find((format) =>
-            file.name.toLowerCase().endsWith('.' + formats[format]),
-        ) ||
-        (/\.jpeg$/i.test(file.name) ? 'image/jpeg' : '');
+    const detectedType = file.type.toLowerCase();
+    const type = ['image/jpg', 'image/pjpeg'].includes(detectedType)
+        ? 'image/jpeg'
+        : Object.hasOwn(formats, detectedType)
+          ? detectedType
+          : Object.keys(formats).find((format) =>
+                file.name.toLowerCase().endsWith('.' + formats[format]),
+            ) || (/\.jpeg$/i.test(file.name) ? 'image/jpeg' : '');
     if (!Object.hasOwn(formats, type) || (type === 'image/gif' && !allowGif)) {
         throw new Error(
             allowGif
@@ -52,23 +49,38 @@ export async function preparePhoto(
         throw new Error('Choose an original photo under 50 MB.');
     }
 
-    const url = URL.createObjectURL(file);
+    const phoneFormat = type === 'image/heic' || type === 'image/heif';
+    const url = URL.createObjectURL(
+        type === file.type ? file : file.slice(0, file.size, type),
+    );
     const image = new Image();
     const canvas = document.createElement('canvas');
     try {
-        image.src = url;
-        await image.decode().catch(() => {
-            throw new Error(
-                'This photo could not be opened. Try a different image.',
-            );
+        await new Promise<void>((resolve, reject) => {
+            image.onload = () => resolve();
+            image.onerror = () =>
+                reject(
+                    new Error(
+                        phoneFormat
+                            ? 'This browser could not open this HEIC photo. Choose a JPG or PNG copy.'
+                            : 'This photo could not be opened. Try a different image.',
+                    ),
+                );
+            image.src = url;
         });
         const { naturalWidth: width, naturalHeight: height } = image;
-        if (file.size <= limit && Math.max(width, height) <= 8192) return file;
+        if (
+            !phoneFormat &&
+            file.size <= limit &&
+            Math.max(width, height) <= 8192
+        )
+            return file;
 
         const context = canvas.getContext('2d');
         if (!context)
             throw new Error('This browser could not resize the photo.');
-        const outputType = type === 'image/png' ? 'image/webp' : type;
+        const outputType =
+            type === 'image/png' || phoneFormat ? 'image/webp' : type;
         let scale = Math.min(
             1,
             8192 / Math.max(width, height),
@@ -80,18 +92,19 @@ export async function preparePhoto(
             canvas.height = Math.max(1, Math.round(height * scale));
             context.drawImage(image, 0, 0, canvas.width, canvas.height);
             let best = await encode(canvas, outputType, 1);
+            if (!best) continue;
             if (best.size > limit) {
                 // Browsers without a WebP encoder return PNG and can resize it in the next pass.
                 if (best.type === 'image/png') continue;
                 let low = 0.78;
                 let high = 1;
                 best = await encode(canvas, outputType, low);
-                if (best.size > limit) continue;
+                if (!best || best.size > limit) continue;
 
                 for (let step = 0; step < 5; step++) {
                     const quality = (low + high) / 2;
                     const candidate = await encode(canvas, outputType, quality);
-                    if (candidate.size <= limit) {
+                    if (candidate && candidate.size <= limit) {
                         best = candidate;
                         low = quality;
                     } else {

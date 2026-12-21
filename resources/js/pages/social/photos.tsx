@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { useState } from 'react';
 import PhotoFileInput from '@/components/photo-file-input';
 import { Card, Field, SocialPage, Submit } from './ui';
 type Photo = { id: number; caption: string | null; url: string };
@@ -10,6 +11,50 @@ type Album = {
     photoCount: number;
     photos: Photo[];
 };
+
+function AlbumPhotoForm({ albumId }: { albumId: number }) {
+    const [photo, setPhoto] = useState<File | null>(null);
+
+    return (
+        <Form
+            action={`/albums/${albumId}/photos`}
+            method="post"
+            transform={(data) => ({ ...data, photo })}
+            onBefore={() => !!photo}
+            resetOnSuccess
+            onSuccess={() => setPhoto(null)}
+            options={{ preserveScroll: true }}
+            className="mb-4 flex flex-wrap items-end gap-3"
+        >
+            {({ processing, errors }) => (
+                <>
+                    <label className="grid gap-1.5 text-sm font-semibold">
+                        Add photo
+                        <PhotoFileInput
+                            required
+                            disabled={processing}
+                            onPhoto={setPhoto}
+                            className="w-full min-w-0 rounded-xl border p-2.5"
+                        />
+                    </label>
+                    <Field label="Caption" name="caption" />
+                    <button
+                        className="myvibe-primary px-4 py-2 font-bold disabled:opacity-60"
+                        disabled={!photo || processing}
+                    >
+                        {processing ? 'Uploading…' : 'Upload'}
+                    </button>
+                    {(errors.photo || errors.caption) && (
+                        <p role="alert" className="w-full text-sm">
+                            {errors.photo || errors.caption}
+                        </p>
+                    )}
+                </>
+            )}
+        </Form>
+    );
+}
+
 export default function Photos({ albums }: { albums: Album[] }) {
     return (
         <SocialPage title="Photo albums">
@@ -38,30 +83,14 @@ export default function Photos({ albums }: { albums: Album[] }) {
                             <p className="mb-3 text-sm text-slate-500">
                                 {a.description}
                             </p>
-                            <Form
-                                action={`/albums/${a.id}/photos`}
-                                method="post"
-                                encType="multipart/form-data"
-                                className="mb-4 flex flex-wrap items-end gap-3"
-                            >
-                                <label className="grid gap-1.5 text-sm font-semibold">
-                                    Add photo (JPG, PNG, GIF, WebP)
-                                    <PhotoFileInput
-                                        name="photo"
-                                        required
-                                        className="w-full min-w-0 rounded-xl border p-2.5"
-                                    />
-                                </label>
-                                <Field label="Caption" name="caption" />
-                                <Submit>Upload</Submit>
-                            </Form>
+                            <AlbumPhotoForm albumId={a.id} />
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                                 {a.photos.map((p) => (
                                     <figure key={p.id}>
                                         <img
                                             src={p.url}
                                             alt={p.caption ?? 'Album photo'}
-                                            className="aspect-square w-full rounded-xl object-cover"
+                                            className="aspect-square w-full rounded-xl bg-current/5 object-contain"
                                         />
                                         <figcaption className="mt-1 text-xs text-slate-500">
                                             {p.caption}

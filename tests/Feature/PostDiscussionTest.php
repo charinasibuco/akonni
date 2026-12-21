@@ -12,6 +12,55 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
+it('lets the author edit or delete a post from the feed and profile', function () {
+    [$author, $friend] = User::factory()->count(2)->create();
+    Friendship::factory()->create(['requester_id' => $author->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
+    $post = SocialPost::factory()->for($author, 'author')->create(['body' => 'First draft', 'visibility' => 'public']);
+    $profile = route('profiles.show', $author->username);
+    $edit = route('posts.update', $post);
+    $delete = route('posts.destroy', $post);
+    $changes = ['body' => 'Edited update', 'visibility' => 'private'];
+
+    $this->patch($edit, $changes)->assertRedirect(route('login'));
+    $this->actingAs($friend)->get($profile)->assertInertia(fn (Assert $page) => $page->where('profile.posts.0.canManage', false));
+    $this->get(route('dashboard', $friend->currentTeam->slug))
+        ->assertInertia(fn (Assert $page) => $page->where('activity.0.canManage', false));
+    $this->patch($edit, $changes)->assertForbidden();
+    $this->delete($delete)->assertForbidden();
+    expect($post->fresh()->body)->toBe('First draft');
+
+    $this->actingAs($author)->patch($edit, ['body' => '', 'visibility' => 'invalid'])->assertInvalid(['body', 'visibility']);
+    $this->patch($edit, ['body' => str_repeat('a', 1001), 'visibility' => 'public'])->assertInvalid('body');
+    $feed = route('dashboard', $author->currentTeam->slug);
+    $this->from($feed)->patch($edit, $changes)->assertRedirect($feed);
+    $this->get($feed)->assertInertia(fn (Assert $page) => $page
+        ->where('activity.0.canManage', true)
+        ->where('activity.0.body', $changes['body'])
+        ->where('activity.0.visibility', $changes['visibility']));
+    $this->get($profile)->assertInertia(fn (Assert $page) => $page
+        ->where('profile.posts.0.canManage', true)->where('profile.posts.0.body', $changes['body']));
+    $this->actingAs($friend)->get($profile)->assertInertia(fn (Assert $page) => $page->has('profile.posts', 0));
+    $this->actingAs($author)->from($profile)->delete($delete)->assertRedirect($profile);
+    $this->assertModelMissing($post);
+});
+
+it('can remove the text from a photo post while keeping its images and discussion', function () {
+    Storage::fake();
+    $author = User::factory()->create();
+    $this->actingAs($author)->post(route('posts.store'), [
+        'body' => 'A caption', 'visibility' => 'public',
+        'images' => [UploadedFile::fake()->image('one.jpg'), UploadedFile::fake()->image('two.jpg')],
+    ])->assertSessionHasNoErrors();
+    $post = SocialPost::query()->where('user_id', $author->id)->sole();
+    $paths = $post->imagePaths();
+    $comment = $post->comments()->create(['user_id' => $author->id, 'body' => 'A comment']);
+
+    $this->patch(route('posts.update', $post), ['body' => '', 'visibility' => 'private'])->assertSessionHasNoErrors();
+    expect($post->fresh()->body)->toBe('')->and($post->fresh()->imagePaths())->toBe($paths);
+    Storage::assertExists($paths);
+    $this->assertModelExists($comment);
+});
+
 it('toggles and replaces only the signed-in member reaction', function () {
     $post = SocialPost::factory()->create(['visibility' => 'public']);
     $url = route('posts.react', $post);

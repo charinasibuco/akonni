@@ -14,12 +14,15 @@ export default function ProfilePhotoUpload({
     close: () => void;
 }) {
     const [selection, setSelection] = useState<string>();
+    const [photo, setPhoto] = useState<File | null>(null);
     const selected = selection ?? String(albums[0]?.id ?? 'new');
     const creating = selected === 'new';
     return (
         <Form
             key={selected}
             action={creating ? createAlbum() : uploadPhoto(Number(selected))}
+            transform={(data) => (creating ? data : { ...data, photo })}
+            onBefore={() => creating || !!photo}
             options={{ preserveScroll: true }}
             onSuccess={() => {
                 if (creating) setSelection(undefined);
@@ -35,9 +38,10 @@ export default function ProfilePhotoUpload({
                             <select
                                 className="min-w-0 border p-2"
                                 value={selected}
-                                onChange={(event) =>
-                                    setSelection(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    setPhoto(null);
+                                    setSelection(event.target.value);
+                                }}
                             >
                                 {albums.map((album) => (
                                     <option key={album.id} value={album.id}>
@@ -80,11 +84,11 @@ export default function ProfilePhotoUpload({
                     ) : (
                         <>
                             <label className="grid gap-1">
-                                Photo (JPG, PNG, GIF or WebP)
+                                Photo
                                 <PhotoFileInput
-                                    name="photo"
                                     required
                                     disabled={processing}
+                                    onPhoto={setPhoto}
                                     className="w-full min-w-0 border p-2 file:mr-2 file:cursor-pointer file:font-bold"
                                 />
                             </label>
@@ -106,7 +110,7 @@ export default function ProfilePhotoUpload({
                     <div className="flex flex-wrap gap-3">
                         <button
                             className="myvibe-primary px-4 py-2 font-bold"
-                            disabled={processing}
+                            disabled={processing || (!creating && !photo)}
                         >
                             {processing
                                 ? 'Saving…'

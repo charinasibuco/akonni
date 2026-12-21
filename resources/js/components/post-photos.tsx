@@ -17,17 +17,17 @@ export function PostPhotoPreview({
     }, [file]);
 
     return (
-        <li className="relative size-16">
+        <li className="relative size-11 shrink-0">
             {url && (
                 <img
                     src={url}
                     alt="Selected photo"
-                    className="size-full rounded-lg border border-current/15 object-cover"
+                    className="size-full rounded-lg border border-current/15 object-contain"
                 />
             )}
             <button
                 type="button"
-                className="myvibe-panel absolute -top-1 -right-1 grid size-6 place-items-center rounded-full bg-white text-slate-800 shadow-sm"
+                className="absolute top-0 right-0 grid size-6 place-items-center rounded-full bg-slate-950/85 text-white focus-visible:outline-2 focus-visible:-outline-offset-2"
                 aria-label={`Remove ${file.name}`}
                 title="Remove photo"
                 onClick={remove}
@@ -90,7 +90,7 @@ export function PostPhotos({ urls }: { urls: string[] }) {
                         loading="lazy"
                         className={
                             multiple
-                                ? 'size-full object-cover'
+                                ? 'size-full object-contain'
                                 : 'max-h-[34rem] max-w-full rounded-xl object-contain'
                         }
                     />
@@ -145,7 +145,7 @@ export function PostPhotos({ urls }: { urls: string[] }) {
                 </div>
                 {selected && (
                     <div
-                        className="relative grid h-[min(68dvh,44rem)] touch-pan-y place-items-center overflow-hidden bg-slate-950 text-white"
+                        className="relative grid h-[min(68dvh,44rem)] touch-pan-y grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden bg-slate-950 text-white"
                         onTouchStart={(event) => {
                             const finger = event.touches[0];
                             swipeStart.current =
@@ -180,7 +180,7 @@ export function PostPhotos({ urls }: { urls: string[] }) {
                                 src={selected}
                                 alt={`Photo ${(active ?? 0) + 1} attached to post`}
                                 draggable={false}
-                                className="h-full w-full object-contain"
+                                className="size-full min-h-0 min-w-0 object-contain"
                                 onError={() => setFailedUrl(selected)}
                             />
                         )}

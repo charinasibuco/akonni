@@ -60,7 +60,7 @@ class DashboardController extends Controller
             ->whereIn('id', $posts->pluck('author.soundtrack.playlistId')->filter()->unique())
             ->with('tracks')->get()->keyBy('id');
 
-        $activity = $posts->map(function (SocialPost $post) use ($themes, $playlists, $discussions): array {
+        $activity = $posts->map(function (SocialPost $post) use ($user, $themes, $playlists, $discussions): array {
             $playlist = $playlists->get($post->author->soundtrack['playlistId'] ?? 0);
             $soundtrack = $playlist && $playlist->user_id === $post->user_id
                 ? ProfileSoundtrack::resolve($post->author, collect([ProfileSoundtrack::serializePlaylist($playlist)]))
@@ -68,6 +68,7 @@ class DashboardController extends Controller
 
             return [
                 'id' => $post->id,
+                'canManage' => $post->user_id === $user->id,
                 'discussion' => $discussions->discussion($post),
                 'body' => $post->body,
                 'imageUrls' => $post->imageUrls(),

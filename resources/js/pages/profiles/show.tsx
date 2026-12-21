@@ -2,6 +2,7 @@ import ProfileBulletins, {
     type Bulletin,
 } from '@/components/profile-bulletins';
 import { PostPhotos } from '@/components/post-photos';
+import PostActions from '@/components/post-actions';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
@@ -37,6 +38,7 @@ type ProfileData = ProfileIdentity & {
     posts: {
         id: number;
         discussion: Discussion;
+        canManage: boolean;
         imageUrls: string[];
         visibility: string;
         kind: string;
@@ -238,6 +240,9 @@ export default function Profile({
                                         p.kind === 'shoutout'
                                             ? 'Shoutout'
                                             : 'Update'
+                                    }
+                                    action={
+                                        p.canManage && <PostActions post={p} />
                                     }
                                 >
                                     <p className="myvibe-muted mb-3 text-xs">
@@ -453,7 +458,7 @@ export default function Profile({
                                                                 ph.caption ??
                                                                 'Photo'
                                                             }
-                                                            className="aspect-square rounded-xl object-cover"
+                                                            className="aspect-square w-full rounded-xl bg-current/5 object-contain"
                                                         />
                                                     ))}
                                                 </div>

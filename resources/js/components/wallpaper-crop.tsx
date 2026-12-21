@@ -1,3 +1,4 @@
+import { photoAccept } from '@/lib/prepare-photo';
 import { useState } from 'react';
 import type { ProfileThemeStyles } from '@/lib/profile-theme';
 
@@ -23,13 +24,13 @@ export default function WallpaperCrop({
     const position = `${styles[x]}% ${styles[y]}%`;
     return (
         <div className="grid min-w-0 gap-2">
-            <label className="cursor-pointer rounded-lg border border-current/30 p-2 text-center focus-within:ring-2 hover:bg-current/5">
+            <label className="relative cursor-pointer rounded-lg border border-current/30 p-2 text-center focus-within:ring-2 hover:bg-current/5">
                 {styles.wallpaper_url ? 'Replace photo' : 'Upload a photo'}
                 <input
                     type="file"
-                    accept="image/jpeg,image/png,image/webp"
+                    accept={photoAccept}
                     disabled={preparation.pending}
-                    className="sr-only"
+                    className="absolute inset-0 size-full cursor-pointer opacity-0!"
                     onChange={(event) => {
                         const file = event.target.files?.[0];
                         event.target.value = '';
