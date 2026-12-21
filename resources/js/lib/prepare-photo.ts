@@ -18,6 +18,38 @@ function encode(canvas: HTMLCanvasElement, type: string, quality: number) {
     });
 }
 
+async function decodeHeic(file: File): Promise<ImageBitmap> {
+    const worker = new Worker(
+        new URL('./heic-decoder.worker.ts', import.meta.url),
+        {
+            type: 'module',
+        },
+    );
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+
+    try {
+        return await new Promise<ImageBitmap>((resolve, reject) => {
+            const fail = () =>
+                reject(
+                    new Error(
+                        'This HEIC photo could not be converted. Try a JPG or PNG copy.',
+                    ),
+                );
+            worker.onmessage = ({ data }: MessageEvent<ImageBitmap | null>) => {
+                if (data) resolve(data);
+                else fail();
+            };
+            worker.onerror = fail;
+            worker.onmessageerror = fail;
+            timeout = setTimeout(fail, 45_000);
+            worker.postMessage(file);
+        });
+    } finally {
+        clearTimeout(timeout);
+        worker.terminate();
+    }
+}
+
 export async function preparePhoto(
     file: File,
     limit: number,
@@ -55,20 +87,22 @@ export async function preparePhoto(
     );
     const image = new Image();
     const canvas = document.createElement('canvas');
+    let decoded: ImageBitmap | undefined;
     try {
-        await new Promise<void>((resolve, reject) => {
-            image.onload = () => resolve();
-            image.onerror = () =>
-                reject(
-                    new Error(
-                        phoneFormat
-                            ? 'This browser could not open this HEIC photo. Choose a JPG or PNG copy.'
-                            : 'This photo could not be opened. Try a different image.',
-                    ),
-                );
+        const loaded = await new Promise<boolean>((resolve) => {
+            image.onload = () => resolve(true);
+            image.onerror = () => resolve(false);
             image.src = url;
         });
-        const { naturalWidth: width, naturalHeight: height } = image;
+        if (!loaded) {
+            if (!phoneFormat)
+                throw new Error(
+                    'This photo could not be opened. Try a different image.',
+                );
+            decoded = await decodeHeic(file);
+        }
+        const width = decoded?.width ?? image.naturalWidth;
+        const height = decoded?.height ?? image.naturalHeight;
         if (
             !phoneFormat &&
             file.size <= limit &&
@@ -90,7 +124,13 @@ export async function preparePhoto(
         for (let attempt = 0; attempt < 9; attempt++, scale *= 0.8) {
             canvas.width = Math.max(1, Math.round(width * scale));
             canvas.height = Math.max(1, Math.round(height * scale));
-            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            context.drawImage(
+                decoded ?? image,
+                0,
+                0,
+                canvas.width,
+                canvas.height,
+            );
             let best = await encode(canvas, outputType, 1);
             if (!best) continue;
             if (best.size > limit) {
@@ -126,6 +166,7 @@ export async function preparePhoto(
         );
     } finally {
         URL.revokeObjectURL(url);
+        decoded?.close();
         image.src = '';
         canvas.width = canvas.height = 0;
     }
