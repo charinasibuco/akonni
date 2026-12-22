@@ -338,6 +338,48 @@ it('allows conversation participants to add, change and remove their own message
     expect($message->fresh()->sender_reaction)->toBeNull();
 });
 
+it('notifies the other conversation participant when a new message reaction is added', function () {
+    [$sender, $recipient, $other] = User::factory()->count(3)->create();
+    Friendship::factory()->create(['requester_id' => $sender->id, 'addressee_id' => $recipient->id, 'status' => 'accepted']);
+    $message = DirectMessage::factory()->create(['sender_id' => $sender->id, 'recipient_id' => $recipient->id]);
+    $url = route('messages.react', $message);
+
+    $this->actingAs($other)->post($url, ['type' => 'love'])->assertNotFound();
+    $this->actingAs($recipient)->post($url, ['type' => 'invalid'])->assertInvalid('type');
+    expect($sender->notifications()->count())->toBe(0);
+
+    $this->post($url, ['type' => 'love'])->assertSessionHasNoErrors();
+    expect($sender->unreadNotifications()->sole()->data)->toMatchArray([
+        'activity' => 'message_reaction',
+        'actor_id' => $recipient->id,
+        'message' => "{$recipient->name} reacted to your message (Love).",
+        'url' => route('messages.show', $recipient),
+    ])->and($recipient->notifications()->count())->toBe(0);
+
+    $this->post($url, ['type' => 'love'])->assertSessionHasNoErrors();
+    $this->post($url, ['type' => 'happy'])->assertSessionHasNoErrors();
+    $this->post($url, ['type' => null])->assertSessionHasNoErrors();
+    expect($sender->notifications()->count())->toBe(1);
+
+    $this->actingAs($sender)->getJson(route('notifications.counts'))
+        ->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 1]);
+    $this->get(route('notifications.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('notifications.0.data.activity', 'message_reaction')
+        ->where('notifications.0.data.url', route('messages.show', $recipient)));
+
+    $this->post($url, ['type' => 'support'])->assertSessionHasNoErrors();
+    expect($recipient->unreadNotifications()->sole()->data)->toMatchArray([
+        'activity' => 'message_reaction',
+        'actor_id' => $sender->id,
+        'message' => "{$sender->name} reacted to a message in your conversation (Support).",
+        'url' => route('messages.show', $sender),
+    ]);
+
+    UserBlock::factory()->create(['blocker_id' => $recipient->id, 'blocked_id' => $sender->id]);
+    $this->actingAs($recipient)->post($url, ['type' => 'wow'])->assertForbidden();
+    expect($sender->notifications()->count())->toBe(1);
+});
+
 it('allows only friends to exchange private messages', function () {
     Notification::fake();
     $sender = User::factory()->create();

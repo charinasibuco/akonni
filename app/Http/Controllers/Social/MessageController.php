@@ -11,6 +11,7 @@ use App\Services\FriendDirectory;
 use App\Services\ProfileAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -181,9 +182,25 @@ class MessageController extends Controller
             'type' => ['present', 'nullable', Rule::in(PostReaction::TYPES)],
         ]);
 
-        $directMessage->update([
-            $isSender ? 'sender_reaction' : 'recipient_reaction' => $validated['type'],
-        ]);
+        DB::transaction(function () use ($directMessage, $isSender, $validated, $viewer, $contact): void {
+            $message = DirectMessage::query()->lockForUpdate()->findOrFail($directMessage->id);
+            $column = $isSender ? 'sender_reaction' : 'recipient_reaction';
+            $isNewReaction = $message->{$column} === null && $validated['type'] !== null;
+
+            $message->update([$column => $validated['type']]);
+
+            if ($isNewReaction) {
+                $reaction = ucfirst($validated['type']);
+                $target = $isSender ? 'a message in your conversation' : 'your message';
+
+                $contact->notify(new SocialActivityNotification(
+                    'message_reaction',
+                    $viewer,
+                    "{$viewer->name} reacted to {$target} ({$reaction}).",
+                    route('messages.show', $viewer),
+                ));
+            }
+        });
 
         return back();
     }
