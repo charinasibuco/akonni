@@ -7,6 +7,8 @@ import {
     PhotoUploadFeedback,
 } from '@/components/photo-upload-feedback';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
+import { useImageGesture } from '@/hooks/use-image-gesture';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { photoAccept, preparePhoto } from '@/lib/prepare-photo';
 import { cover } from '@/routes/profiles';
 
@@ -16,6 +18,7 @@ export type Cover = {
     x: number;
     y: number;
     fit?: 'contain' | 'cover';
+    zoom?: number;
 };
 
 type Props = {
@@ -38,16 +41,15 @@ export default function ProfileCover({
     const [editing, setEditing] = useState(false);
     const [preview, setPreview] = useState<string>();
     const [defaultUrl, setDefaultUrl] = useState<string>();
-    const [axis, setAxis] = useState<'x' | 'y'>('y');
+    const [dimensions, setDimensions] = useState({
+        width: 0,
+        height: 0,
+        url: '',
+    });
     const dialog = useRef<HTMLDialogElement>(null);
     const surface = useRef<HTMLDivElement>(null);
-    const image = useRef<HTMLImageElement>(null);
-    const drag = useRef<{
-        id: number;
-        start: number;
-        position: number;
-        overflow: number;
-    }>(null);
+    const frame = useRef<HTMLDivElement>(null);
+    const mobile = useIsMobile();
     const photo = usePhotoPreparation();
     const { data, setData, post, processing, progress, errors, clearErrors } =
         useForm({
@@ -55,6 +57,7 @@ export default function ProfileCover({
             image: null as File | null,
             x: saved.x,
             y: saved.y,
+            zoom: saved.zoom ?? 1,
             fit: saved.fit ?? 'contain',
         });
     const url =
@@ -65,6 +68,25 @@ export default function ProfileCover({
                   ? preview
                   : saved.url
               : `/images/themes/${data.source}.webp`;
+    const fit =
+        data.source === 'upload' && data.fit === 'contain' && !mobile
+            ? 'contain'
+            : 'cover';
+    const gesture = useImageGesture({
+        frame,
+        crop: data,
+        image: dimensions,
+        fit,
+        disabled:
+            !editing || photo.pending || processing || dimensions.url !== url,
+        onChange: (position) =>
+            setData((current) => ({
+                ...current,
+                x: Math.round(position.x),
+                y: Math.round(position.y),
+                zoom: position.zoom,
+            })),
+    });
 
     useEffect(() => {
         if (!data.image) return;
@@ -73,33 +95,11 @@ export default function ProfileCover({
         return () => URL.revokeObjectURL(objectUrl);
     }, [data.image]);
 
-    useEffect(() => {
-        const element = image.current;
-        if (!editing || !element) return;
-        function measure() {
-            if (!element) return;
-            setAxis(
-                element.naturalWidth * element.height >
-                    element.naturalHeight * element.width
-                    ? 'x'
-                    : 'y',
-            );
-        }
-        const observer = new ResizeObserver(measure);
-        observer.observe(element);
-        measure();
-        element.addEventListener('load', measure);
-        return () => {
-            observer.disconnect();
-            element.removeEventListener('load', measure);
-        };
-    }, [editing, url]);
-
     function clearDraft() {
         photo.reset();
         setEditing(false);
         setPreview(undefined);
-        drag.current = null;
+        setDimensions({ width: 0, height: 0, url: '' });
         setData('image', null);
         clearErrors();
     }
@@ -118,6 +118,20 @@ export default function ProfileCover({
                         className={`absolute inset-0 size-full object-cover ${saved.source === 'upload' && saved.fit !== 'cover' ? 'bg-(--myvibe-panel-color) md:object-contain' : ''}`}
                         style={{
                             objectPosition: `${saved.x}% ${saved.y}%`,
+                            transformOrigin: `${saved.x}% ${saved.y}%`,
+                            transform: `scale(${saved.zoom ?? 1})`,
+                        }}
+                    />
+                )}
+                {!saved.url && (saved.zoom ?? 1) !== 1 && (
+                    <div
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                            backgroundImage: 'inherit',
+                            backgroundSize: 'cover',
+                            backgroundPosition: `${saved.x}% ${saved.y}%`,
+                            transformOrigin: `${saved.x}% ${saved.y}%`,
+                            transform: `scale(${saved.zoom})`,
                         }}
                     />
                 )}
@@ -141,15 +155,16 @@ export default function ProfileCover({
                                         '--myvibe-default-cover',
                                     );
                                 setDefaultUrl(
-                                    fallback?.match(
-                                        /url\("(\/images\/themes\/[a-z0-9-]+\.webp)"\)/i,
-                                    )?.[1],
+                                    fallback
+                                        ?.trim()
+                                        .match(/^url\(["']?(.*?)["']?\)$/)?.[1],
                                 );
                                 setData({
                                     source: saved.source,
                                     image: null,
                                     x: saved.x,
                                     y: saved.y,
+                                    zoom: saved.zoom ?? 1,
                                     fit: saved.fit ?? 'contain',
                                 });
                                 setEditing(true);
@@ -191,88 +206,28 @@ export default function ProfileCover({
                                 </h2>
                                 <div
                                     className={`myvibe-profile-cover relative rounded-xl ${url ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
-                                    onPointerDown={(event) => {
-                                        const element = image.current;
-                                        if (
-                                            element &&
-                                            getComputedStyle(element)
-                                                .objectFit === 'contain'
-                                        )
-                                            return;
-                                        if (
-                                            !element?.naturalWidth ||
-                                            event.button !== 0 ||
-                                            drag.current ||
-                                            processing ||
-                                            photo.pending
-                                        )
-                                            return;
-                                        const frame = event.currentTarget;
-                                        const scale = Math.max(
-                                            frame.clientWidth /
-                                                element.naturalWidth,
-                                            frame.clientHeight /
-                                                element.naturalHeight,
-                                        );
-                                        const overflow =
-                                            axis === 'x'
-                                                ? element.naturalWidth * scale -
-                                                  frame.clientWidth
-                                                : element.naturalHeight *
-                                                      scale -
-                                                  frame.clientHeight;
-                                        if (overflow < 1) return;
-                                        frame.setPointerCapture(
-                                            event.pointerId,
-                                        );
-                                        drag.current = {
-                                            id: event.pointerId,
-                                            start:
-                                                axis === 'x'
-                                                    ? event.clientX
-                                                    : event.clientY,
-                                            position: data[axis],
-                                            overflow,
-                                        };
-                                    }}
-                                    onPointerMove={(event) => {
-                                        const start = drag.current;
-                                        if (start?.id !== event.pointerId)
-                                            return;
-                                        const pointer =
-                                            axis === 'x'
-                                                ? event.clientX
-                                                : event.clientY;
-                                        setData(
-                                            axis,
-                                            Math.max(
-                                                0,
-                                                Math.min(
-                                                    100,
-                                                    Math.round(
-                                                        start.position -
-                                                            (100 *
-                                                                (pointer -
-                                                                    start.start)) /
-                                                                start.overflow,
-                                                    ),
-                                                ),
-                                            ),
-                                        );
-                                    }}
-                                    onLostPointerCapture={() => {
-                                        drag.current = null;
-                                    }}
+                                    ref={frame}
+                                    {...gesture}
                                 >
                                     {url && (
                                         <img
-                                            ref={image}
+                                            onLoad={(event) =>
+                                                setDimensions({
+                                                    width: event.currentTarget
+                                                        .naturalWidth,
+                                                    height: event.currentTarget
+                                                        .naturalHeight,
+                                                    url,
+                                                })
+                                            }
                                             alt="Cover crop preview"
                                             src={url}
-                                            className={`pointer-events-none absolute inset-0 size-full object-cover ${data.source === 'upload' && data.fit === 'contain' ? 'bg-(--myvibe-panel-color) md:object-contain' : ''}`}
+                                            className={`pointer-events-none absolute inset-0 size-full ${fit === 'contain' ? 'bg-(--myvibe-panel-color) object-contain' : 'object-cover'}`}
                                             draggable={false}
                                             style={{
                                                 objectPosition: `${data.x}% ${data.y}%`,
+                                                transformOrigin: `${data.x}% ${data.y}%`,
+                                                transform: `scale(${data.zoom})`,
                                             }}
                                         />
                                     )}
@@ -303,29 +258,65 @@ export default function ProfileCover({
                                     </label>
                                 )}
                                 {url && (
-                                    <label
-                                        className={`flex flex-wrap items-center gap-3 ${data.source === 'upload' && data.fit === 'contain' ? 'md:hidden' : ''}`}
-                                    >
-                                        {axis === 'x'
-                                            ? 'Horizontal position'
-                                            : 'Vertical position'}
-                                        <input
-                                            type="range"
-                                            min="0"
-                                            max="100"
-                                            className="min-w-0 flex-1 accent-(--myvibe-accent-color)"
-                                            value={data[axis]}
-                                            onChange={(event) =>
-                                                setData(
-                                                    axis,
-                                                    event.target.valueAsNumber,
-                                                )
-                                            }
-                                        />
-                                        <span aria-hidden="true">
-                                            {data[axis]}%
-                                        </span>
-                                    </label>
+                                    <div className="grid gap-2">
+                                        <p className="myvibe-muted text-xs">
+                                            Drag the cover. Pinch or scroll to
+                                            zoom.
+                                        </p>
+                                        <label className="flex items-center gap-3">
+                                            Zoom
+                                            <input
+                                                type="range"
+                                                min="1"
+                                                max="3"
+                                                step="0.05"
+                                                className="min-w-0 flex-1"
+                                                value={data.zoom}
+                                                onChange={(event) =>
+                                                    setData(
+                                                        'zoom',
+                                                        event.currentTarget
+                                                            .valueAsNumber,
+                                                    )
+                                                }
+                                            />
+                                            <span aria-hidden="true">
+                                                {Math.round(data.zoom * 100)}%
+                                            </span>
+                                        </label>
+                                        <details className="text-xs">
+                                            <summary className="cursor-pointer">
+                                                Precise positioning
+                                            </summary>
+                                            {(['x', 'y'] as const).map(
+                                                (axis) => (
+                                                    <label
+                                                        key={axis}
+                                                        className="mt-2 flex items-center gap-2"
+                                                    >
+                                                        {axis === 'x'
+                                                            ? 'Horizontal'
+                                                            : 'Vertical'}
+                                                        <input
+                                                            type="range"
+                                                            min="0"
+                                                            max="100"
+                                                            value={data[axis]}
+                                                            onChange={(event) =>
+                                                                setData(
+                                                                    axis,
+                                                                    event
+                                                                        .currentTarget
+                                                                        .valueAsNumber,
+                                                                )
+                                                            }
+                                                            className="min-w-0 flex-1"
+                                                        />
+                                                    </label>
+                                                ),
+                                            )}
+                                        </details>
+                                    </div>
                                 )}
                                 <details>
                                     <summary className="cursor-pointer font-bold">
@@ -351,6 +342,7 @@ export default function ProfileCover({
                                                         image: null,
                                                         x: 50,
                                                         y: 50,
+                                                        zoom: 1,
                                                         fit: 'contain',
                                                     });
                                                 }}
@@ -395,6 +387,7 @@ export default function ProfileCover({
                                                                 image: prepared,
                                                                 x: 50,
                                                                 y: 50,
+                                                                zoom: 1,
                                                                 fit: 'contain',
                                                             });
                                                         },

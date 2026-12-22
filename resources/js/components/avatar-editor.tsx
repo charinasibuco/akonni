@@ -6,6 +6,7 @@ import {
 } from '@/components/photo-upload-feedback';
 import { useEffect, useRef, useState } from 'react';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
+import { useImageGesture } from '@/hooks/use-image-gesture';
 import { photoAcceptWithGif, preparePhoto } from '@/lib/prepare-photo';
 import { avatar } from '@/routes/profile-settings';
 
@@ -14,10 +15,6 @@ const initialCrop: AvatarCrop = { x: 50, y: 50, zoom: 1 };
 
 export function fullAvatarUrl(url: string) {
     return url + (url.includes('?') ? '&' : '?') + 'full=1';
-}
-
-function clampPercent(value: number) {
-    return Math.max(0, Math.min(100, value));
 }
 
 async function cropPicture(
@@ -72,13 +69,7 @@ export default function AvatarEditor({
 }) {
     const dialog = useRef<HTMLDialogElement>(null);
     const image = useRef<HTMLImageElement>(null);
-    const drag = useRef<{
-        id: number;
-        left: number;
-        top: number;
-        x: number;
-        y: number;
-    }>(null);
+    const frame = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);
     const [file, setFile] = useState<File | null>(null);
     const [usingSaved, setUsingSaved] = useState(false);
@@ -107,6 +98,13 @@ export default function AvatarEditor({
         crop.zoom !== startingCrop.zoom;
     const overflowX = canAdjust ? dimensions.width / size - 1 : 0;
     const overflowY = canAdjust ? dimensions.height / size - 1 : 0;
+    const gesture = useImageGesture({
+        frame,
+        crop,
+        image: dimensions,
+        disabled: busy || !canAdjust,
+        onChange: setCrop,
+    });
 
     useEffect(() => {
         if (!file) return;
@@ -169,7 +167,6 @@ export default function AvatarEditor({
                     setPreview(undefined);
                     setDimensions({ width: 0, height: 0 });
                     setCrop(initialCrop);
-                    drag.current = null;
                     photo.reset();
                     form.clearErrors();
                 }}
@@ -235,60 +232,9 @@ export default function AvatarEditor({
                         </strong>
                         {preview && preview.file === file && (
                             <div
-                                className={`myvibe-avatar-shape relative mx-auto size-[min(57vw,13rem)] overflow-hidden border border-current/20 bg-current/5 ${canAdjust ? 'cursor-grab touch-none active:cursor-grabbing' : ''}`}
-                                onPointerDown={(event) => {
-                                    if (
-                                        !canAdjust ||
-                                        busy ||
-                                        event.button !== 0 ||
-                                        drag.current
-                                    )
-                                        return;
-                                    event.currentTarget.setPointerCapture(
-                                        event.pointerId,
-                                    );
-                                    drag.current = {
-                                        id: event.pointerId,
-                                        left: event.clientX,
-                                        top: event.clientY,
-                                        x: crop.x,
-                                        y: crop.y,
-                                    };
-                                }}
-                                onPointerMove={(event) => {
-                                    const start = drag.current;
-                                    if (busy || start?.id !== event.pointerId)
-                                        return;
-                                    const frame = event.currentTarget;
-                                    setCrop((current) => ({
-                                        ...current,
-                                        x:
-                                            overflowX > 0.001
-                                                ? clampPercent(
-                                                      start.x -
-                                                          (100 *
-                                                              (event.clientX -
-                                                                  start.left)) /
-                                                              (overflowX *
-                                                                  frame.clientWidth),
-                                                  )
-                                                : current.x,
-                                        y:
-                                            overflowY > 0.001
-                                                ? clampPercent(
-                                                      start.y -
-                                                          (100 *
-                                                              (event.clientY -
-                                                                  start.top)) /
-                                                              (overflowY *
-                                                                  frame.clientHeight),
-                                                  )
-                                                : current.y,
-                                    }));
-                                }}
-                                onLostPointerCapture={() => {
-                                    drag.current = null;
-                                }}
+                                ref={frame}
+                                className={`myvibe-avatar-shape relative mx-auto size-[min(72vw,17rem)] overflow-hidden border border-current/20 bg-current/5 ${canAdjust ? 'cursor-grab touch-none select-none active:cursor-grabbing' : ''}`}
+                                {...gesture}
                             >
                                 <img
                                     key={preview.url}
@@ -326,8 +272,7 @@ export default function AvatarEditor({
                         {canAdjust && (
                             <fieldset disabled={busy} className="grid gap-1">
                                 <legend className="mb-1">
-                                    Drag the photo or use the controls to frame
-                                    it.
+                                    Drag the photo. Pinch or scroll to zoom.
                                 </legend>
                                 <label className="grid grid-cols-[7.5rem_1fr] items-center gap-2">
                                     Zoom

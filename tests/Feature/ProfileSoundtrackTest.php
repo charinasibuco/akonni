@@ -20,19 +20,24 @@ it('accepts YouTube links, strips unrelated parameters and publishes the selecte
             ->where('profile.soundtrack.tracks.0.url', 'https://www.youtube.com/watch?v=abcDEF12_-3'));
 })->with(['https://youtu.be/abcDEF12_-3?si=secret', 'https://www.youtube.com/watch?list=123&v=abcDEF12_-3', 'https://music.youtube.com/watch?v=abcDEF12_-3']);
 
-it('keeps YouTube autoplay off until the owner enables it and accepts an unchecked switch', function () {
+it('defaults new YouTube soundtracks to autoplay and respects an explicit opt-out', function () {
     $owner = User::factory()->create();
     $this->actingAs($owner)->post(route('music.tracks'), [
         'title' => 'Profile video', 'url' => 'https://youtu.be/abcDEF12_-3', 'use_as_song' => true,
     ])->assertSessionHasNoErrors();
     $track = PlaylistTrack::sole();
     $selection = ['playlist_id' => $track->playlist_id, 'track_id' => $track->id];
-    $this->get(route('music.index'))->assertInertia(fn (Assert $page) => $page->where('soundtrack.autoplay', false));
-    $this->post(route('music.soundtrack'), [...$selection, 'autoplay' => '1'])->assertSessionHasNoErrors();
+    $this->get(route('music.index'))->assertInertia(fn (Assert $page) => $page->where('soundtrack.autoplay', true));
+    $this->post(route('music.soundtrack'), $selection)->assertSessionHasNoErrors();
     $this->actingAs(User::factory()->create())->get(route('profiles.show', $owner->username))
         ->assertInertia(fn (Assert $page) => $page->where('profile.soundtrack.autoplay', true));
-    $this->actingAs($owner)->post(route('music.soundtrack'), $selection)->assertSessionHasNoErrors();
+    $this->actingAs($owner)->post(route('music.soundtrack'), [...$selection, 'autoplay' => '0'])->assertSessionHasNoErrors();
     $this->get(route('profiles.show', $owner->username))->assertInertia(fn (Assert $page) => $page->where('profile.soundtrack.autoplay', false));
+
+    $settings = $owner->fresh()->soundtrack;
+    unset($settings['autoplay']);
+    $owner->forceFill(['soundtrack' => $settings])->save();
+    $this->get(route('profiles.show', $owner->username))->assertInertia(fn (Assert $page) => $page->where('profile.soundtrack.autoplay', true));
 });
 
 it('rejects invalid video hosts, malformed IDs and non-audio URLs', function () {
@@ -89,6 +94,7 @@ it('validates, protects and removes uploaded audio', function () {
         $this->post($url, ['title' => 'Test', 'audio' => $bad])->assertInvalid('audio');
     }
     $this->post($url, ['title' => 'Test', 'audio' => UploadedFile::fake()->create('song.mp3', 10, 'audio/mpeg'), 'use_as_song' => 1])->assertSessionHasNoErrors();
+    expect($owner->fresh()->soundtrack['autoplay'])->toBeTrue();
     $track = PlaylistTrack::sole();
     Storage::disk('local')->assertExists($track->audio_path);
     $media = route('media.audio', $track);

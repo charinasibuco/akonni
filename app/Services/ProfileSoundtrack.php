@@ -97,6 +97,10 @@ class ProfileSoundtrack
             ? $playlist['tracks']->where('id', $settings['trackId'])
             : $playlist['tracks']->whereNull('youtubeId');
 
-        return $tracks->isEmpty() ? null : [...$settings, 'tracks' => $tracks->values()];
+        return $tracks->isEmpty() ? null : [
+            ...$settings,
+            'autoplay' => (bool) ($settings['autoplay'] ?? true),
+            'tracks' => $tracks->values(),
+        ];
     }
 }

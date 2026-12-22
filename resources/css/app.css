@@ -2812,6 +2812,21 @@ html:has(.post-photo-viewer[open]) {
 }
 
 @media (min-width: 768px) {
+    .post-gallery-shell {
+        container-type: inline-size;
+    }
+
+    .post-gallery:not([data-count='1']) {
+        width: 100%;
+        max-height: min(56dvh, 28rem);
+    }
+
+    .post-gallery[data-count='1'] > .post-gallery-tile {
+        width: 100%;
+        max-height: min(52dvh, 26rem);
+        grid-template-rows: minmax(0, 1fr);
+    }
+
     .post-gallery[data-count='3'] {
         aspect-ratio: var(--gallery-wide-aspect);
         grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
@@ -2822,6 +2837,19 @@ html:has(.post-photo-viewer[open]) {
         grid-column: auto;
         grid-row: span 2;
     }
+
+    @container (min-width: 32rem) {
+        .post-gallery[data-portrait-row] {
+            aspect-ratio: var(--gallery-row-aspect);
+            grid-template-columns: var(--gallery-row-columns);
+            grid-template-rows: minmax(0, 1fr);
+        }
+
+        .post-gallery[data-portrait-row] > .post-gallery-tile:first-child {
+            grid-column: auto;
+            grid-row: auto;
+        }
+    }
 }
 
 .feed-soundtrack-toggle[aria-pressed='true'] {
@@ -2831,6 +2859,129 @@ html:has(.post-photo-viewer[open]) {
 
 .feed-soundtrack-toggle:disabled {
     opacity: 0.5;
+}
+
+#profile-soundtrack-dock {
+    flex-shrink: 0;
+}
+
+.myvibe-theme-scope .profile-soundtrack-dock {
+    position: fixed;
+    z-index: 35;
+    left: 1rem;
+    bottom: 1rem;
+    box-sizing: content-box;
+    width: 260px;
+    max-width: calc(100vw - 12px);
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    padding: 3px;
+    border-width: 1px;
+    border-radius: 4px;
+    background: var(--myvibe-panel-color, white);
+    box-shadow: 0 8px 28px #20133440;
+}
+
+.myvibe-theme-scope .profile-soundtrack-dock[data-video]:not([data-collapsed]) {
+    display: flex;
+    align-items: flex-start;
+    gap: 3px;
+    width: max-content;
+}
+
+.myvibe-theme-scope
+    .profile-soundtrack-dock[data-video]
+    .soundtrack-dock-header {
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.myvibe-theme-scope .profile-soundtrack-dock[data-video] > .myvibe-player {
+    width: 200px;
+    min-width: 200px;
+}
+
+.myvibe-theme-scope .profile-soundtrack-dock > .myvibe-player {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.myvibe-theme-scope .profile-soundtrack-dock[data-collapsed] {
+    width: max-content;
+    padding: 1px;
+    border-radius: 9999px;
+}
+
+.profile-record.profile-audio-record {
+    width: 2.5rem;
+    height: 2.5rem;
+    background:
+        conic-gradient(
+            from 25deg,
+            transparent,
+            #ffffff35 30deg,
+            transparent 70deg,
+            transparent 180deg,
+            #ffffff35 210deg,
+            transparent 250deg
+        ),
+        repeating-radial-gradient(
+            circle at center,
+            #272332 0 2px,
+            #393342 3px 4px
+        );
+}
+
+.profile-record {
+    display: grid;
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+    place-items: center;
+    border: 2px solid var(--myvibe-accent-color, #e0dbea);
+    border-radius: 50%;
+    background: repeating-radial-gradient(
+        circle at center,
+        #272332 0 2px,
+        #393342 3px 4px
+    );
+    color: #fff;
+}
+
+.profile-record[data-playing] {
+    animation: profile-record-spin 4s linear infinite;
+}
+
+@keyframes profile-record-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .profile-record[data-playing] {
+        animation: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .myvibe-theme-scope .profile-soundtrack-dock {
+        --soundtrack-bottom: calc(var(--mobile-nav-height, 0px) + 0.55rem);
+        left: auto;
+        right: 0.55rem;
+        bottom: var(--soundtrack-bottom);
+        max-height: calc(100dvh - var(--soundtrack-bottom) - 0.75rem);
+    }
+
+    .myvibe-theme-scope .profile-soundtrack-dock[data-presence] {
+        --soundtrack-bottom: calc(var(--mobile-nav-height, 0px) + 3.75rem);
+    }
+
+    .myvibe-theme-scope .profile-soundtrack-dock[data-collapsed] {
+        --soundtrack-bottom: calc(var(--mobile-nav-height, 0px) + 0.55rem);
+    }
 }
 
 dialog .myvibe-profile-cover {

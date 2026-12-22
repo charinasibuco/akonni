@@ -61,6 +61,7 @@ class ProfileSettingsController extends Controller
             ],
             'x' => ['required', 'integer', 'between:0,100'],
             'y' => ['required', 'integer', 'between:0,100'],
+            'zoom' => ['sometimes', 'numeric', 'between:1,3'],
             'fit' => ['sometimes', Rule::in(['contain', 'cover'])],
         ]);
 
@@ -77,6 +78,11 @@ class ProfileSettingsController extends Controller
             'path' => $path,
             'x' => (int) $data['x'],
             'y' => (int) $data['y'],
+            'zoom' => (float) ($data['zoom'] ?? (
+                $data['source'] === ($user->profile_cover['source'] ?? 'default') && ! $request->hasFile('image')
+                    ? ($user->profile_cover['zoom'] ?? 1)
+                    : 1
+            )),
             'fit' => $data['source'] === 'upload'
                 ? ($data['fit'] ?? $user->profile_cover['fit'] ?? 'contain')
                 : 'cover',

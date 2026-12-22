@@ -1,12 +1,15 @@
 import { ImageIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { cn } from '@/lib/utils';
 
 export function PhotoThumbnail({
     file,
     image = file,
+    className,
 }: {
     file: File;
     image?: Blob;
+    className?: string;
 }) {
     const [preview, setPreview] = useState<{ image: Blob; url: string }>();
     const [failedUrl, setFailedUrl] = useState('');
@@ -19,14 +22,17 @@ export function PhotoThumbnail({
 
     return (
         <span
-            className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg border border-current/15 bg-current/5"
+            className={cn(
+                'relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg border border-current/15 bg-current/5',
+                className,
+            )}
             title={file.name}
         >
             {preview?.image === image && preview.url !== failedUrl ? (
                 <img
                     src={preview.url}
                     alt={file.name}
-                    className="size-full object-contain"
+                    className="absolute inset-0 size-full object-contain"
                     onError={() => setFailedUrl(preview.url)}
                 />
             ) : (

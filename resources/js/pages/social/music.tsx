@@ -108,7 +108,9 @@ function AddSong({ playlists, library, maxBytes }: Props) {
                                 <option value="url">
                                     YouTube or direct audio link
                                 </option>
-                                <option value="audio">Upload MP3</option>
+                                <option value="audio">
+                                    Upload MP3 (compact soundtrack)
+                                </option>
                                 <option value="library">AkonNi library</option>
                             </select>
                         </label>
@@ -268,11 +270,11 @@ function AddSong({ playlists, library, maxBytes }: Props) {
 }
 
 function Settings({ soundtrack, playlists }: Props) {
-    const [selection, setSelection] = useState(
-        soundtrack
-            ? soundtrack.playlistId + '-' + (soundtrack.trackId ?? '')
-            : '',
-    );
+    const savedSelection = soundtrack
+        ? soundtrack.playlistId + '-' + (soundtrack.trackId ?? '')
+        : '';
+    const [selection, setSelection] = useState(savedSelection);
+    const [autoplay, setAutoplay] = useState(soundtrack?.autoplay ?? true);
     const [volume, setVolume] = useState(soundtrack?.volume ?? 35);
     const [playlistId, trackId] = selection.split('-');
     const track = playlists
@@ -301,7 +303,15 @@ function Settings({ soundtrack, playlists }: Props) {
                         <select
                             className="w-full rounded-xl border p-2"
                             value={selection}
-                            onChange={(e) => setSelection(e.target.value)}
+                            onChange={(e) => {
+                                const next = e.target.value;
+                                setSelection(next);
+                                setAutoplay(
+                                    next === savedSelection
+                                        ? (soundtrack?.autoplay ?? true)
+                                        : true,
+                                );
+                            }}
                         >
                             <option value="">Off</option>
                             {playlists
@@ -328,80 +338,67 @@ function Settings({ soundtrack, playlists }: Props) {
                                 ))}
                         </select>
                     </label>
-                    {selection &&
-                        (track?.youtubeId ? (
-                            <div className="grid gap-1">
-                                <label className="inline-flex w-fit cursor-pointer items-center gap-3 py-2 text-sm font-bold">
+                    {selection && (
+                        <div className="grid gap-1">
+                            <input
+                                type="hidden"
+                                name="autoplay"
+                                value={autoplay ? '1' : '0'}
+                            />
+                            <label className="inline-flex w-fit cursor-pointer items-center gap-3 py-2 text-sm font-bold">
+                                <input
+                                    className="peer sr-only"
+                                    type="checkbox"
+                                    role="switch"
+                                    checked={autoplay}
+                                    onChange={(event) =>
+                                        setAutoplay(event.currentTarget.checked)
+                                    }
+                                />
+                                <span
+                                    aria-hidden="true"
+                                    className="flex h-6 w-11 items-center rounded-full border border-current bg-transparent p-0.5 peer-checked:justify-end peer-checked:bg-(--myvibe-button-background) peer-checked:text-(--myvibe-button-text) peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 after:size-4 after:rounded-full after:bg-current"
+                                />
+                                Autoplay when my profile opens
+                            </label>
+                            <p className="text-xs">
+                                {track?.youtubeId
+                                    ? 'The compact floating video player opens automatically. Visitors can press play if their browser blocks autoplay. For a record-only soundtrack, choose an MP3 or direct audio file.'
+                                    : 'Audio plays through the small floating record. Visitors can tap it to play if their browser blocks autoplay.'}
+                            </p>
+                        </div>
+                    )}
+                    {selection && !track?.youtubeId && (
+                        <>
+                            <div className="flex flex-wrap gap-4 text-sm">
+                                <label>
                                     <input
-                                        key={selection}
-                                        className="peer sr-only"
+                                        name="repeat"
                                         type="checkbox"
-                                        role="switch"
-                                        name="autoplay"
+                                        defaultChecked={soundtrack?.repeat}
                                         value="1"
-                                        defaultChecked={
-                                            soundtrack?.trackId === track.id &&
-                                            soundtrack.autoplay
+                                    />{' '}
+                                    Repeat
+                                </label>
+                                <label className="flex items-center gap-2">
+                                    Volume {volume}%{' '}
+                                    <input
+                                        name="volume"
+                                        type="range"
+                                        min="0"
+                                        max="100"
+                                        value={volume}
+                                        onChange={(e) =>
+                                            setVolume(Number(e.target.value))
                                         }
                                     />
-                                    <span
-                                        aria-hidden="true"
-                                        className="flex h-6 w-11 items-center rounded-full border border-current bg-transparent p-0.5 peer-checked:justify-end peer-checked:bg-(--myvibe-button-background) peer-checked:text-(--myvibe-button-text) peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 after:size-4 after:rounded-full after:bg-current"
-                                    />
-                                    Autoplay YouTube on my profile
                                 </label>
-                                <p className="text-xs">
-                                    Start when the video is visible. If the
-                                    browser blocks autoplay, visitors can press
-                                    Play.
-                                </p>
                             </div>
-                        ) : (
-                            <>
-                                <div className="flex flex-wrap gap-4 text-sm">
-                                    <label>
-                                        <input
-                                            name="autoplay"
-                                            type="checkbox"
-                                            defaultChecked={
-                                                soundtrack?.autoplay
-                                            }
-                                            value="1"
-                                        />{' '}
-                                        Autoplay when allowed
-                                    </label>
-                                    <label>
-                                        <input
-                                            name="repeat"
-                                            type="checkbox"
-                                            defaultChecked={soundtrack?.repeat}
-                                            value="1"
-                                        />{' '}
-                                        Repeat
-                                    </label>
-                                    <label className="flex items-center gap-2">
-                                        Volume {volume}%{' '}
-                                        <input
-                                            name="volume"
-                                            type="range"
-                                            min="0"
-                                            max="100"
-                                            value={volume}
-                                            onChange={(e) =>
-                                                setVolume(
-                                                    Number(e.target.value),
-                                                )
-                                            }
-                                        />
-                                    </label>
-                                </div>
-                                <p className="text-xs">
-                                    Audio playlists skip YouTube videos.
-                                    Visitors can press play if autoplay is
-                                    blocked.
-                                </p>
-                            </>
-                        ))}
+                            <p className="text-xs">
+                                Audio playlists skip YouTube videos.
+                            </p>
+                        </>
+                    )}
                     <Errors errors={errors} />
                     <div className="flex items-center gap-3">
                         <button

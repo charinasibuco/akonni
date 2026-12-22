@@ -304,6 +304,12 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                     <span className="ml-auto">{currentTeam.name}</span>
                 )}
             </div>
+            {isProfilePage && !previewing && (
+                <div
+                    id="profile-soundtrack-dock"
+                    className="myvibe-theme-scope"
+                />
+            )}
             <main
                 id="main-content"
                 className={

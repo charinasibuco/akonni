@@ -17,6 +17,7 @@ import {
 import type { ProfileIdentity } from '@/components/profile-sidebar';
 import ProfilePhotoUpload from '@/components/profile-photo-upload';
 import SoundtrackPlayer, {
+    ProfileSoundtrackDock,
     TrackPlayer,
     type Track,
     type Soundtrack,
@@ -115,6 +116,21 @@ export default function Profile({
         }
     }, [focusedPostId]);
     const song = profile.soundtrack;
+    const soundtrackKey = song
+        ? `${profile.id}:${song.playlistId}:${song.trackId ?? 'playlist'}`
+        : '';
+    const [dockChoice, setDockChoice] = useState<{
+        key: string;
+        expanded: boolean;
+    } | null>(null);
+    const currentDockChoice =
+        dockChoice?.key === soundtrackKey ? dockChoice : null;
+    const videoSoundtrack = !!song?.tracks[0]?.youtubeId;
+    const soundtrackExpanded =
+        currentDockChoice?.expanded ?? (videoSoundtrack && !!song?.autoplay);
+    function setSoundtrackExpanded(expanded: boolean) {
+        setDockChoice({ key: soundtrackKey, expanded });
+    }
     const playlists = profile.playlists
         .map((playlist) => {
             if (playlist.id !== song?.playlistId) return playlist;
@@ -385,7 +401,7 @@ export default function Profile({
                                     )
                                 }
                             >
-                                {song ? (
+                                {song && previewing ? (
                                     <SoundtrackPlayer
                                         key={
                                             song.playlistId + '-' + song.trackId
@@ -393,6 +409,29 @@ export default function Profile({
                                         song={song}
                                         preview={previewing}
                                     />
+                                ) : song ? (
+                                    <div className="grid gap-2">
+                                        <p className="font-bold">
+                                            {song.tracks[0]?.title}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            className="myvibe-secondary w-fit rounded-full px-3 py-2 text-sm font-bold"
+                                            onClick={() =>
+                                                setSoundtrackExpanded(
+                                                    !soundtrackExpanded,
+                                                )
+                                            }
+                                        >
+                                            {videoSoundtrack
+                                                ? soundtrackExpanded
+                                                    ? 'Minimize player'
+                                                    : 'Open soundtrack player'
+                                                : soundtrackExpanded
+                                                  ? 'Hide audio controls'
+                                                  : 'Show audio controls'}
+                                        </button>
+                                    </div>
                                 ) : (
                                     <p className="myvibe-muted text-sm">
                                         Choose a song or playlist for your
@@ -642,6 +681,16 @@ export default function Profile({
                     </aside>
                 </div>
             </div>
+            {song && !previewing && (
+                <ProfileSoundtrackDock
+                    key={soundtrackKey}
+                    song={song}
+                    expanded={soundtrackExpanded}
+                    manuallyOpened={currentDockChoice?.expanded === true}
+                    hasPresence={isOwner && !!onlineFriends}
+                    onExpandedChange={setSoundtrackExpanded}
+                />
+            )}
             {isOwner &&
                 onlineFriends &&
                 recentFriends &&

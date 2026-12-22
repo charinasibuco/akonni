@@ -15,29 +15,33 @@ export function PostPhotoPreview({
     edit?: () => void;
 }) {
     return (
-        <li className="relative size-11 shrink-0">
-            <PhotoThumbnail file={file} image={image} />
-            {edit && (
-                <button
-                    type="button"
-                    className="absolute bottom-0 left-0 grid size-6 place-items-center rounded-full bg-slate-950/85 text-white"
-                    aria-label="Edit photo"
-                    title="Edit photo"
-                    onClick={edit}
-                >
-                    <Pencil size={13} aria-hidden="true" />
-                </button>
-            )}
-            {remove && (
-                <button
-                    type="button"
-                    className="absolute top-0 right-0 grid size-6 place-items-center rounded-full bg-slate-950/85 text-white focus-visible:outline-2 focus-visible:-outline-offset-2"
-                    aria-label={`Remove ${file.name}`}
-                    title="Remove photo"
-                    onClick={remove}
-                >
-                    <X size={14} aria-hidden="true" />
-                </button>
+        <li className="relative size-20 shrink-0 overflow-hidden rounded-lg">
+            <PhotoThumbnail file={file} image={image} className="size-20" />
+            {(edit || remove) && (
+                <>
+                    {edit && (
+                        <button
+                            type="button"
+                            className="absolute bottom-1 left-1 grid size-8 place-items-center rounded-full bg-slate-950/85 text-white focus-visible:outline-2 focus-visible:-outline-offset-2"
+                            aria-label="Edit photo"
+                            title="Edit photo"
+                            onClick={edit}
+                        >
+                            <Pencil size={16} aria-hidden="true" />
+                        </button>
+                    )}
+                    {remove && (
+                        <button
+                            type="button"
+                            className="absolute top-1 right-1 grid size-8 place-items-center rounded-full bg-slate-950/85 text-white focus-visible:outline-2 focus-visible:-outline-offset-2"
+                            aria-label={`Remove ${file.name}`}
+                            title="Remove photo"
+                            onClick={remove}
+                        >
+                            <X size={17} aria-hidden="true" />
+                        </button>
+                    )}
+                </>
             )}
         </li>
     );
@@ -162,6 +166,9 @@ export function PostPhotos({
     const ratios = visible.map(({ url, width, height }) =>
         width && height ? width / height : (measured[url] ?? 4 / 3),
     );
+    const portraitRow =
+        visible.length >= 3 && ratios.every((ratio) => ratio <= 1.1);
+    const rowRatios = ratios.map((ratio) => clamp(ratio, 0.45, 1.1));
     const pair = meanAspect(ratios.slice(-2));
     const aspect =
         visible.length === 2
@@ -174,37 +181,49 @@ export function PostPhotos({
         '--gallery-aspect': aspect,
         '--gallery-wide-aspect': clamp(meanAspect(ratios) * 1.35, 1.15, 2.25),
         '--gallery-single-aspect': ratios[0],
+        '--gallery-row-aspect': rowRatios.reduce(
+            (sum, ratio) => sum + ratio,
+            0,
+        ),
+        '--gallery-row-columns': rowRatios
+            .map((ratio) => `minmax(0, ${ratio}fr)`)
+            .join(' '),
     } as CSSProperties;
 
     return (
         <>
-            <div
-                className="post-gallery my-2"
-                data-count={visible.length}
-                style={style}
-            >
-                {visible.map((photo, index) => (
-                    <GalleryTile
-                        key={photo.url}
-                        photo={photo}
-                        index={index}
-                        remaining={
-                            index === 3 ? entries.length - visible.length : 0
-                        }
-                        onMeasure={(ratio) =>
-                            setMeasured((current) => ({
-                                ...current,
-                                [photo.url]: ratio,
-                            }))
-                        }
-                        open={(button) => {
-                            opener.current = button;
-                            setFailedUrl(undefined);
-                            setActive(index);
-                            gallery.current?.showModal();
-                        }}
-                    />
-                ))}
+            <div className="post-gallery-shell my-2">
+                <div
+                    className="post-gallery"
+                    data-count={visible.length}
+                    data-portrait-row={portraitRow || undefined}
+                    style={style}
+                >
+                    {visible.map((photo, index) => (
+                        <GalleryTile
+                            key={photo.url}
+                            photo={photo}
+                            index={index}
+                            remaining={
+                                index === 3
+                                    ? entries.length - visible.length
+                                    : 0
+                            }
+                            onMeasure={(ratio) =>
+                                setMeasured((current) => ({
+                                    ...current,
+                                    [photo.url]: ratio,
+                                }))
+                            }
+                            open={(button) => {
+                                opener.current = button;
+                                setFailedUrl(undefined);
+                                setActive(index);
+                                gallery.current?.showModal();
+                            }}
+                        />
+                    ))}
+                </div>
             </div>
             <dialog
                 ref={gallery}

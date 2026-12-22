@@ -63,9 +63,12 @@ it('protects uploaded covers, allows repositioning and removes replaced images',
     $profile = route('profiles.show', $owner->username);
     $this->get($profile)->assertInertia(fn (Assert $page) => $page->where('profile.cover.fit', 'contain'));
     $this->post($update, [...$position, 'fit' => 'stretch'])->assertInvalid('fit');
-    $this->post($update, [...$position, 'x' => 100, 'fit' => 'cover'])->assertSessionHasNoErrors();
-    expect($owner->fresh()->profile_cover)->toMatchArray(['path' => $path, 'x' => 100, 'fit' => 'cover']);
-    $this->get($profile)->assertInertia(fn (Assert $page) => $page->where('profile.cover.fit', 'cover'));
+    $this->post($update, [...$position, 'zoom' => 3.1])->assertInvalid('zoom');
+    $this->post($update, [...$position, 'x' => 100, 'fit' => 'cover', 'zoom' => 2.25])->assertSessionHasNoErrors();
+    expect($owner->fresh()->profile_cover)->toMatchArray(['path' => $path, 'x' => 100, 'fit' => 'cover', 'zoom' => 2.25]);
+    $this->get($profile)->assertInertia(fn (Assert $page) => $page->where('profile.cover.fit', 'cover')->where('profile.cover.zoom', 2.25));
+    $this->post($update, [...$position, 'x' => 75, 'fit' => 'cover'])->assertSessionHasNoErrors();
+    expect($owner->fresh()->profile_cover['zoom'])->toBe(2.25);
 
     $visitor = User::factory()->create();
     $this->actingAs($visitor)->get($media)->assertNotFound();
@@ -95,8 +98,8 @@ it('rejects invalid images, unknown covers and positions outside the crop', func
 it('saves the position of the default themed cover without an uploaded image', function () {
     $owner = User::factory()->create();
     $this->actingAs($owner)->post(route('profiles.cover', $owner->username), [
-        'source' => 'default', 'x' => 30, 'y' => 65,
+        'source' => 'default', 'x' => 30, 'y' => 65, 'zoom' => 1.5,
     ])->assertSessionHasNoErrors();
     $this->get(route('profiles.show', $owner->username))->assertInertia(fn (Assert $page) => $page
-        ->where('profile.cover.source', 'default')->where('profile.cover.y', 65));
+        ->where('profile.cover.source', 'default')->where('profile.cover.y', 65)->where('profile.cover.zoom', 1.5));
 });

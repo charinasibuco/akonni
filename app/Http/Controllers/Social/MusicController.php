@@ -68,7 +68,7 @@ class MusicController extends Controller
             $settings = [
                 'playlistId' => $playlist->id,
                 'trackId' => $track?->id,
-                'autoplay' => $request->boolean('autoplay'),
+                'autoplay' => $request->boolean('autoplay', true),
                 'repeat' => $request->boolean('repeat'),
                 'volume' => $request->integer('volume', 35),
             ];
@@ -117,7 +117,7 @@ class MusicController extends Controller
                     $user->forceFill(['soundtrack' => [
                         'playlistId' => $playlist->id,
                         'trackId' => $track->id,
-                        'autoplay' => false,
+                        'autoplay' => true,
                         'repeat' => false,
                         'volume' => 35,
                     ]])->save();

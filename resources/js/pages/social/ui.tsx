@@ -5,6 +5,7 @@ import { PostPhotoPreview } from '@/components/post-photos';
 import PhotoEditor from '@/components/photo-editor';
 import { PhotoUploadFeedback } from '@/components/photo-upload-feedback';
 import { EmojiPicker } from '@/components/discussion-input-tools';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
 import { photoAccept, preparePostPhotos } from '@/lib/prepare-photo';
 import { store as storePost } from '@/routes/posts';
@@ -183,7 +184,7 @@ export function MentionTextarea({
                     );
                 }}
             />
-            {matches.length > 0 && token && (
+            {value && matches.length > 0 && token && (
                 <ul
                     role="listbox"
                     aria-label="Friends to mention"
@@ -243,6 +244,7 @@ export function Person({
 }
 
 export function PostForm() {
+    const isMobile = useIsMobile();
     const field = useRef<HTMLTextAreaElement>(null);
     const originals = useRef<File[]>([]);
     const photos = usePhotoPreparation();
@@ -259,6 +261,11 @@ export function PostForm() {
     )?.[1];
     const composerError =
         photoError || photos.error || uploadError || form.errors.body;
+    const canSubmit =
+        !photos.pending &&
+        !form.processing &&
+        editingPhoto === null &&
+        !!(form.data.body.trim() || form.data.images.length);
 
     function photoKey(file: File) {
         return JSON.stringify([file.name, file.size, file.lastModified]);
@@ -294,7 +301,7 @@ export function PostForm() {
             className="grid gap-3"
             onSubmit={(event) => {
                 event.preventDefault();
-                if (photos.pending || form.processing) return;
+                if (!canSubmit) return;
                 form.submit(storePost(), {
                     preserveScroll: true,
                     onSuccess: () => {
@@ -306,16 +313,35 @@ export function PostForm() {
                 });
             }}
         >
-            <div className="flex min-h-36 min-w-0 flex-col rounded-2xl border border-(--myvibe-panel-border,#e2e8f0) bg-(--myvibe-input-background,white) focus-within:outline-2 focus-within:outline-(--myvibe-focus-ring,#7354b8)">
+            <div className="flex min-w-0 flex-col rounded-2xl border border-(--myvibe-panel-border,#e2e8f0) bg-(--myvibe-input-background,white) focus-within:outline-2 focus-within:outline-(--myvibe-focus-ring,#7354b8)">
                 <MentionTextarea
                     ref={field}
                     name="body"
                     aria-label="Share an update"
                     value={form.data.body}
                     onChange={(value) => form.setData('body', value)}
+                    onKeyDown={(event) => {
+                        if (
+                            isMobile ||
+                            window.matchMedia('(pointer: coarse)').matches ||
+                            event.key !== 'Enter' ||
+                            event.shiftKey ||
+                            event.ctrlKey ||
+                            event.altKey ||
+                            event.metaKey ||
+                            event.nativeEvent.isComposing
+                        )
+                            return;
+
+                        event.preventDefault();
+                        if (canSubmit && !event.repeat) {
+                            event.currentTarget.form?.requestSubmit();
+                        }
+                    }}
                     maxLength={1000}
+                    rows={2}
                     placeholder="What’s your vibe today?"
-                    className="min-h-24 w-full flex-1 resize-none border-0 bg-transparent p-3 outline-none!"
+                    className="min-h-20 w-full flex-1 resize-none border-0 bg-transparent p-3 outline-none!"
                 />
                 {(photos.previews.length > 0 ||
                     form.data.images.length > 0) && (
@@ -443,11 +469,7 @@ export function PostForm() {
                 <button
                     type="submit"
                     className="myvibe-primary ml-auto shrink-0 rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50"
-                    disabled={
-                        form.processing ||
-                        photos.pending ||
-                        !(form.data.body.trim() || form.data.images.length)
-                    }
+                    disabled={!canSubmit}
                 >
                     Share update
                 </button>

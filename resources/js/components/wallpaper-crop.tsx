@@ -4,7 +4,8 @@ import {
     PhotoUploadFeedback,
 } from '@/components/photo-upload-feedback';
 import type { PhotoPreparationState } from '@/hooks/use-photo-preparation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useImageGesture } from '@/hooks/use-image-gesture';
 import type { ProfileThemeStyles } from '@/lib/profile-theme';
 
 export default function WallpaperCrop({
@@ -27,6 +28,21 @@ export default function WallpaperCrop({
     const y = phone ? 'wallpaper_mobile_y' : 'wallpaper_y';
     const zoom = phone ? 'wallpaper_mobile_zoom' : 'wallpaper_zoom';
     const position = `${styles[x]}% ${styles[y]}%`;
+    const frame = useRef<HTMLDivElement>(null);
+    const [image, setImage] = useState({ width: 0, height: 0, url: '' });
+    const gesture = useImageGesture({
+        frame,
+        crop: { x: styles[x], y: styles[y], zoom: styles[zoom] / 100 },
+        image,
+        disabled: preparation.pending || image.url !== styles.wallpaper_url,
+        onChange: (crop) =>
+            onChange({
+                ...styles,
+                [x]: Math.round(crop.x),
+                [y]: Math.round(crop.y),
+                [zoom]: Math.round(crop.zoom * 100),
+            }),
+    });
     return (
         <div className="grid min-w-0 gap-2">
             <label className="relative cursor-pointer rounded-lg border border-current/30 p-2 text-center focus-within:ring-2 hover:bg-current/5">
@@ -84,8 +100,10 @@ export default function WallpaperCrop({
                         ))}
                     </div>
                     <div
+                        ref={frame}
+                        {...gesture}
                         className={
-                            'mx-auto overflow-hidden rounded-md ' +
+                            'relative mx-auto cursor-grab touch-none overflow-hidden rounded-md select-none active:cursor-grabbing ' +
                             (phone
                                 ? 'aspect-[9/16] h-56'
                                 : 'aspect-video w-full')
@@ -94,7 +112,15 @@ export default function WallpaperCrop({
                         <img
                             alt="Wallpaper crop preview"
                             src={styles.wallpaper_url}
-                            className="size-full object-cover"
+                            onLoad={(event) =>
+                                setImage({
+                                    width: event.currentTarget.naturalWidth,
+                                    height: event.currentTarget.naturalHeight,
+                                    url: styles.wallpaper_url ?? '',
+                                })
+                            }
+                            draggable={false}
+                            className="pointer-events-none absolute inset-0 size-full object-cover"
                             style={{
                                 objectPosition: position,
                                 transformOrigin: position,
@@ -103,8 +129,8 @@ export default function WallpaperCrop({
                         />
                     </div>
                     <p className="text-xs">
-                        Adjust each screen separately. Zoom in to move the photo
-                        further. The edges adapt to the screen size.
+                        Drag the photo. Pinch or scroll to zoom. Adjust each
+                        screen separately.
                     </p>
                     {([zoom, x, y] as const).map((key) => (
                         <label key={key}>

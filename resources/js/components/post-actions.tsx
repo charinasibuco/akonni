@@ -160,7 +160,7 @@ export default function PostActions({
                                     />
                                 </label>
                                 <fieldset
-                                    className="grid gap-2 text-sm font-semibold"
+                                    className="grid min-w-0 gap-2 text-sm font-semibold"
                                     disabled={processing || photos.pending}
                                 >
                                     <legend>
@@ -170,53 +170,63 @@ export default function PostActions({
                                         {entries.map((entry, index) => (
                                             <li
                                                 key={entry.id}
-                                                className="relative grid size-20 place-items-center rounded-lg bg-current/5"
+                                                className="relative size-24 shrink-0 overflow-hidden rounded-lg bg-current/5"
                                             >
-                                                {'url' in entry ? (
-                                                    <img
-                                                        src={entry.url}
-                                                        alt={`Photo ${index + 1}`}
-                                                        className="size-full rounded-lg object-cover"
-                                                    />
-                                                ) : (
-                                                    <PhotoThumbnail
-                                                        file={entry.file}
-                                                    />
-                                                )}
-                                                <button
-                                                    type="button"
-                                                    aria-label={`Edit photo ${index + 1}`}
-                                                    title="Edit photo"
-                                                    className="absolute bottom-0 left-0 grid size-8 place-items-center rounded-full bg-slate-950/85 text-white"
-                                                    onClick={() =>
-                                                        setSelected(entry.id)
-                                                    }
-                                                >
-                                                    <Pencil
-                                                        size={15}
-                                                        aria-hidden="true"
-                                                    />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    aria-label={`Remove photo ${index + 1}`}
-                                                    title="Remove photo"
-                                                    className="absolute top-0 right-0 grid size-8 place-items-center rounded-full bg-slate-950/85 text-white"
-                                                    onClick={() =>
-                                                        setEntries((current) =>
-                                                            current.filter(
-                                                                (photo) =>
-                                                                    photo.id !==
-                                                                    entry.id,
-                                                            ),
-                                                        )
-                                                    }
-                                                >
-                                                    <X
-                                                        size={15}
-                                                        aria-hidden="true"
-                                                    />
-                                                </button>
+                                                <div className="absolute inset-0 overflow-hidden">
+                                                    {'url' in entry ? (
+                                                        <img
+                                                            src={entry.url}
+                                                            alt={`Photo ${index + 1}`}
+                                                            className="absolute inset-0 size-full rounded-lg object-cover"
+                                                        />
+                                                    ) : (
+                                                        <PhotoThumbnail
+                                                            file={entry.file}
+                                                            className="size-full"
+                                                        />
+                                                    )}
+                                                </div>
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`Edit photo ${index + 1}`}
+                                                        title="Edit photo"
+                                                        className="absolute bottom-1 left-1 grid size-9 place-items-center rounded-full bg-slate-950/85 text-white focus-visible:outline-2 focus-visible:-outline-offset-2"
+                                                        onClick={() =>
+                                                            setSelected(
+                                                                entry.id,
+                                                            )
+                                                        }
+                                                    >
+                                                        <Pencil
+                                                            size={15}
+                                                            aria-hidden="true"
+                                                        />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`Remove photo ${index + 1}`}
+                                                        title="Remove photo"
+                                                        className="absolute top-1 right-1 grid size-9 place-items-center rounded-full bg-slate-950/85 text-white focus-visible:outline-2 focus-visible:-outline-offset-2"
+                                                        onClick={() =>
+                                                            setEntries(
+                                                                (current) =>
+                                                                    current.filter(
+                                                                        (
+                                                                            photo,
+                                                                        ) =>
+                                                                            photo.id !==
+                                                                            entry.id,
+                                                                    ),
+                                                            )
+                                                        }
+                                                    >
+                                                        <X
+                                                            size={15}
+                                                            aria-hidden="true"
+                                                        />
+                                                    </button>
+                                                </>
                                             </li>
                                         ))}
                                     </ul>
