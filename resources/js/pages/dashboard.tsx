@@ -65,7 +65,7 @@ function FeedPost({
     const soundtrackPopup = useRef<HTMLDivElement>(null);
     const [soundtrackPlaying, setSoundtrackPlaying] = useState(false);
     const [popupSide, setPopupSide] = useState<'above' | 'below'>('below');
-    const [popupWidth, setPopupWidth] = useState(224);
+    const [popupWidth, setPopupWidth] = useState(188);
 
     useEffect(() => {
         if (!playing) setSoundtrackPlaying(false);
@@ -104,7 +104,7 @@ function FeedPost({
                 setPopupWidth(
                     Math.max(
                         1,
-                        Math.min(224, window.innerWidth - 16, bounds.right - 8),
+                        Math.min(188, window.innerWidth - 16, bounds.right - 8),
                     ),
                 );
                 setPopupSide(
@@ -121,7 +121,9 @@ function FeedPost({
         <li
             id={post.dailyDose ? `daily-dose-post-${post.id}` : undefined}
             tabIndex={post.dailyDose ? -1 : undefined}
-            className="myvibe-inset min-w-0 rounded-2xl bg-[#faf9ff] p-4 wrap-anywhere"
+            className={`myvibe-inset min-w-0 rounded-2xl bg-[#faf9ff] p-4 wrap-anywhere ${
+                playing ? 'relative z-50' : ''
+            }`}
             data-author-theme={post.theme ? true : undefined}
             style={getFeedPostThemeStyle(post.theme)}
         >
@@ -162,7 +164,7 @@ function FeedPost({
                                 <div
                                     ref={soundtrackPopup}
                                     style={{ width: `${popupWidth}px` }}
-                                    className={`absolute right-0 z-40 max-h-[70dvh] max-w-[calc(100vw-1rem)] min-w-0 overflow-y-auto ${
+                                    className={`myvibe-panel feed-soundtrack-popup absolute right-0 z-40 max-h-[70dvh] max-w-[calc(100vw-1rem)] min-w-0 overflow-y-auto p-[3px] ${
                                         popupSide === 'above'
                                             ? 'bottom-full mb-2'
                                             : 'top-full mt-2'
@@ -172,6 +174,7 @@ function FeedPost({
                                         key={post.id}
                                         song={post.soundtrack}
                                         preview={false}
+                                        compact
                                         label={`${post.author.name}'s soundtrack`}
                                         startOnMount
                                         onPlaybackChange={
