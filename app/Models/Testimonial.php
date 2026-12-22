@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['author_id', 'profile_user_id', 'body', 'prompt', 'reaction', 'image_path', 'status', 'approved_at'])]
 class Testimonial extends Model
@@ -41,6 +42,11 @@ class Testimonial extends Model
     public function profileUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'profile_user_id');
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(TestimonialComment::class)->oldest('id');
     }
 
     public function imageUrl(): ?string

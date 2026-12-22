@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\FriendController::index
  * @see app/Http/Controllers/Social/FriendController.php:70
@@ -42,6 +42,41 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     method: 'head',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\FriendController::index
+ * @see app/Http/Controllers/Social/FriendController.php:70
+ * @route '/friends'
+ */
+    const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: index.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\FriendController::index
+ * @see app/Http/Controllers/Social/FriendController.php:70
+ * @route '/friends'
+ */
+        indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: index.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\FriendController::index
+ * @see app/Http/Controllers/Social/FriendController.php:70
+ * @route '/friends'
+ */
+        indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: index.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    index.form = indexForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::presence
  * @see app/Http/Controllers/Social/FriendController.php:21
@@ -85,6 +120,41 @@ presence.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     method: 'head',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\FriendController::presence
+ * @see app/Http/Controllers/Social/FriendController.php:21
+ * @route '/friends/presence'
+ */
+    const presenceForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: presence.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\FriendController::presence
+ * @see app/Http/Controllers/Social/FriendController.php:21
+ * @route '/friends/presence'
+ */
+        presenceForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: presence.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\FriendController::presence
+ * @see app/Http/Controllers/Social/FriendController.php:21
+ * @route '/friends/presence'
+ */
+        presenceForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: presence.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    presence.form = presenceForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::store
  * @see app/Http/Controllers/Social/FriendController.php:158
@@ -143,6 +213,27 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\FriendController::store
+ * @see app/Http/Controllers/Social/FriendController.php:158
+ * @route '/friends/{user}'
+ */
+    const storeForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: store.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\FriendController::store
+ * @see app/Http/Controllers/Social/FriendController.php:158
+ * @route '/friends/{user}'
+ */
+        storeForm.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: store.url(args, options),
+            method: 'post',
+        })
+    
+    store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::feature
  * @see app/Http/Controllers/Social/FriendController.php:301
@@ -201,6 +292,27 @@ feature.post = (args: { user: number | { id: number } } | [user: number | { id: 
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\FriendController::feature
+ * @see app/Http/Controllers/Social/FriendController.php:301
+ * @route '/friends/{user}/featured'
+ */
+    const featureForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: feature.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\FriendController::feature
+ * @see app/Http/Controllers/Social/FriendController.php:301
+ * @route '/friends/{user}/featured'
+ */
+        featureForm.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: feature.url(args, options),
+            method: 'post',
+        })
+    
+    feature.form = featureForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::unfeature
  * @see app/Http/Controllers/Social/FriendController.php:316
@@ -258,6 +370,38 @@ unfeature.delete = (args: { user: number | { id: number } } | [user: number | { 
     url: unfeature.url(args, options),
     method: 'delete',
 })
+
+    /**
+* @see \App\Http\Controllers\Social\FriendController::unfeature
+ * @see app/Http/Controllers/Social/FriendController.php:316
+ * @route '/friends/{user}/featured'
+ */
+    const unfeatureForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: unfeature.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'DELETE',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\FriendController::unfeature
+ * @see app/Http/Controllers/Social/FriendController.php:316
+ * @route '/friends/{user}/featured'
+ */
+        unfeatureForm.delete = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: unfeature.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'DELETE',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    unfeature.form = unfeatureForm
 const friends = {
     index: Object.assign(index, index),
 presence: Object.assign(presence, presence),

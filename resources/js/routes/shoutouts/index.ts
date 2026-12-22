@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\PostController::store
  * @see app/Http/Controllers/Social/PostController.php:48
@@ -56,6 +56,28 @@ store.post = (args: { user: string | { username: string } } | [user: string | { 
     url: store.url(args, options),
     method: 'post',
 })
+
+    /**
+* @see \App\Http\Controllers\Social\PostController::store
+ * @see app/Http/Controllers/Social/PostController.php:48
+ * @route '/members/{user}/shoutouts'
+ */
+    const storeForm = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: store.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\PostController::store
+ * @see app/Http/Controllers/Social/PostController.php:48
+ * @route '/members/{user}/shoutouts'
+ */
+        storeForm.post = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: store.url(args, options),
+            method: 'post',
+        })
+    
+    store.form = storeForm
 const shoutouts = {
     store: Object.assign(store, store),
 }

@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\ThemeController::show
  * @see app/Http/Controllers/Social/ThemeController.php:166
@@ -61,6 +61,41 @@ show.head = (args: { shareCode: string | number } | [shareCode: string | number 
     method: 'head',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ThemeController::show
+ * @see app/Http/Controllers/Social/ThemeController.php:166
+ * @route '/themes/{shareCode}'
+ */
+    const showForm = (args: { shareCode: string | number } | [shareCode: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: show.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ThemeController::show
+ * @see app/Http/Controllers/Social/ThemeController.php:166
+ * @route '/themes/{shareCode}'
+ */
+        showForm.get = (args: { shareCode: string | number } | [shareCode: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: show.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\ThemeController::show
+ * @see app/Http/Controllers/Social/ThemeController.php:166
+ * @route '/themes/{shareCode}'
+ */
+        showForm.head = (args: { shareCode: string | number } | [shareCode: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: show.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    show.form = showForm
 /**
 * @see \App\Http\Controllers\Social\ThemeController::apply
  * @see app/Http/Controllers/Social/ThemeController.php:187
@@ -113,6 +148,28 @@ apply.post = (args: { shareCode: string | number } | [shareCode: string | number
     url: apply.url(args, options),
     method: 'post',
 })
+
+    /**
+* @see \App\Http\Controllers\Social\ThemeController::apply
+ * @see app/Http/Controllers/Social/ThemeController.php:187
+ * @route '/themes/{shareCode}/apply'
+ */
+    const applyForm = (args: { shareCode: string | number } | [shareCode: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: apply.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ThemeController::apply
+ * @see app/Http/Controllers/Social/ThemeController.php:187
+ * @route '/themes/{shareCode}/apply'
+ */
+        applyForm.post = (args: { shareCode: string | number } | [shareCode: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: apply.url(args, options),
+            method: 'post',
+        })
+    
+    apply.form = applyForm
 const themes = {
     show: Object.assign(show, show),
 apply: Object.assign(apply, apply),

@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\MediaController::show
  * @see app/Http/Controllers/Social/MediaController.php:118
@@ -65,6 +65,42 @@ show.head = (args: { profilePhoto: number | { id: number } } | [profilePhoto: nu
     url: show.url(args, options),
     method: 'head',
 })
+
+    /**
+* @see \App\Http\Controllers\Social\MediaController::show
+ * @see app/Http/Controllers/Social/MediaController.php:118
+ * @route '/media/photos/{profilePhoto}'
+ */
+    const showForm = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: show.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\MediaController::show
+ * @see app/Http/Controllers/Social/MediaController.php:118
+ * @route '/media/photos/{profilePhoto}'
+ */
+        showForm.get = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: show.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\MediaController::show
+ * @see app/Http/Controllers/Social/MediaController.php:118
+ * @route '/media/photos/{profilePhoto}'
+ */
+        showForm.head = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: show.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    show.form = showForm
 const photos = {
     show: Object.assign(show, show),
 }

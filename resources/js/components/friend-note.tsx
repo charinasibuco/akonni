@@ -2,27 +2,149 @@ import { Form } from '@inertiajs/react';
 import {
     ChevronDown,
     ChevronUp,
+    MessageCircle,
     NotebookPen,
     Pencil,
     Trash2,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import {
+    useRef,
+    useState,
+    type RefObject,
+    type TextareaHTMLAttributes,
+} from 'react';
 import { ImagePicker } from '@/components/discussion-input-tools';
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
     defaultNotebookBackground,
     findFriendNotePrompt,
     friendNotePrompts,
+    switchFriendNoteDraft,
+    type FriendNotePrompt,
     type FriendNotePromptKey,
 } from '@/lib/friend-notes';
+import { reactions, reactionTypes, type Reaction } from '@/lib/reactions';
 import {
-    reactions,
-    reactionTypes,
-    type Reaction,
-} from '@/lib/reactions';
-import { react as reactToNote } from '@/routes/testimonials';
+    comment as commentOnNote,
+    react as reactToNote,
+} from '@/routes/testimonials';
 import { isDesktopSubmitKey } from '@/lib/text-input';
 import { Person, Submit } from '@/pages/social/ui';
+import MentionText from '@/components/mention-text';
+
+export type FriendNote = {
+    id: number;
+    body: string;
+    prompt: string | null;
+    reaction?: Reaction | null;
+    imageUrl: string | null;
+    status: string;
+    isAuthor?: boolean;
+    canComment: boolean;
+    author: { name: string; username: string; avatarUrl: string | null };
+    comments: {
+        id: number;
+        body: string;
+        author: { name: string; username: string; avatarUrl: string | null };
+        createdAt: string | null;
+    }[];
+};
+
+function usePromptDraft(
+    initialBody = '',
+    initialPrompt: FriendNotePromptKey | null = null,
+) {
+    const [body, setBody] = useState(initialBody);
+    const [selectedPrompt, setSelectedPrompt] = useState(initialPrompt);
+    const drafts = useRef<
+        Partial<Record<FriendNotePromptKey | 'free', string>>
+    >({});
+
+    function pickPrompt(key: FriendNotePromptKey) {
+        const next = switchFriendNoteDraft(
+            drafts.current,
+            selectedPrompt,
+            body,
+            key,
+        );
+        drafts.current = next.drafts;
+        setSelectedPrompt(next.selectedPrompt);
+        setBody(next.body);
+    }
+
+    function reset(
+        nextBody = '',
+        nextPrompt: FriendNotePromptKey | null = null,
+    ) {
+        drafts.current = {};
+        setSelectedPrompt(nextPrompt);
+        setBody(nextBody);
+    }
+
+    return { body, setBody, selectedPrompt, pickPrompt, reset };
+}
+
+function focusNoteField(field: RefObject<HTMLTextAreaElement | null>) {
+    requestAnimationFrame(() => {
+        field.current?.focus();
+        const length = field.current?.value.length ?? 0;
+        field.current?.setSelectionRange(length, length);
+    });
+}
+
+function NoteTextarea({
+    field,
+    prompt,
+    body,
+    setBody,
+    ...props
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+    field: RefObject<HTMLTextAreaElement | null>;
+    prompt: FriendNotePrompt | null;
+    body: string;
+    setBody: (body: string) => void;
+}) {
+    const hasStarterOnly = prompt && body.trim() === prompt.starter.trim();
+    const showSuggestion = prompt && (hasStarterOnly || !body);
+
+    return (
+        <div className="relative min-w-0">
+            <textarea
+                {...props}
+                placeholder={showSuggestion ? undefined : props.placeholder}
+                ref={field}
+                value={body}
+                onChange={(event) => setBody(event.target.value)}
+            />
+            {showSuggestion && (
+                <div className="pointer-events-none absolute inset-x-[13px] top-[13px] bottom-[13px] overflow-hidden text-sm leading-7">
+                    {hasStarterOnly && (
+                        <span
+                            aria-hidden="true"
+                            className="invisible block wrap-anywhere whitespace-pre-wrap"
+                        >
+                            {prompt.starter.trimEnd()}
+                        </span>
+                    )}
+                    <button
+                        type="button"
+                        title="Use this suggestion"
+                        aria-label={`Use suggestion: ${prompt.placeholder}`}
+                        onClick={() => {
+                            setBody(
+                                `${hasStarterOnly ? `${prompt.starter.trimEnd()}\n` : ''}${prompt.placeholder}`,
+                            );
+                            focusNoteField(field);
+                        }}
+                        className="myvibe-muted pointer-events-auto block text-left leading-7 italic opacity-75 hover:opacity-100"
+                    >
+                        {prompt.placeholder}
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}
 
 export function NotebookBinding({ count = 9 }: { count?: number }) {
     return (
@@ -54,9 +176,13 @@ export function FriendNoteComposer({
 }) {
     const isMobile = useIsMobile();
     const field = useRef<HTMLTextAreaElement>(null);
-    const [body, setBody] = useState('');
-    const [selectedPrompt, setSelectedPrompt] =
-        useState<FriendNotePromptKey | null>(null);
+    const {
+        body,
+        setBody,
+        selectedPrompt,
+        pickPrompt: selectPrompt,
+        reset,
+    } = usePromptDraft();
     const [showMore, setShowMore] = useState(false);
     const [image, setImage] = useState<File | null>(null);
     const [imagePending, setImagePending] = useState(false);
@@ -67,26 +193,8 @@ export function FriendNoteComposer({
         : friendNotePrompts.filter((prompt) => prompt.featured);
 
     function pickPrompt(key: FriendNotePromptKey) {
-        const isStarterText = friendNotePrompts.some(
-            (item) => item.starter.trim() === body.trim(),
-        );
-        if (selectedPrompt === key) {
-            setSelectedPrompt(null);
-            if (isStarterText) {
-                setBody('');
-            }
-            return;
-        }
-        const prompt = findFriendNotePrompt(key);
-        setSelectedPrompt(key);
-        if (prompt && (!body.trim() || isStarterText)) {
-            setBody(prompt.starter);
-        }
-        requestAnimationFrame(() => {
-            field.current?.focus();
-            const len = field.current?.value.length ?? 0;
-            field.current?.setSelectionRange(len, len);
-        });
+        selectPrompt(key);
+        focusNoteField(field);
     }
 
     return (
@@ -154,8 +262,7 @@ export function FriendNoteComposer({
                 onBefore={() => !imagePending}
                 options={{ preserveScroll: true }}
                 onSuccess={() => {
-                    setBody('');
-                    setSelectedPrompt(null);
+                    reset();
                     setImage(null);
                     onSent?.();
                 }}
@@ -163,11 +270,13 @@ export function FriendNoteComposer({
             >
                 {({ processing, errors }) => (
                     <>
-                        <textarea
-                            ref={field}
+                        <NoteTextarea
+                            field={field}
+                            prompt={activePrompt}
                             name="body"
-                            value={body}
-                            onChange={(event) => setBody(event.target.value)}
+                            aria-label="Write a Friend Note"
+                            body={body}
+                            setBody={setBody}
                             maxLength={1000}
                             rows={4}
                             required={!image}
@@ -191,7 +300,7 @@ export function FriendNoteComposer({
                                 activePrompt?.background ??
                                 defaultNotebookBackground
                             }
-                            className="min-h-28 w-full resize-none rounded-xl border border-current/20 p-3 text-sm leading-7 transition-colors"
+                            className="friend-note-input block min-h-28 w-full resize-none rounded-xl border border-current/20 p-3 text-sm leading-7 transition-colors"
                         />
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <ImagePicker
@@ -217,67 +326,42 @@ export function FriendNoteCard({
     note,
     isOwner,
 }: {
-    note: {
-        id: number;
-        body: string;
-        prompt: string | null;
-        reaction?: Reaction | null;
-        imageUrl: string | null;
-        status: string;
-        isAuthor?: boolean;
-        author: { name: string; username: string; avatarUrl: string | null };
-    };
+    note: FriendNote;
     isOwner: boolean;
 }) {
     const isMobile = useIsMobile();
     const editField = useRef<HTMLTextAreaElement>(null);
     const [editing, setEditing] = useState(false);
-    const [body, setBody] = useState(note.body);
-    const [selectedPrompt, setSelectedPrompt] =
-        useState<FriendNotePromptKey | null>(
-            (findFriendNotePrompt(note.prompt)?.key as FriendNotePromptKey) ??
-                null,
-        );
+    const [commentsOpen, setCommentsOpen] = useState(false);
+    const {
+        body,
+        setBody,
+        selectedPrompt,
+        pickPrompt: selectPrompt,
+        reset,
+    } = usePromptDraft(
+        note.body,
+        findFriendNotePrompt(note.prompt)?.key ?? null,
+    );
     const [showMore, setShowMore] = useState(false);
     const [image, setImage] = useState<File | null>(null);
     const [removeImage, setRemoveImage] = useState(false);
     const [imagePending, setImagePending] = useState(false);
 
     const prompt = findFriendNotePrompt(editing ? selectedPrompt : note.prompt);
-    const canEdit = !isOwner && Boolean(note.isAuthor) && note.status === 'pending';
+    const canEdit =
+        !isOwner && Boolean(note.isAuthor) && note.status === 'pending';
     const visiblePrompts = showMore
         ? friendNotePrompts
         : friendNotePrompts.filter((item) => item.featured);
 
     function pickEditPrompt(key: FriendNotePromptKey) {
-        const isStarterText = friendNotePrompts.some(
-            (item) => item.starter.trim() === body.trim(),
-        );
-        if (selectedPrompt === key) {
-            setSelectedPrompt(null);
-            if (isStarterText) {
-                setBody('');
-            }
-            return;
-        }
-        const nextPrompt = findFriendNotePrompt(key);
-        setSelectedPrompt(key);
-        if (nextPrompt && (!body.trim() || isStarterText)) {
-            setBody(nextPrompt.starter);
-        }
-        requestAnimationFrame(() => {
-            editField.current?.focus();
-            const len = editField.current?.value.length ?? 0;
-            editField.current?.setSelectionRange(len, len);
-        });
+        selectPrompt(key);
+        focusNoteField(editField);
     }
 
     function startEditing() {
-        setBody(note.body);
-        setSelectedPrompt(
-            (findFriendNotePrompt(note.prompt)?.key as FriendNotePromptKey) ??
-                null,
-        );
+        reset(note.body, findFriendNotePrompt(note.prompt)?.key ?? null);
         setImage(null);
         setRemoveImage(false);
         setShowMore(false);
@@ -356,23 +440,21 @@ export function FriendNoteCard({
                                 <button
                                     type="button"
                                     aria-expanded={showMore}
-                                    onClick={() =>
-                                        setShowMore((open) => !open)
-                                    }
+                                    onClick={() => setShowMore((open) => !open)}
                                     className="myvibe-link inline-flex items-center gap-0.5 px-1.5 py-0.5 text-xs font-bold"
                                 >
                                     {showMore ? 'Less' : 'More'}
                                 </button>
                             </div>
-                            <textarea
-                                ref={editField}
+                            <NoteTextarea
+                                field={editField}
+                                prompt={prompt}
                                 name="body"
-                                value={body}
-                                onChange={(event) =>
-                                    setBody(event.target.value)
-                                }
+                                aria-label="Edit Friend Note"
+                                body={body}
+                                setBody={setBody}
                                 maxLength={1000}
-                                rows={3}
+                                rows={4}
                                 required={
                                     !image && !(note.imageUrl && !removeImage)
                                 }
@@ -391,7 +473,7 @@ export function FriendNoteCard({
                                 placeholder={
                                     prompt?.placeholder ?? 'Update your note…'
                                 }
-                                className="min-h-24 w-full resize-none rounded-xl border border-current/20 bg-transparent p-2.5 text-sm leading-7"
+                                className="friend-note-input block min-h-24 w-full resize-none rounded-xl border border-current/20 bg-transparent p-3 text-sm leading-7"
                             />
                             {!image && note.imageUrl && !removeImage && (
                                 <div className="flex items-center gap-2">
@@ -454,54 +536,140 @@ export function FriendNoteCard({
                             “{note.body}”
                         </p>
                     )}
-                    {isOwner ? (
-                        <div className="mt-2.5 flex flex-wrap items-center gap-1">
-                            {reactionTypes.map((type) => {
-                                const { label, icon: Icon } = reactions[type];
-                                const active = note.reaction === type;
-                                return (
-                                    <Form
-                                        key={type}
-                                        action={reactToNote(note.id)}
-                                        options={{ preserveScroll: true }}
-                                    >
-                                        <input
-                                            type="hidden"
-                                            name="reaction"
-                                            value={type}
-                                        />
-                                        <button
-                                            type="submit"
-                                            aria-label={label}
-                                            aria-pressed={active}
-                                            title={label}
-                                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold transition ${
-                                                active
-                                                    ? 'myvibe-primary border-transparent'
-                                                    : 'myvibe-secondary border-current/15 opacity-80 hover:opacity-100'
-                                            }`}
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1">
+                        {isOwner ? (
+                            <div className="flex flex-wrap items-center gap-1">
+                                {reactionTypes.map((type) => {
+                                    const { label, icon: Icon } =
+                                        reactions[type];
+                                    const active = note.reaction === type;
+                                    return (
+                                        <Form
+                                            key={type}
+                                            action={reactToNote(note.id)}
+                                            options={{ preserveScroll: true }}
                                         >
-                                            <Icon size={13} aria-hidden="true" />
-                                            <span className="sr-only sm:not-sr-only">
-                                                {label}
-                                            </span>
-                                        </button>
-                                    </Form>
+                                            <input
+                                                type="hidden"
+                                                name="reaction"
+                                                value={type}
+                                            />
+                                            <button
+                                                type="submit"
+                                                aria-label={label}
+                                                aria-pressed={active}
+                                                title={label}
+                                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold transition ${
+                                                    active
+                                                        ? 'myvibe-primary border-transparent'
+                                                        : 'myvibe-secondary border-current/15 opacity-80 hover:opacity-100'
+                                                }`}
+                                            >
+                                                <Icon
+                                                    size={13}
+                                                    aria-hidden="true"
+                                                />
+                                                <span className="sr-only sm:not-sr-only">
+                                                    {label}
+                                                </span>
+                                            </button>
+                                        </Form>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            note.reaction &&
+                            reactions[note.reaction] &&
+                            (() => {
+                                const { label, icon: Icon } =
+                                    reactions[note.reaction];
+                                return (
+                                    <p className="myvibe-inset inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold">
+                                        <Icon size={13} aria-hidden="true" />
+                                        {label}
+                                    </p>
                                 );
-                            })}
+                            })()
+                        )}
+                        {(note.canComment || note.comments.length > 0) && (
+                            <button
+                                type="button"
+                                aria-expanded={commentsOpen}
+                                onClick={() => setCommentsOpen((open) => !open)}
+                                className="myvibe-secondary inline-flex items-center gap-1 rounded-full border border-current/15 px-2.5 py-1 text-xs font-semibold"
+                            >
+                                <MessageCircle size={14} aria-hidden="true" />
+                                Comment
+                                {note.comments.length > 0 &&
+                                    ` (${note.comments.length})`}
+                            </button>
+                        )}
+                    </div>
+                    {commentsOpen && (
+                        <div className="mt-3 grid gap-2 border-t border-current/10 pt-3">
+                            {note.comments.map((comment) => (
+                                <div
+                                    key={comment.id}
+                                    className="myvibe-inset min-w-0 rounded-xl px-3 py-2 text-sm"
+                                >
+                                    <Person {...comment.author} />
+                                    <p className="mt-1 wrap-anywhere whitespace-pre-wrap">
+                                        <MentionText text={comment.body} />
+                                    </p>
+                                    <p className="myvibe-muted mt-1 text-xs">
+                                        {comment.createdAt}
+                                    </p>
+                                </div>
+                            ))}
+                            {note.canComment && (
+                                <Form
+                                    action={commentOnNote(note.id)}
+                                    options={{ preserveScroll: true }}
+                                    resetOnSuccess
+                                    className="grid gap-2"
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <textarea
+                                                name="body"
+                                                aria-label="Write a comment"
+                                                placeholder="Write a comment…"
+                                                rows={2}
+                                                maxLength={1000}
+                                                required
+                                                onKeyDown={(event) => {
+                                                    if (
+                                                        !isDesktopSubmitKey(
+                                                            event,
+                                                            isMobile,
+                                                        )
+                                                    )
+                                                        return;
+                                                    event.preventDefault();
+                                                    if (
+                                                        !processing &&
+                                                        !event.repeat
+                                                    )
+                                                        event.currentTarget.form?.requestSubmit();
+                                                }}
+                                                className="w-full resize-none rounded-xl border border-current/20 p-2.5 text-sm"
+                                            />
+                                            {errors.body && (
+                                                <p
+                                                    role="alert"
+                                                    className="text-xs"
+                                                >
+                                                    {errors.body}
+                                                </p>
+                                            )}
+                                            <div className="flex justify-end">
+                                                <Submit>Comment</Submit>
+                                            </div>
+                                        </>
+                                    )}
+                                </Form>
+                            )}
                         </div>
-                    ) : (
-                        note.reaction &&
-                        reactions[note.reaction] && (() => {
-                            const { label, icon: Icon } =
-                                reactions[note.reaction];
-                            return (
-                                <p className="myvibe-inset mt-2.5 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold">
-                                    <Icon size={13} aria-hidden="true" />
-                                    {label}
-                                </p>
-                            );
-                        })()
                     )}
                     <footer className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-current/10 pt-2.5 text-sm">
                         <Person {...note.author} />

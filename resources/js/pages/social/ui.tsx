@@ -360,7 +360,10 @@ export function PostForm() {
                     name="body"
                     aria-label="Share an update"
                     value={form.data.body}
-                    onChange={(value) => form.setData('body', value)}
+                    onChange={(value) => {
+                        const next = updateMentionText(form.data.body, value);
+                        if (next.length <= 1000) form.setData('body', next);
+                    }}
                     onKeyDown={(event) => {
                         if (!isDesktopSubmitKey(event, isMobile)) return;
 

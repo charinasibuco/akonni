@@ -21,9 +21,9 @@ import PostDiscussion, { type Discussion } from '@/components/post-discussion';
 import {
     FriendNoteCard,
     FriendNoteComposer,
+    type FriendNote,
 } from '@/components/friend-note';
 import { DailyDoseMessage, type DailyDose } from '@/components/daily-dose';
-import type { Reaction } from '@/lib/reactions';
 import { index as albums } from '@/routes/albums';
 import { index as friends } from '@/routes/friends';
 import { index as music } from '@/routes/music';
@@ -50,16 +50,7 @@ type ProfileData = ProfileIdentity & {
         author: { name: string; avatarUrl: string | null; username: string };
     }[];
     bulletins: Bulletin[];
-    testimonials: {
-        id: number;
-        body: string;
-        prompt: string | null;
-        reaction: Reaction | null;
-        imageUrl: string | null;
-        status: string;
-        isAuthor?: boolean;
-        author: { name: string; avatarUrl: string | null; username: string };
-    }[];
+    testimonials: FriendNote[];
     albums: {
         id: number;
         name: string;

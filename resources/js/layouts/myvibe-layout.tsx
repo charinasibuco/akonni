@@ -22,6 +22,7 @@ import ProfileSidebar, {
     type ProfilePanel,
 } from '@/components/profile-sidebar';
 import ProfileWallpaper from '@/components/profile-wallpaper';
+import type { Soundtrack } from '@/components/soundtrack-player';
 import { useInbox } from '@/hooks/use-inbox';
 import { useInitials } from '@/hooks/use-initials';
 import { useProfilePreview } from '@/hooks/use-profile-preview';
@@ -39,13 +40,17 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
         profile?: ProfileIdentity & {
             theme?: Record<string, string | number | null>;
             testimonials: unknown[];
+            bulletins: unknown[];
             playlists: unknown[];
+            soundtrack?: Soundtrack | null;
         };
         profilePanel?: ProfilePanel | null;
         onlineFriends?: ProfilePanel['onlineFriends'];
         isOwner?: boolean;
         friendshipId?: number | null;
         pendingFriendRequest?: { requestId: number; incoming: boolean } | null;
+        themeLove?: { count: number; loved: boolean; canReact: boolean };
+        featuredFriends?: unknown[];
         threads?: { unread: number }[];
     }>();
     const { auth, currentTeam } = page.props;

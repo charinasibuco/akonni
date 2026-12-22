@@ -119,6 +119,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/testimonials/{testimonial}/reaction', [TestimonialController::class, 'react'])
         ->middleware('throttle:60,1')
         ->name('testimonials.react');
+    Route::post('/testimonials/{testimonial}/comments', [TestimonialController::class, 'comment'])
+        ->middleware('throttle:30,1')
+        ->name('testimonials.comment');
     Route::delete('/testimonials/{testimonial}', [TestimonialController::class, 'destroy'])->name('testimonials.destroy');
 
     Route::get('/albums', [PhotoAlbumController::class, 'index'])->name('albums.index');

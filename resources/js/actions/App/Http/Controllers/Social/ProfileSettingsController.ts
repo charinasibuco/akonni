@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::updateCover
  * @see app/Http/Controllers/Social/ProfileSettingsController.php:50
@@ -57,6 +57,27 @@ updateCover.post = (args: { user: string | { username: string } } | [user: strin
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::updateCover
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:50
+ * @route '/members/{user}/cover'
+ */
+    const updateCoverForm = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: updateCover.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::updateCover
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:50
+ * @route '/members/{user}/cover'
+ */
+        updateCoverForm.post = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: updateCover.url(args, options),
+            method: 'post',
+        })
+    
+    updateCover.form = updateCoverForm
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::updateAvatar
  * @see app/Http/Controllers/Social/ProfileSettingsController.php:34
@@ -91,6 +112,27 @@ updateAvatar.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::updateAvatar
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:34
+ * @route '/profile/avatar'
+ */
+    const updateAvatarForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: updateAvatar.url(options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::updateAvatar
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:34
+ * @route '/profile/avatar'
+ */
+        updateAvatarForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: updateAvatar.url(options),
+            method: 'post',
+        })
+    
+    updateAvatar.form = updateAvatarForm
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::updateVisitSharing
  * @see app/Http/Controllers/Social/ProfileSettingsController.php:22
@@ -125,6 +167,37 @@ updateVisitSharing.patch = (options?: RouteQueryOptions): RouteDefinition<'patch
     method: 'patch',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::updateVisitSharing
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:22
+ * @route '/profile/visit-sharing'
+ */
+    const updateVisitSharingForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: updateVisitSharing.url({
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'PATCH',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::updateVisitSharing
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:22
+ * @route '/profile/visit-sharing'
+ */
+        updateVisitSharingForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: updateVisitSharing.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'PATCH',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    updateVisitSharing.form = updateVisitSharingForm
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::updateAbout
  * @see app/Http/Controllers/Social/ProfileSettingsController.php:119
@@ -159,6 +232,37 @@ updateAbout.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => (
     method: 'patch',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::updateAbout
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:119
+ * @route '/profile/about'
+ */
+    const updateAboutForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: updateAbout.url({
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'PATCH',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::updateAbout
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:119
+ * @route '/profile/about'
+ */
+        updateAboutForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: updateAbout.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'PATCH',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    updateAbout.form = updateAboutForm
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::edit
  * @see app/Http/Controllers/Social/ProfileSettingsController.php:99
@@ -202,6 +306,41 @@ edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     method: 'head',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::edit
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:99
+ * @route '/profile/settings'
+ */
+    const editForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: edit.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::edit
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:99
+ * @route '/profile/settings'
+ */
+        editForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: edit.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::edit
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:99
+ * @route '/profile/settings'
+ */
+        editForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: edit.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    edit.form = editForm
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::update
  * @see app/Http/Controllers/Social/ProfileSettingsController.php:129
@@ -235,6 +374,28 @@ update.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: update.url(options),
     method: 'post',
 })
+
+    /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::update
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:129
+ * @route '/profile/settings'
+ */
+    const updateForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: update.url(options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ProfileSettingsController::update
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:129
+ * @route '/profile/settings'
+ */
+        updateForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: update.url(options),
+            method: 'post',
+        })
+    
+    update.form = updateForm
 const ProfileSettingsController = { updateCover, updateAvatar, updateVisitSharing, updateAbout, edit, update }
 
 export default ProfileSettingsController

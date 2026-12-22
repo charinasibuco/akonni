@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition } from './../../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\NotificationController::index
  * @see app/Http/Controllers/Social/NotificationController.php:34
@@ -42,6 +42,41 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     method: 'head',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\NotificationController::index
+ * @see app/Http/Controllers/Social/NotificationController.php:34
+ * @route '/notifications'
+ */
+    const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: index.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\NotificationController::index
+ * @see app/Http/Controllers/Social/NotificationController.php:34
+ * @route '/notifications'
+ */
+        indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: index.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\NotificationController::index
+ * @see app/Http/Controllers/Social/NotificationController.php:34
+ * @route '/notifications'
+ */
+        indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: index.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    index.form = indexForm
 /**
 * @see \App\Http\Controllers\Social\NotificationController::counts
  * @see app/Http/Controllers/Social/NotificationController.php:17
@@ -85,6 +120,41 @@ counts.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     method: 'head',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\NotificationController::counts
+ * @see app/Http/Controllers/Social/NotificationController.php:17
+ * @route '/notifications/counts'
+ */
+    const countsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: counts.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\NotificationController::counts
+ * @see app/Http/Controllers/Social/NotificationController.php:17
+ * @route '/notifications/counts'
+ */
+        countsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: counts.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\NotificationController::counts
+ * @see app/Http/Controllers/Social/NotificationController.php:17
+ * @route '/notifications/counts'
+ */
+        countsForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: counts.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    counts.form = countsForm
 /**
 * @see \App\Http\Controllers\Social\NotificationController::markAllRead
  * @see app/Http/Controllers/Social/NotificationController.php:57
@@ -118,6 +188,38 @@ markAllRead.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => (
     url: markAllRead.url(options),
     method: 'patch',
 })
+
+    /**
+* @see \App\Http\Controllers\Social\NotificationController::markAllRead
+ * @see app/Http/Controllers/Social/NotificationController.php:57
+ * @route '/notifications/read'
+ */
+    const markAllReadForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: markAllRead.url({
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'PATCH',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\NotificationController::markAllRead
+ * @see app/Http/Controllers/Social/NotificationController.php:57
+ * @route '/notifications/read'
+ */
+        markAllReadForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: markAllRead.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'PATCH',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    markAllRead.form = markAllReadForm
 const NotificationController = { index, counts, markAllRead }
 
 export default NotificationController

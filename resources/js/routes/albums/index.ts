@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 import photos from './photos'
 /**
 * @see \App\Http\Controllers\Social\PhotoAlbumController::index
@@ -43,6 +43,41 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     method: 'head',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\PhotoAlbumController::index
+ * @see app/Http/Controllers/Social/PhotoAlbumController.php:17
+ * @route '/albums'
+ */
+    const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: index.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\PhotoAlbumController::index
+ * @see app/Http/Controllers/Social/PhotoAlbumController.php:17
+ * @route '/albums'
+ */
+        indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: index.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\PhotoAlbumController::index
+ * @see app/Http/Controllers/Social/PhotoAlbumController.php:17
+ * @route '/albums'
+ */
+        indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: index.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    index.form = indexForm
 /**
 * @see \App\Http\Controllers\Social\PhotoAlbumController::store
  * @see app/Http/Controllers/Social/PhotoAlbumController.php:40
@@ -77,6 +112,27 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\PhotoAlbumController::store
+ * @see app/Http/Controllers/Social/PhotoAlbumController.php:40
+ * @route '/albums'
+ */
+    const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: store.url(options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\PhotoAlbumController::store
+ * @see app/Http/Controllers/Social/PhotoAlbumController.php:40
+ * @route '/albums'
+ */
+        storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: store.url(options),
+            method: 'post',
+        })
+    
+    store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\PhotoAlbumController::destroy
  * @see app/Http/Controllers/Social/PhotoAlbumController.php:85
@@ -134,6 +190,38 @@ destroy.delete = (args: { photoAlbum: number | { id: number } } | [photoAlbum: n
     url: destroy.url(args, options),
     method: 'delete',
 })
+
+    /**
+* @see \App\Http\Controllers\Social\PhotoAlbumController::destroy
+ * @see app/Http/Controllers/Social/PhotoAlbumController.php:85
+ * @route '/albums/{photoAlbum}'
+ */
+    const destroyForm = (args: { photoAlbum: number | { id: number } } | [photoAlbum: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: destroy.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'DELETE',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\PhotoAlbumController::destroy
+ * @see app/Http/Controllers/Social/PhotoAlbumController.php:85
+ * @route '/albums/{photoAlbum}'
+ */
+        destroyForm.delete = (args: { photoAlbum: number | { id: number } } | [photoAlbum: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: destroy.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'DELETE',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    destroy.form = destroyForm
 const albums = {
     index: Object.assign(index, index),
 store: Object.assign(store, store),

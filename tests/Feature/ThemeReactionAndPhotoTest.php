@@ -5,6 +5,7 @@ use App\Models\ProfileTheme;
 use App\Models\SocialPost;
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Models\UserBlock;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -148,4 +149,52 @@ it('allows friends to upload photos in shoutouts and testimonials', function () 
         ->assertRedirect();
 
     Storage::disk()->assertMissing($path);
+});
+
+it('allows the recipient and author to discuss a Friend Note while preserving its approval privacy', function () {
+    [$owner, $friend, $stranger] = User::factory()->count(3)->create();
+    $note = Testimonial::factory()->create(['profile_user_id' => $owner->id, 'author_id' => $friend->id]);
+
+    $this->actingAs($owner)
+        ->post(route('testimonials.react', $note), ['reaction' => 'love'])
+        ->assertRedirect();
+    $this->actingAs($owner)
+        ->post(route('testimonials.comment', $note), ['body' => 'I remember that day!'])
+        ->assertRedirect();
+
+    expect($note->fresh()->reaction)->toBe('love');
+    $this->assertDatabaseHas('testimonial_comments', ['testimonial_id' => $note->id, 'user_id' => $owner->id, 'body' => 'I remember that day!']);
+    expect($friend->unreadNotifications()->where('data->activity', 'testimonial_comment')->count())->toBe(1);
+
+    $this->actingAs($friend)->get(route('profiles.show', $owner->username))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('profile.testimonials.0.canComment', true)
+            ->where('profile.testimonials.0.comments.0.body', 'I remember that day!')
+            ->where('profile.testimonials.0.comments.0.author.username', $owner->username));
+
+    $this->actingAs($stranger)->get(route('profiles.show', $owner->username))
+        ->assertInertia(fn (Assert $page) => $page->has('profile.testimonials', 0));
+    $this->actingAs($stranger)->post(route('testimonials.comment', $note), ['body' => 'Intruding'])->assertForbidden();
+
+    $this->actingAs($friend)->post(route('testimonials.comment', $note), ['body' => 'Me too!'])->assertRedirect();
+    $this->actingAs($friend)->post(route('testimonials.comment', $note), ['body' => ''])->assertSessionHasErrors('body');
+    $this->actingAs($friend)->post(route('testimonials.comment', $note), ['body' => str_repeat('a', 1001)])->assertSessionHasErrors('body');
+    expect($note->comments()->count())->toBe(2)
+        ->and($owner->unreadNotifications()->where('data->activity', 'testimonial_comment')->count())->toBe(1);
+
+    $this->actingAs($owner)->patch(route('testimonials.update', $note), ['status' => 'approved'])->assertRedirect();
+    $this->actingAs($stranger)->get(route('profiles.show', $owner->username))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('profile.testimonials.0.canComment', false)
+            ->has('profile.testimonials.0.comments', 2));
+
+    $this->actingAs($owner)->patch(route('testimonials.update', $note), ['status' => 'rejected'])->assertRedirect();
+    $this->actingAs($owner)->post(route('testimonials.comment', $note), ['body' => 'Rejected'])->assertForbidden();
+    $this->actingAs($owner)->patch(route('testimonials.update', $note), ['status' => 'approved'])->assertRedirect();
+
+    UserBlock::factory()->create(['blocker_id' => $owner->id, 'blocked_id' => $friend->id]);
+    $this->actingAs($owner)->post(route('testimonials.comment', $note), ['body' => 'Blocked'])->assertForbidden();
+    $this->actingAs($friend)->post(route('testimonials.comment', $note), ['body' => 'Blocked'])->assertForbidden();
+    $this->actingAs($owner)->delete(route('testimonials.destroy', $note))->assertRedirect();
+    $this->assertDatabaseMissing('testimonial_comments', ['testimonial_id' => $note->id]);
 });

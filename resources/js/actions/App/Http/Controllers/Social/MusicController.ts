@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\MusicController::index
  * @see app/Http/Controllers/Social/MusicController.php:24
@@ -42,6 +42,41 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     method: 'head',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\MusicController::index
+ * @see app/Http/Controllers/Social/MusicController.php:24
+ * @route '/music'
+ */
+    const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: index.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\MusicController::index
+ * @see app/Http/Controllers/Social/MusicController.php:24
+ * @route '/music'
+ */
+        indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: index.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\MusicController::index
+ * @see app/Http/Controllers/Social/MusicController.php:24
+ * @route '/music'
+ */
+        indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: index.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    index.form = indexForm
 /**
 * @see \App\Http\Controllers\Social\MusicController::soundtrack
  * @see app/Http/Controllers/Social/MusicController.php:50
@@ -76,6 +111,27 @@ soundtrack.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\MusicController::soundtrack
+ * @see app/Http/Controllers/Social/MusicController.php:50
+ * @route '/music/soundtrack'
+ */
+    const soundtrackForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: soundtrack.url(options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\MusicController::soundtrack
+ * @see app/Http/Controllers/Social/MusicController.php:50
+ * @route '/music/soundtrack'
+ */
+        soundtrackForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: soundtrack.url(options),
+            method: 'post',
+        })
+    
+    soundtrack.form = soundtrackForm
 /**
 * @see \App\Http\Controllers\Social\MusicController::storeTrack
  * @see app/Http/Controllers/Social/MusicController.php:82
@@ -110,6 +166,27 @@ storeTrackbcb1bb5e7ede44b5bcbd53d5bb63a68f.post = (options?: RouteQueryOptions):
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\MusicController::storeTrack
+ * @see app/Http/Controllers/Social/MusicController.php:82
+ * @route '/music/tracks'
+ */
+    const storeTrackbcb1bb5e7ede44b5bcbd53d5bb63a68fForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: storeTrackbcb1bb5e7ede44b5bcbd53d5bb63a68f.url(options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\MusicController::storeTrack
+ * @see app/Http/Controllers/Social/MusicController.php:82
+ * @route '/music/tracks'
+ */
+        storeTrackbcb1bb5e7ede44b5bcbd53d5bb63a68fForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: storeTrackbcb1bb5e7ede44b5bcbd53d5bb63a68f.url(options),
+            method: 'post',
+        })
+    
+    storeTrackbcb1bb5e7ede44b5bcbd53d5bb63a68f.form = storeTrackbcb1bb5e7ede44b5bcbd53d5bb63a68fForm
     /**
 * @see \App\Http\Controllers\Social\MusicController::storeTrack
  * @see app/Http/Controllers/Social/MusicController.php:82
@@ -168,6 +245,28 @@ storeTrackf9210ccaad4fceef66e8884c30084246.post = (args: { playlist: number | { 
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\MusicController::storeTrack
+ * @see app/Http/Controllers/Social/MusicController.php:82
+ * @route '/playlists/{playlist}/tracks'
+ */
+    const storeTrackf9210ccaad4fceef66e8884c30084246Form = (args: { playlist: number | { id: number } } | [playlist: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: storeTrackf9210ccaad4fceef66e8884c30084246.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\MusicController::storeTrack
+ * @see app/Http/Controllers/Social/MusicController.php:82
+ * @route '/playlists/{playlist}/tracks'
+ */
+        storeTrackf9210ccaad4fceef66e8884c30084246Form.post = (args: { playlist: number | { id: number } } | [playlist: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: storeTrackf9210ccaad4fceef66e8884c30084246.url(args, options),
+            method: 'post',
+        })
+    
+    storeTrackf9210ccaad4fceef66e8884c30084246.form = storeTrackf9210ccaad4fceef66e8884c30084246Form
+
 /**
 * Multiple routes resolve to \App\Http\Controllers\Social\MusicController::storeTrack, so this export is a
 * dictionary keyed by URI rather than a callable, with the verbs prefixed where two routes share a URI.
@@ -213,6 +312,27 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\MusicController::store
+ * @see app/Http/Controllers/Social/MusicController.php:37
+ * @route '/playlists'
+ */
+    const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: store.url(options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\MusicController::store
+ * @see app/Http/Controllers/Social/MusicController.php:37
+ * @route '/playlists'
+ */
+        storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: store.url(options),
+            method: 'post',
+        })
+    
+    store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\MusicController::destroy
  * @see app/Http/Controllers/Social/MusicController.php:136
@@ -271,6 +391,37 @@ destroy.delete = (args: { playlist: number | { id: number } } | [playlist: numbe
     method: 'delete',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\MusicController::destroy
+ * @see app/Http/Controllers/Social/MusicController.php:136
+ * @route '/playlists/{playlist}'
+ */
+    const destroyForm = (args: { playlist: number | { id: number } } | [playlist: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: destroy.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'DELETE',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\MusicController::destroy
+ * @see app/Http/Controllers/Social/MusicController.php:136
+ * @route '/playlists/{playlist}'
+ */
+        destroyForm.delete = (args: { playlist: number | { id: number } } | [playlist: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: destroy.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'DELETE',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    destroy.form = destroyForm
 /**
 * @see \App\Http\Controllers\Social\MusicController::destroyTrack
  * @see app/Http/Controllers/Social/MusicController.php:150
@@ -328,6 +479,38 @@ destroyTrack.delete = (args: { playlistTrack: number | { id: number } } | [playl
     url: destroyTrack.url(args, options),
     method: 'delete',
 })
+
+    /**
+* @see \App\Http\Controllers\Social\MusicController::destroyTrack
+ * @see app/Http/Controllers/Social/MusicController.php:150
+ * @route '/playlist-tracks/{playlistTrack}'
+ */
+    const destroyTrackForm = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: destroyTrack.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'DELETE',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\MusicController::destroyTrack
+ * @see app/Http/Controllers/Social/MusicController.php:150
+ * @route '/playlist-tracks/{playlistTrack}'
+ */
+        destroyTrackForm.delete = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: destroyTrack.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'DELETE',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    destroyTrack.form = destroyTrackForm
 const MusicController = { index, soundtrack, storeTrack, store, destroy, destroyTrack }
 
 export default MusicController

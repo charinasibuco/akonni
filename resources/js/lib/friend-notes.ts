@@ -145,7 +145,8 @@ export const friendNotePrompts: FriendNotePrompt[] = [
         featured: true,
         accentColor: '#b45309',
         background: {
-            backgroundColor: 'color-mix(in srgb, #f59e0b 11%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
+            backgroundColor:
+                'color-mix(in srgb, #f59e0b 11%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
             backgroundImage: `${coreMemorySvg}, ${linedPaper}`,
             backgroundRepeat: 'no-repeat, repeat',
             backgroundPosition: 'right bottom, left top',
@@ -160,7 +161,8 @@ export const friendNotePrompts: FriendNotePrompt[] = [
         featured: true,
         accentColor: '#6d28d9',
         background: {
-            backgroundColor: 'color-mix(in srgb, #8b5cf6 10%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
+            backgroundColor:
+                'color-mix(in srgb, #8b5cf6 10%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
             backgroundImage: `${threeWordsSvg}, ${linedPaper}`,
             backgroundRepeat: 'no-repeat, repeat',
             backgroundPosition: 'right bottom, left top',
@@ -175,7 +177,8 @@ export const friendNotePrompts: FriendNotePrompt[] = [
         featured: true,
         accentColor: '#0f766e',
         background: {
-            backgroundColor: 'color-mix(in srgb, #14b8a6 10%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
+            backgroundColor:
+                'color-mix(in srgb, #14b8a6 10%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
             backgroundImage: `${howWeMetSvg}, ${linedPaper}`,
             backgroundRepeat: 'no-repeat, repeat',
             backgroundPosition: 'right bottom, left top',
@@ -189,7 +192,8 @@ export const friendNotePrompts: FriendNotePrompt[] = [
         placeholder: 'That one time we couldn’t stop laughing…',
         accentColor: '#d97706',
         background: {
-            backgroundColor: 'color-mix(in srgb, #eab308 11%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
+            backgroundColor:
+                'color-mix(in srgb, #eab308 11%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
             backgroundImage: `${bestLaughSvg}, ${linedPaper}`,
             backgroundRepeat: 'no-repeat, repeat',
             backgroundPosition: 'right bottom, left top',
@@ -203,7 +207,8 @@ export const friendNotePrompts: FriendNotePrompt[] = [
         placeholder: 'Track title + artist that matches their vibe…',
         accentColor: '#be185d',
         background: {
-            backgroundColor: 'color-mix(in srgb, #ec4899 9%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
+            backgroundColor:
+                'color-mix(in srgb, #ec4899 9%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
             backgroundImage: `${ourSongSvg}, ${linedPaper}`,
             backgroundRepeat: 'no-repeat, repeat',
             backgroundPosition: 'right bottom, left top',
@@ -217,7 +222,8 @@ export const friendNotePrompts: FriendNotePrompt[] = [
         placeholder: 'Something you always appreciate about them…',
         accentColor: '#9333ea',
         background: {
-            backgroundColor: 'color-mix(in srgb, #a855f7 10%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
+            backgroundColor:
+                'color-mix(in srgb, #a855f7 10%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
             backgroundImage: `${favoriteTraitSvg}, ${linedPaper}`,
             backgroundRepeat: 'no-repeat, repeat',
             backgroundPosition: 'right bottom, left top',
@@ -231,7 +237,8 @@ export const friendNotePrompts: FriendNotePrompt[] = [
         placeholder: 'The quote or moment only you two get…',
         accentColor: '#c2410c',
         background: {
-            backgroundColor: 'color-mix(in srgb, #f97316 10%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
+            backgroundColor:
+                'color-mix(in srgb, #f97316 10%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
             backgroundImage: `${insideJokeSvg}, ${linedPaper}`,
             backgroundRepeat: 'no-repeat, repeat',
             backgroundPosition: 'right bottom, left top',
@@ -245,7 +252,8 @@ export const friendNotePrompts: FriendNotePrompt[] = [
         placeholder: 'A trip, cafe, or plan to do together soon…',
         accentColor: '#0369a1',
         background: {
-            backgroundColor: 'color-mix(in srgb, #0ea5e9 10%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
+            backgroundColor:
+                'color-mix(in srgb, #0ea5e9 10%, var(--myvibe-input-background, var(--myvibe-panel-color, white)))',
             backgroundImage: `${futurePlanSvg}, ${linedPaper}`,
             backgroundRepeat: 'no-repeat, repeat',
             backgroundPosition: 'right bottom, left top',
@@ -266,4 +274,23 @@ export function findFriendNotePrompt(
 ): FriendNotePrompt | null {
     if (!key) return null;
     return friendNotePrompts.find((prompt) => prompt.key === key) ?? null;
+}
+
+export function switchFriendNoteDraft(
+    drafts: Partial<Record<FriendNotePromptKey | 'free', string>>,
+    selectedPrompt: FriendNotePromptKey | null,
+    body: string,
+    key: FriendNotePromptKey,
+) {
+    const savedDrafts = { ...drafts, [selectedPrompt ?? 'free']: body };
+    const nextPrompt = selectedPrompt === key ? null : key;
+    const prompt = findFriendNotePrompt(nextPrompt);
+
+    return {
+        drafts: savedDrafts,
+        selectedPrompt: nextPrompt,
+        body:
+            savedDrafts[nextPrompt ?? 'free'] ??
+            (prompt ? `${prompt.starter.trimEnd()}\n` : ''),
+    };
 }

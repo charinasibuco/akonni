@@ -8,7 +8,9 @@ use App\Models\Friendship;
 use App\Models\ProfileVisit;
 use App\Models\SocialPost;
 use App\Models\Testimonial;
+use App\Models\TestimonialComment;
 use App\Models\User;
+use App\Models\UserBlock;
 use App\Notifications\SocialActivityNotification;
 use App\Services\FriendDirectory;
 use App\Services\PostDiscussions;
@@ -109,8 +111,13 @@ class ProfileController extends Controller
             ])
             ->values();
 
+        $blockedNoteAuthors = $isOwner ? UserBlock::query()
+            ->where(fn ($query) => $query->where('blocker_id', $user->id)->orWhere('blocked_id', $user->id))
+            ->get(['blocker_id', 'blocked_id'])
+            ->flatMap(fn (UserBlock $block): array => [$block->blocker_id, $block->blocked_id]) : collect();
+
         $testimonials = Testimonial::query()
-            ->with('author:id,name,username,avatar_path')
+            ->with(['author:id,name,username,avatar_path', 'comments.author:id,name,username,avatar_path'])
             ->where('profile_user_id', $user->id)
             ->where(fn ($query) => $query
                 ->where('status', 'approved')
@@ -129,6 +136,18 @@ class ProfileController extends Controller
                 'imageUrl' => $testimonial->imageUrl(),
                 'status' => $testimonial->status,
                 'isAuthor' => $viewer !== null && $testimonial->author_id === $viewer->id,
+                'canComment' => ($isOwner && ! $blockedNoteAuthors->contains($testimonial->author_id))
+                    || ($viewer !== null && $testimonial->author_id === $viewer->id),
+                'comments' => $testimonial->comments->map(fn (TestimonialComment $comment): array => [
+                    'id' => $comment->id,
+                    'body' => $comment->body,
+                    'author' => [
+                        'name' => $comment->author->name,
+                        'username' => $comment->author->username,
+                        'avatarUrl' => $comment->author->avatarUrl(),
+                    ],
+                    'createdAt' => $comment->created_at?->diffForHumans(),
+                ]),
                 'author' => [
                     'name' => $testimonial->author->name,
                     'username' => $testimonial->author->username,

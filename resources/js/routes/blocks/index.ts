@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\FriendController::store
  * @see app/Http/Controllers/Social/FriendController.php:267
@@ -57,6 +57,27 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\FriendController::store
+ * @see app/Http/Controllers/Social/FriendController.php:267
+ * @route '/users/{user}/block'
+ */
+    const storeForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: store.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\FriendController::store
+ * @see app/Http/Controllers/Social/FriendController.php:267
+ * @route '/users/{user}/block'
+ */
+        storeForm.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: store.url(args, options),
+            method: 'post',
+        })
+    
+    store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::destroy
  * @see app/Http/Controllers/Social/FriendController.php:291
@@ -114,6 +135,38 @@ destroy.delete = (args: { user: number | { id: number } } | [user: number | { id
     url: destroy.url(args, options),
     method: 'delete',
 })
+
+    /**
+* @see \App\Http\Controllers\Social\FriendController::destroy
+ * @see app/Http/Controllers/Social/FriendController.php:291
+ * @route '/users/{user}/block'
+ */
+    const destroyForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: destroy.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'DELETE',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\FriendController::destroy
+ * @see app/Http/Controllers/Social/FriendController.php:291
+ * @route '/users/{user}/block'
+ */
+        destroyForm.delete = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: destroy.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'DELETE',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    destroy.form = destroyForm
 const blocks = {
     store: Object.assign(store, store),
 destroy: Object.assign(destroy, destroy),

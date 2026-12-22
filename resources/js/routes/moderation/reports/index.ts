@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\ModerationController::index
  * @see app/Http/Controllers/Social/ModerationController.php:22
@@ -42,6 +42,41 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     method: 'head',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ModerationController::index
+ * @see app/Http/Controllers/Social/ModerationController.php:22
+ * @route '/moderation/reports'
+ */
+    const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: index.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ModerationController::index
+ * @see app/Http/Controllers/Social/ModerationController.php:22
+ * @route '/moderation/reports'
+ */
+        indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: index.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\ModerationController::index
+ * @see app/Http/Controllers/Social/ModerationController.php:22
+ * @route '/moderation/reports'
+ */
+        indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: index.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    index.form = indexForm
 /**
 * @see \App\Http\Controllers\Social\ModerationController::update
  * @see app/Http/Controllers/Social/ModerationController.php:47
@@ -99,6 +134,38 @@ update.patch = (args: { contentReport: number | { id: number } } | [contentRepor
     url: update.url(args, options),
     method: 'patch',
 })
+
+    /**
+* @see \App\Http\Controllers\Social\ModerationController::update
+ * @see app/Http/Controllers/Social/ModerationController.php:47
+ * @route '/moderation/reports/{contentReport}'
+ */
+    const updateForm = (args: { contentReport: number | { id: number } } | [contentReport: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: update.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'PATCH',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ModerationController::update
+ * @see app/Http/Controllers/Social/ModerationController.php:47
+ * @route '/moderation/reports/{contentReport}'
+ */
+        updateForm.patch = (args: { contentReport: number | { id: number } } | [contentReport: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: update.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'PATCH',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    update.form = updateForm
 const reports = {
     index: Object.assign(index, index),
 update: Object.assign(update, update),

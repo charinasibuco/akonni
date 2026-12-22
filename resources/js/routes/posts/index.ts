@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 import comments from './comments'
 /**
 * @see \App\Http\Controllers\Social\PostDiscussionController::reactors
@@ -67,6 +67,41 @@ reactors.head = (args: { socialPost: number | { id: number } } | [socialPost: nu
     method: 'head',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\PostDiscussionController::reactors
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
+ * @route '/posts/{socialPost}/reactions'
+ */
+    const reactorsForm = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: reactors.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\PostDiscussionController::reactors
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
+ * @route '/posts/{socialPost}/reactions'
+ */
+        reactorsForm.get = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: reactors.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\PostDiscussionController::reactors
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:18
+ * @route '/posts/{socialPost}/reactions'
+ */
+        reactorsForm.head = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: reactors.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    reactors.form = reactorsForm
 /**
 * @see \App\Http\Controllers\Social\PostController::store
  * @see app/Http/Controllers/Social/PostController.php:20
@@ -101,6 +136,27 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\PostController::store
+ * @see app/Http/Controllers/Social/PostController.php:20
+ * @route '/posts'
+ */
+    const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: store.url(options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\PostController::store
+ * @see app/Http/Controllers/Social/PostController.php:20
+ * @route '/posts'
+ */
+        storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: store.url(options),
+            method: 'post',
+        })
+    
+    store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\PostController::update
  * @see app/Http/Controllers/Social/PostController.php:76
@@ -159,6 +215,37 @@ update.patch = (args: { socialPost: number | { id: number } } | [socialPost: num
     method: 'patch',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\PostController::update
+ * @see app/Http/Controllers/Social/PostController.php:76
+ * @route '/posts/{socialPost}'
+ */
+    const updateForm = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: update.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'PATCH',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\PostController::update
+ * @see app/Http/Controllers/Social/PostController.php:76
+ * @route '/posts/{socialPost}'
+ */
+        updateForm.patch = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: update.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'PATCH',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    update.form = updateForm
 /**
 * @see \App\Http\Controllers\Social\PostController::destroy
  * @see app/Http/Controllers/Social/PostController.php:150
@@ -217,6 +304,37 @@ destroy.delete = (args: { socialPost: number | { id: number } } | [socialPost: n
     method: 'delete',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\PostController::destroy
+ * @see app/Http/Controllers/Social/PostController.php:150
+ * @route '/posts/{socialPost}'
+ */
+    const destroyForm = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: destroy.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'DELETE',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\PostController::destroy
+ * @see app/Http/Controllers/Social/PostController.php:150
+ * @route '/posts/{socialPost}'
+ */
+        destroyForm.delete = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: destroy.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'DELETE',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    destroy.form = destroyForm
 /**
 * @see \App\Http\Controllers\Social\PostDiscussionController::react
  * @see app/Http/Controllers/Social/PostDiscussionController.php:31
@@ -274,6 +392,28 @@ react.post = (args: { socialPost: number | { id: number } } | [socialPost: numbe
     url: react.url(args, options),
     method: 'post',
 })
+
+    /**
+* @see \App\Http\Controllers\Social\PostDiscussionController::react
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:31
+ * @route '/posts/{socialPost}/reaction'
+ */
+    const reactForm = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: react.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\PostDiscussionController::react
+ * @see app/Http/Controllers/Social/PostDiscussionController.php:31
+ * @route '/posts/{socialPost}/reaction'
+ */
+        reactForm.post = (args: { socialPost: number | { id: number } } | [socialPost: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: react.url(args, options),
+            method: 'post',
+        })
+    
+    react.form = reactForm
 const posts = {
     comments: Object.assign(comments, comments),
 reactors: Object.assign(reactors, reactors),

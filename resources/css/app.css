@@ -475,6 +475,12 @@
     opacity: 1;
 }
 
+.myvibe-theme-scope .friend-note-input::placeholder {
+    color: var(--myvibe-muted-color);
+    font-style: italic;
+    opacity: 0.75;
+}
+
 .myvibe-theme-scope :focus-visible {
     outline: 2px solid var(--myvibe-focus-ring);
     outline-offset: 3px;

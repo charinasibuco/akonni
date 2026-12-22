@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 import presets from './presets'
 /**
 * @see \App\Http\Controllers\Social\ThemeController::edit
@@ -43,6 +43,41 @@ edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     method: 'head',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ThemeController::edit
+ * @see app/Http/Controllers/Social/ThemeController.php:20
+ * @route '/profile/customize'
+ */
+    const editForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: edit.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ThemeController::edit
+ * @see app/Http/Controllers/Social/ThemeController.php:20
+ * @route '/profile/customize'
+ */
+        editForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: edit.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\ThemeController::edit
+ * @see app/Http/Controllers/Social/ThemeController.php:20
+ * @route '/profile/customize'
+ */
+        editForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: edit.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    edit.form = editForm
 /**
 * @see \App\Http\Controllers\Social\ThemeController::store
  * @see app/Http/Controllers/Social/ThemeController.php:34
@@ -77,6 +112,27 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ThemeController::store
+ * @see app/Http/Controllers/Social/ThemeController.php:34
+ * @route '/profile/themes'
+ */
+    const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: store.url(options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ThemeController::store
+ * @see app/Http/Controllers/Social/ThemeController.php:34
+ * @route '/profile/themes'
+ */
+        storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: store.url(options),
+            method: 'post',
+        })
+    
+    store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\ThemeController::reset
  * @see app/Http/Controllers/Social/ThemeController.php:133
@@ -111,6 +167,27 @@ reset.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ThemeController::reset
+ * @see app/Http/Controllers/Social/ThemeController.php:133
+ * @route '/profile/themes/reset'
+ */
+    const resetForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: reset.url(options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ThemeController::reset
+ * @see app/Http/Controllers/Social/ThemeController.php:133
+ * @route '/profile/themes/reset'
+ */
+        resetForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: reset.url(options),
+            method: 'post',
+        })
+    
+    reset.form = resetForm
 /**
 * @see \App\Http\Controllers\Social\ThemeController::update
  * @see app/Http/Controllers/Social/ThemeController.php:39
@@ -169,6 +246,37 @@ update.put = (args: { profileTheme: number | { id: number } } | [profileTheme: n
     method: 'put',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ThemeController::update
+ * @see app/Http/Controllers/Social/ThemeController.php:39
+ * @route '/profile/themes/{profileTheme}'
+ */
+    const updateForm = (args: { profileTheme: number | { id: number } } | [profileTheme: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: update.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'PUT',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ThemeController::update
+ * @see app/Http/Controllers/Social/ThemeController.php:39
+ * @route '/profile/themes/{profileTheme}'
+ */
+        updateForm.put = (args: { profileTheme: number | { id: number } } | [profileTheme: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: update.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'PUT',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    update.form = updateForm
 /**
 * @see \App\Http\Controllers\Social\ThemeController::activate
  * @see app/Http/Controllers/Social/ThemeController.php:93
@@ -227,6 +335,27 @@ activate.post = (args: { profileTheme: number | { id: number } } | [profileTheme
     method: 'post',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ThemeController::activate
+ * @see app/Http/Controllers/Social/ThemeController.php:93
+ * @route '/profile/themes/{profileTheme}/activate'
+ */
+    const activateForm = (args: { profileTheme: number | { id: number } } | [profileTheme: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: activate.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ThemeController::activate
+ * @see app/Http/Controllers/Social/ThemeController.php:93
+ * @route '/profile/themes/{profileTheme}/activate'
+ */
+        activateForm.post = (args: { profileTheme: number | { id: number } } | [profileTheme: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: activate.url(args, options),
+            method: 'post',
+        })
+    
+    activate.form = activateForm
 /**
 * @see \App\Http\Controllers\Social\ThemeController::destroy
  * @see app/Http/Controllers/Social/ThemeController.php:154
@@ -285,6 +414,37 @@ destroy.delete = (args: { profileTheme: number | { id: number } } | [profileThem
     method: 'delete',
 })
 
+    /**
+* @see \App\Http\Controllers\Social\ThemeController::destroy
+ * @see app/Http/Controllers/Social/ThemeController.php:154
+ * @route '/profile/themes/{profileTheme}'
+ */
+    const destroyForm = (args: { profileTheme: number | { id: number } } | [profileTheme: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: destroy.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'DELETE',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ThemeController::destroy
+ * @see app/Http/Controllers/Social/ThemeController.php:154
+ * @route '/profile/themes/{profileTheme}'
+ */
+        destroyForm.delete = (args: { profileTheme: number | { id: number } } | [profileTheme: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: destroy.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'DELETE',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    destroy.form = destroyForm
 /**
 * @see \App\Http\Controllers\Social\ThemeController::share
  * @see app/Http/Controllers/Social/ThemeController.php:142
@@ -342,6 +502,28 @@ share.post = (args: { profileTheme: number | { id: number } } | [profileTheme: n
     url: share.url(args, options),
     method: 'post',
 })
+
+    /**
+* @see \App\Http\Controllers\Social\ThemeController::share
+ * @see app/Http/Controllers/Social/ThemeController.php:142
+ * @route '/profile/themes/{profileTheme}/share'
+ */
+    const shareForm = (args: { profileTheme: number | { id: number } } | [profileTheme: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: share.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\ThemeController::share
+ * @see app/Http/Controllers/Social/ThemeController.php:142
+ * @route '/profile/themes/{profileTheme}/share'
+ */
+        shareForm.post = (args: { profileTheme: number | { id: number } } | [profileTheme: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: share.url(args, options),
+            method: 'post',
+        })
+    
+    share.form = shareForm
 const profileThemes = {
     edit: Object.assign(edit, edit),
 store: Object.assign(store, store),

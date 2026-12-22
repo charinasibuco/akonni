@@ -69,7 +69,7 @@ class TestimonialController extends Controller
             return back();
         }
 
-        abort_unless($testimonial->author_id === $actor->id && $testimonial->status === 'pending', 403);
+        abort_unless($testimonial->author_id === $actor->id && $testimonial->status === 'pending' && ! $request->has('status'), 403);
 
         $validated = $request->validate([
             'body' => ['nullable', 'string', 'max:1000'],
@@ -126,6 +126,38 @@ class TestimonialController extends Controller
                 $actor,
                 "{$actor->name} reacted {$next} to your Friend Note!",
                 route('profiles.show', $actor->username).'#profile-testimonials',
+            ));
+        }
+
+        return back();
+    }
+
+    public function comment(Request $request, Testimonial $testimonial, ProfileAccess $access): RedirectResponse
+    {
+        $actor = $request->user();
+        abort_unless(in_array($actor->id, [$testimonial->profile_user_id, $testimonial->author_id], true)
+            && in_array($testimonial->status, ['pending', 'approved'], true), 403);
+
+        $testimonial->loadMissing(['author', 'profileUser']);
+        abort_unless($access->canViewProfile($testimonial->profileUser, $actor)
+            && ! $access->hasBlockBetween($testimonial->profileUser, $testimonial->author), 403);
+
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $testimonial->comments()->create([
+            'user_id' => $actor->id,
+            'body' => $validated['body'],
+        ]);
+
+        $recipient = $actor->id === $testimonial->profile_user_id ? $testimonial->author : $testimonial->profileUser;
+        if ($access->canViewProfile($testimonial->profileUser, $recipient)) {
+            $recipient->notify(new SocialActivityNotification(
+                'testimonial_comment',
+                $actor,
+                "{$actor->name} commented on your Friend Note.",
+                route('profiles.show', $testimonial->profileUser->username).'#profile-testimonials',
             ));
         }
 
