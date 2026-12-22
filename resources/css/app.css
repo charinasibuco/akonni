@@ -1315,6 +1315,48 @@ html:has(.myvibe-site-header) {
     color: var(--myvibe-secondary-text, #292550);
 }
 
+.friend-finder-dialog .friend-finder-search {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    border-radius: 0.75rem;
+    background: transparent;
+}
+
+.friend-finder-search:focus-within {
+    box-shadow: none;
+}
+
+.friend-finder-search .akonni-search-field {
+    border: 1px solid var(--myvibe-panel-border, #dedbea);
+    background: var(--myvibe-input-background, white);
+    color: var(--myvibe-input-text, #292550);
+}
+
+.friend-finder-search .akonni-search-field:focus-within {
+    border-color: var(--myvibe-focus-ring, #7354b8);
+    outline: 1px solid var(--myvibe-focus-ring, #7354b8);
+    outline-offset: 0;
+}
+
+.friend-finder-dialog .friend-finder-search .akonni-search-field input[type='search'] {
+    height: 2.75rem;
+    border: 0;
+    background: transparent;
+    outline: none;
+    box-shadow: none;
+}
+
+.friend-finder-search .people-results {
+    position: static;
+    width: 100%;
+    max-height: min(45dvh, 23rem);
+    margin-top: 0.65rem;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+}
+
 .myvibe-account-name {
     max-width: 9rem;
     overflow: hidden;
@@ -2966,6 +3008,126 @@ html:has(.myvibe-site-header) {
     border: 1px solid var(--myvibe-panel-border);
     border-radius: var(--myvibe-panel-radius);
     color: var(--myvibe-text-color);
+}
+
+@media (max-width: 767px) {
+    .myvibe-social-content:has(> .friends-directory) {
+        padding: 0.6rem;
+    }
+
+    .myvibe-social-content:has(> .friends-directory) > .myvibe-profile-heading {
+        display: none;
+    }
+
+    .friends-directory {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        border: 1px solid var(--myvibe-panel-border, #e0dbea);
+        border-radius: var(--myvibe-panel-radius, 1rem);
+        background: color-mix(in srgb, var(--myvibe-panel-color, white) var(--myvibe-panel-transparency, 100%), transparent);
+        color: var(--myvibe-text-color, #292550);
+    }
+
+    .friends-directory-heading {
+        padding: 1rem 0.75rem 0.5rem;
+    }
+
+    .friends-directory-heading h1 {
+        font-family: var(--myvibe-heading-font, inherit);
+        font-size: 1.4rem;
+    }
+
+    .friends-directory-heading .myvibe-primary {
+        border-radius: 50%;
+    }
+
+    .friends-directory-tabs {
+        padding-bottom: 0.6rem;
+        border-bottom: 1px solid var(--myvibe-panel-border, #e0dbea);
+    }
+
+    .friends-directory-tab {
+        display: grid;
+        min-width: 0;
+        min-height: 3.6rem;
+        align-content: center;
+        justify-items: center;
+        gap: 0.35rem;
+        padding: 0.4rem 0.15rem;
+        border-bottom: 3px solid transparent;
+        color: var(--myvibe-muted-color, #70677b);
+        font-size: 0.7rem;
+        line-height: 1.2;
+        text-align: center;
+    }
+
+    .friends-directory-tab[aria-selected='true'] {
+        border-bottom-color: var(--myvibe-link-color, #62419c);
+        color: var(--myvibe-link-color, #62419c);
+        font-weight: 700;
+    }
+
+    .friends-directory-panel > .myvibe-panel {
+        padding: 1rem 0.75rem;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none;
+    }
+
+    .friends-directory-panel > .myvibe-panel > div:first-child {
+        margin-bottom: 0.65rem;
+    }
+
+    .friends-directory-panel h2 {
+        font-size: 0.95rem;
+    }
+
+    .friends-directory-person .myvibe-link {
+        font-size: 0.9rem;
+    }
+
+    .friends-directory-person .myvibe-avatar-shape {
+        width: 2.75rem;
+        height: 2.75rem;
+        border: 0;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--myvibe-button-background, #7354b8) 14%, var(--myvibe-panel-color, white));
+        color: var(--myvibe-link-color, #62419c);
+        font-size: 0.9rem;
+    }
+
+    .friends-directory-person .myvibe-muted {
+        display: block;
+        margin-left: 0;
+        font-size: 0.75rem;
+    }
+
+    .friends-directory-online {
+        position: absolute;
+        top: 2rem;
+        left: 2rem;
+        width: 0.7rem;
+        height: 0.7rem;
+        border: 2px solid var(--myvibe-panel-color, white);
+        border-radius: 50%;
+        background: #16a34a;
+    }
+
+    .friends-directory-icon {
+        display: grid;
+        width: 2.2rem;
+        height: 2.2rem;
+        flex-shrink: 0;
+        place-items: center;
+        border-radius: 50%;
+        color: var(--myvibe-link-color, #62419c);
+    }
+
+    .friends-directory-icon:hover,
+    .friends-directory-icon:focus-visible {
+        background: color-mix(in srgb, currentColor 10%, transparent);
+    }
 }
 
 .myvibe-social-content [data-author-theme]::before {

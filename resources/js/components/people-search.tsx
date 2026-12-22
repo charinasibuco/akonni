@@ -1,13 +1,23 @@
-import { Link } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useInitials } from '@/hooks/use-initials';
 import { search } from '@/routes/people';
 import { show } from '@/routes/profiles';
+import { store as addFriend } from '@/routes/friends';
 
-type Person = { name: string; username: string; avatarUrl: string | null };
+type Person = {
+    id?: number;
+    name: string;
+    username: string;
+    avatarUrl: string | null;
+};
 
-export default function PeopleSearch() {
+export default function PeopleSearch({
+    findFriends = false,
+}: {
+    findFriends?: boolean;
+}) {
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState(false);
     const input = useRef<HTMLInputElement>(null);
@@ -20,7 +30,7 @@ export default function PeopleSearch() {
     }
 
     useEffect(() => {
-        if (!open) return;
+        if (!open || findFriends) return;
         function outside(event: PointerEvent) {
             if (
                 event.target instanceof Node &&
@@ -30,15 +40,20 @@ export default function PeopleSearch() {
         }
         document.addEventListener('pointerdown', outside);
         return () => document.removeEventListener('pointerdown', outside);
-    }, [open]);
+    }, [open, findFriends]);
 
     return (
         <div
             ref={root}
-            className="people-search"
+            className={
+                findFriends
+                    ? 'people-search friend-finder-search'
+                    : 'people-search'
+            }
             role="search"
-            aria-label="People"
+            aria-label={findFriends ? 'Find friends' : 'People'}
             onBlur={(event) => {
+                if (findFriends) return;
                 if (
                     event.relatedTarget &&
                     !event.currentTarget.contains(event.relatedTarget)
@@ -46,6 +61,7 @@ export default function PeopleSearch() {
                     setOpen(false);
             }}
             onKeyDown={(event) => {
+                if (findFriends) return;
                 if (event.key === 'Escape') {
                     event.preventDefault();
                     input.current?.focus();
@@ -81,7 +97,10 @@ export default function PeopleSearch() {
                     ref={input}
                     type="search"
                     aria-label="Search people by name or username"
-                    placeholder="Search people"
+                    placeholder={
+                        findFriends ? 'Name or username' : 'Search people'
+                    }
+                    autoFocus={findFriends}
                     autoComplete="off"
                     maxLength={80}
                     value={query}
@@ -95,7 +114,12 @@ export default function PeopleSearch() {
                 />
             </label>
             {open && term && (
-                <SearchResults key={term} term={term} onSelect={close} />
+                <SearchResults
+                    key={term}
+                    term={term}
+                    onSelect={close}
+                    findFriends={findFriends}
+                />
             )}
         </div>
     );
@@ -104,9 +128,11 @@ export default function PeopleSearch() {
 function SearchResults({
     term,
     onSelect,
+    findFriends,
 }: {
     term: string;
     onSelect: () => void;
+    findFriends: boolean;
 }) {
     const initials = useInitials();
     const [people, setPeople] = useState<Person[]>([]);
@@ -115,6 +141,7 @@ function SearchResults({
         'loading',
     );
     const [retry, setRetry] = useState(0);
+    const [sent, setSent] = useState<number[]>([]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -122,7 +149,13 @@ function SearchResults({
             async () => {
                 try {
                     const response = await fetch(
-                        search.url({ query: { q: term, page } }),
+                        search.url({
+                            query: {
+                                q: term,
+                                page,
+                                ...(findFriends ? { find_friends: 1 } : {}),
+                            },
+                        }),
                         {
                             signal: controller.signal,
                             headers: { Accept: 'application/json' },
@@ -144,43 +177,84 @@ function SearchResults({
             window.clearTimeout(timer);
             controller.abort();
         };
-    }, [term, page, retry]);
+    }, [term, page, retry, findFriends]);
 
     return (
         <div className="people-results" aria-label="People results">
-            {people.map((person) => (
-                <Link
-                    key={person.username}
-                    href={show(person.username)}
-                    onClick={onSelect}
-                    className="flex items-center gap-3 p-2"
-                >
-                    {person.avatarUrl ? (
-                        <img
-                            src={person.avatarUrl}
-                            alt=""
-                            className="size-10 shrink-0 rounded-full object-cover"
-                        />
-                    ) : (
-                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-(--myvibe-button-background,#514a88) font-bold text-(--myvibe-button-text,white)">
-                            {initials(person.name)}
-                        </span>
-                    )}
-                    <span className="min-w-0">
-                        <span className="block truncate font-bold">
-                            {person.name}
-                        </span>
-                        <span className="block truncate text-xs">
-                            @{person.username}
-                        </span>
-                    </span>
-                </Link>
-            ))}
+            {people.map((person) => {
+                const personId = person.id;
+                const requested =
+                    personId !== undefined && sent.includes(personId);
+                return (
+                    <div
+                        key={person.username}
+                        className={
+                            findFriends ? 'flex items-center gap-1' : undefined
+                        }
+                    >
+                        <Link
+                            href={show(person.username)}
+                            onClick={onSelect}
+                            className="flex min-w-0 flex-1 items-center gap-3 p-2"
+                        >
+                            {person.avatarUrl ? (
+                                <img
+                                    src={person.avatarUrl}
+                                    alt=""
+                                    className="size-10 shrink-0 rounded-full object-cover"
+                                />
+                            ) : (
+                                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-(--myvibe-button-background,#514a88) font-bold text-(--myvibe-button-text,white)">
+                                    {initials(person.name)}
+                                </span>
+                            )}
+                            <span className="min-w-0">
+                                <span className="block truncate font-bold">
+                                    {person.name}
+                                </span>
+                                <span className="block truncate text-xs">
+                                    @{person.username}
+                                </span>
+                            </span>
+                        </Link>
+                        {findFriends && personId !== undefined && (
+                            <Form
+                                action={addFriend(personId)}
+                                options={{ preserveScroll: true }}
+                                onSuccess={() =>
+                                    setSent((current) => [...current, personId])
+                                }
+                            >
+                                {({ processing }) => (
+                                    <button
+                                        type="submit"
+                                        disabled={processing || requested}
+                                        aria-label={
+                                            requested
+                                                ? `Request sent to ${person.name}`
+                                                : `Add ${person.name}`
+                                        }
+                                        className="myvibe-primary shrink-0 rounded-full px-3 py-1.5 text-xs font-bold disabled:opacity-60"
+                                    >
+                                        {requested
+                                            ? 'Sent'
+                                            : processing
+                                              ? 'Sending…'
+                                              : 'Add'}
+                                    </button>
+                                )}
+                            </Form>
+                        )}
+                    </div>
+                );
+            })}
             <div role="status">
                 {status === 'loading' && <p className="p-3">Searching…</p>}
                 {status === 'done' && !people.length && (
                     <p className="p-3">
-                        No people found. Try another name or username.
+                        {findFriends
+                            ? 'No new friends match your search. Try another name or username.'
+                            : 'No people found. Try another name or username.'}
                     </p>
                 )}
                 {status === 'error' && (

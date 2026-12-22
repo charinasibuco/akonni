@@ -9,6 +9,9 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
 import { photoAccept, preparePostPhotos } from '@/lib/prepare-photo';
 import { store as storePost } from '@/routes/posts';
+import { search } from '@/routes/people';
+import { findMentionQuery, parseMentions, selectMention, updateMentionText, type MentionQuery } from '@/lib/mentions';
+import { isDesktopSubmitKey } from '@/lib/text-input';
 import MemberAvatar from '@/components/member-avatar';
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode, Ref, TextareaHTMLAttributes } from 'react';
@@ -125,40 +128,36 @@ export function MentionTextarea({
     value,
     onChange,
     ref,
+    name,
+    onKeyDown,
     ...props
 }: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'> & {
     value: string;
     onChange: (value: string) => void;
     ref?: Ref<HTMLTextAreaElement>;
 }) {
-    const [matches, setMatches] = useState<
-        { name: string; username: string }[]
-    >([]);
-    const [token, setToken] = useState<{
-        start: number;
-        end: number;
-        query: string;
-    } | null>(null);
+    const field = useRef<HTMLTextAreaElement>(null);
+    const [matches, setMatches] = useState<{ name: string; username: string; avatarUrl?: string | null }[]>([]);
+    const [token, setToken] = useState<MentionQuery | null>(null);
+    const [highlighted, setHighlighted] = useState(-1);
+    const [limitReached, setLimitReached] = useState(false);
+    const { text } = parseMentions(value);
 
     useEffect(() => {
-        if (!token?.query) {
-            setMatches([]);
-            return;
-        }
+        if (!token?.query) return;
         const controller = new AbortController();
         const timer = window.setTimeout(() => {
-            fetch(
-                `/people/search?q=${encodeURIComponent(token.query)}&friends_only=1`,
-                {
-                    signal: controller.signal,
-                    headers: { Accept: 'application/json' },
-                },
-            )
-                .then((response) =>
-                    response.ok ? response.json() : { people: [] },
-                )
-                .then((result) => setMatches(result.people ?? []))
-                .catch(() => setMatches([]));
+            fetch(search.url({ query: { q: token.query, friends_only: 1 } }), {
+                signal: controller.signal,
+                headers: { Accept: 'application/json' },
+            })
+                .then((response) => response.ok ? response.json() : { people: [] })
+                .then((result) => {
+                    if (!controller.signal.aborted) setMatches(result.people ?? []);
+                })
+                .catch(() => {
+                    if (!controller.signal.aborted) setMatches([]);
+                });
         }, 180);
         return () => {
             window.clearTimeout(timer);
@@ -166,54 +165,88 @@ export function MentionTextarea({
         };
     }, [token]);
 
+    function closeSuggestions() {
+        setToken(null);
+        setMatches([]);
+        setHighlighted(-1);
+    }
+
+    function tag(person: { name: string; username: string }) {
+        if (!token) return;
+        const selected = selectMention(value, token, person);
+        if (props.maxLength !== undefined && selected.value.length > props.maxLength) {
+            setLimitReached(true);
+            closeSuggestions();
+            return;
+        }
+        onChange(selected.value);
+        closeSuggestions();
+        requestAnimationFrame(() => {
+            field.current?.focus();
+            field.current?.setSelectionRange(selected.cursor, selected.cursor);
+        });
+    }
+
     return (
-        <div className="relative grid gap-1">
+        <div className="relative grid gap-1" onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) closeSuggestions();
+        }}>
+            {name && <input type="hidden" name={name} value={value} disabled={props.disabled} />}
             <textarea
                 {...props}
-                ref={ref}
-                value={value}
+                maxLength={props.maxLength === undefined ? undefined : Math.max(0, props.maxLength - (value.length - text.length))}
+                ref={(element) => {
+                    field.current = element;
+                    if (typeof ref === 'function') ref(element);
+                    else if (ref) ref.current = element;
+                }}
+                value={text}
                 onChange={(event) => {
-                    const next = event.currentTarget.value;
-                    onChange(next);
                     const cursor = event.currentTarget.selectionStart;
-                    const before = next.slice(0, cursor);
-                    const mention = before.match(
-                        /(?:^|\s)@([\p{L}\p{N}_. ’'-]*)$/u,
-                    );
-                    const query = mention?.[1].trim();
-                    setToken(
-                        mention && query
-                            ? {
-                                  start: cursor - mention[1].length - 1,
-                                  end: cursor,
-                                  query,
-                              }
-                            : null,
-                    );
+                    const next = updateMentionText(value, event.currentTarget.value, cursor);
+                    if (props.maxLength !== undefined && next.length > props.maxLength) return;
+                    onChange(next);
+                    setLimitReached(false);
+                    setMatches([]);
+                    setHighlighted(-1);
+                    setToken(findMentionQuery(next, cursor));
+                }}
+                onKeyDown={(event) => {
+                    if (token && matches.length && !event.nativeEvent.isComposing) {
+                        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                            event.preventDefault();
+                            setHighlighted((index) => event.key === 'ArrowDown' ? (index + 1) % matches.length : index <= 0 ? matches.length - 1 : index - 1);
+                            return;
+                        }
+                        if (event.key === 'Enter' && !event.shiftKey && highlighted >= 0) {
+                            event.preventDefault();
+                            tag(matches[highlighted]);
+                            return;
+                        }
+                        if (event.key === 'Escape') {
+                            event.preventDefault();
+                            closeSuggestions();
+                            return;
+                        }
+                    }
+                    onKeyDown?.(event);
                 }}
             />
-            {value && matches.length > 0 && token && (
-                <ul
-                    role="listbox"
-                    aria-label="Friends to mention"
-                    className="absolute top-full z-20 max-h-48 w-full overflow-auto rounded-xl border bg-white p-1 shadow-lg"
-                >
-                    {matches.map((person) => (
+            {limitReached && <p role="alert" className="myvibe-muted px-2 text-xs">There is not enough room for this tag.</p>}
+            {text && matches.length > 0 && token && (
+                <ul role="listbox" aria-label="Friends to mention" className="myvibe-panel absolute top-full z-20 max-h-48 w-full overflow-auto rounded-xl border p-1 shadow-lg">
+                    {matches.map((person, index) => (
                         <li key={person.username}>
                             <button
                                 type="button"
                                 role="option"
-                                className="w-full rounded-lg px-3 py-2 text-left hover:bg-violet-50"
-                                onClick={() => {
-                                    const next = `${value.slice(0, token.start)}@${person.username} ${value.slice(token.end)}`;
-                                    onChange(next);
-                                    setToken(null);
-                                }}
+                                aria-selected={highlighted === index}
+                                className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-current/10 ${highlighted === index ? 'bg-current/10' : ''}`}
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => tag(person)}
                             >
-                                {person.name}{' '}
-                                <span className="text-slate-500">
-                                    @{person.username}
-                                </span>
+                                <MemberAvatar name={person.name} avatarUrl={person.avatarUrl} />
+                                <span className="min-w-0"><span className="block font-semibold">{person.name}</span><span className="myvibe-muted block text-xs">@{person.username}</span></span>
                             </button>
                         </li>
                     ))}

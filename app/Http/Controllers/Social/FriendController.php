@@ -33,6 +33,7 @@ class FriendController extends Controller
             'q' => ['required', 'string', 'max:80'],
             'page' => ['sometimes', 'integer', 'between:1,10000'],
             'friends_only' => ['sometimes', 'boolean'],
+            'find_friends' => ['sometimes', 'boolean'],
         ]);
         $viewer = $request->user();
         $term = trim(ltrim($data['q'], '@'));
@@ -42,17 +43,22 @@ class FriendController extends Controller
         $pattern = '%'.strtr(mb_strtolower($term), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
         $friendIds = $directory->friendIds($viewer);
+        $findFriends = $request->boolean('find_friends');
         $matches = $this->excludeOfficialAccount($directory->visibleUsers($viewer, $friendIds))
             ->where('id', '<>', $viewer->id)
             ->when($request->boolean('friends_only'), fn ($query) => $query->whereIn('id', $friendIds))
+            ->when($findFriends, fn ($query) => $query
+                ->whereNotIn('id', $viewer->sentFriendRequests()->select('addressee_id'))
+                ->whereNotIn('id', $viewer->receivedFriendRequests()->select('requester_id')))
             ->where(fn ($query) => $query->whereRaw("lower(name) like ? escape '!'", [$pattern])
                 ->orWhereRaw("lower(username) like ? escape '!'", [$pattern]))
             ->orderByRaw('case when lower(username) = ? then 0 when lower(name) = ? then 1 else 2 end', [mb_strtolower($term), mb_strtolower($term)])
             ->orderBy('name')->orderBy('id')
-            ->simplePaginate(8, ['name', 'username', 'avatar_path']);
+            ->simplePaginate(8, ['id', 'name', 'username', 'avatar_path']);
 
         return response()->json([
             'people' => $matches->getCollection()->map(fn (User $person): array => [
+                ...($findFriends ? ['id' => $person->id] : []),
                 'name' => $person->name,
                 'username' => $person->username,
                 'avatarUrl' => $person->avatar_path ? route('media.avatar', $person->username) : null,

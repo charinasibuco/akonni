@@ -45,6 +45,22 @@ it('ranks an exact handle first and pages through matching people', function () 
     expect($first)->not->toContain($last);
 });
 
+it('finds people eligible for a new friend request', function () {
+    $viewer = User::factory()->create(['name' => 'Finder Match']);
+    [$friend, $incoming, $outgoing, $blocked, $private, $available] = User::factory()->count(6)->create(['name' => 'Finder Match']);
+    Friendship::factory()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
+    Friendship::factory()->create(['requester_id' => $incoming->id, 'addressee_id' => $viewer->id, 'status' => 'pending']);
+    Friendship::factory()->create(['requester_id' => $viewer->id, 'addressee_id' => $outgoing->id, 'status' => 'pending']);
+    UserBlock::factory()->create(['blocker_id' => $blocked->id, 'blocked_id' => $viewer->id]);
+    $private->update(['profile_is_private' => true]);
+
+    $url = route('people.search', ['q' => 'Finder Match', 'find_friends' => 1]);
+    $this->actingAs($viewer)->getJson($url)->assertOk()->assertJsonCount(1, 'people')
+        ->assertJsonPath('people.0.id', $available->id);
+    $this->post(route('friends.store', $available))->assertRedirect();
+    $this->getJson($url)->assertOk()->assertJsonCount(0, 'people');
+});
+
 it('keeps the official Akonni account out of search and friend suggestions', function () {
     $viewer = User::factory()->create();
     $official = User::factory()->create(['name' => 'Akonni', 'username' => 'official-akonni']);

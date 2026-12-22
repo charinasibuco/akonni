@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\FriendController::index
- * @see app/Http/Controllers/Social/FriendController.php:64
+ * @see app/Http/Controllers/Social/FriendController.php:70
  * @route '/friends'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::index
- * @see app/Http/Controllers/Social/FriendController.php:64
+ * @see app/Http/Controllers/Social/FriendController.php:70
  * @route '/friends'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::index
- * @see app/Http/Controllers/Social/FriendController.php:64
+ * @see app/Http/Controllers/Social/FriendController.php:70
  * @route '/friends'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Social\FriendController::index
- * @see app/Http/Controllers/Social/FriendController.php:64
+ * @see app/Http/Controllers/Social/FriendController.php:70
  * @route '/friends'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Social\FriendController::index
- * @see app/Http/Controllers/Social/FriendController.php:64
+ * @see app/Http/Controllers/Social/FriendController.php:70
  * @route '/friends'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Social\FriendController::index
- * @see app/Http/Controllers/Social/FriendController.php:64
+ * @see app/Http/Controllers/Social/FriendController.php:70
  * @route '/friends'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Social\FriendController::index
- * @see app/Http/Controllers/Social/FriendController.php:64
+ * @see app/Http/Controllers/Social/FriendController.php:70
  * @route '/friends'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -157,7 +157,7 @@ presence.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     presence.form = presenceForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::store
- * @see app/Http/Controllers/Social/FriendController.php:152
+ * @see app/Http/Controllers/Social/FriendController.php:158
  * @route '/friends/{user}'
  */
 export const store = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -172,7 +172,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::store
- * @see app/Http/Controllers/Social/FriendController.php:152
+ * @see app/Http/Controllers/Social/FriendController.php:158
  * @route '/friends/{user}'
  */
 store.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -205,7 +205,7 @@ store.url = (args: { user: number | { id: number } } | [user: number | { id: num
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::store
- * @see app/Http/Controllers/Social/FriendController.php:152
+ * @see app/Http/Controllers/Social/FriendController.php:158
  * @route '/friends/{user}'
  */
 store.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -215,7 +215,7 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
 
     /**
 * @see \App\Http\Controllers\Social\FriendController::store
- * @see app/Http/Controllers/Social/FriendController.php:152
+ * @see app/Http/Controllers/Social/FriendController.php:158
  * @route '/friends/{user}'
  */
     const storeForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -225,7 +225,7 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
 
             /**
 * @see \App\Http\Controllers\Social\FriendController::store
- * @see app/Http/Controllers/Social/FriendController.php:152
+ * @see app/Http/Controllers/Social/FriendController.php:158
  * @route '/friends/{user}'
  */
         storeForm.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -236,7 +236,7 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
     store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::feature
- * @see app/Http/Controllers/Social/FriendController.php:295
+ * @see app/Http/Controllers/Social/FriendController.php:301
  * @route '/friends/{user}/featured'
  */
 export const feature = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -251,7 +251,7 @@ feature.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::feature
- * @see app/Http/Controllers/Social/FriendController.php:295
+ * @see app/Http/Controllers/Social/FriendController.php:301
  * @route '/friends/{user}/featured'
  */
 feature.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -284,7 +284,7 @@ feature.url = (args: { user: number | { id: number } } | [user: number | { id: n
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::feature
- * @see app/Http/Controllers/Social/FriendController.php:295
+ * @see app/Http/Controllers/Social/FriendController.php:301
  * @route '/friends/{user}/featured'
  */
 feature.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -294,7 +294,7 @@ feature.post = (args: { user: number | { id: number } } | [user: number | { id: 
 
     /**
 * @see \App\Http\Controllers\Social\FriendController::feature
- * @see app/Http/Controllers/Social/FriendController.php:295
+ * @see app/Http/Controllers/Social/FriendController.php:301
  * @route '/friends/{user}/featured'
  */
     const featureForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -304,7 +304,7 @@ feature.post = (args: { user: number | { id: number } } | [user: number | { id: 
 
             /**
 * @see \App\Http\Controllers\Social\FriendController::feature
- * @see app/Http/Controllers/Social/FriendController.php:295
+ * @see app/Http/Controllers/Social/FriendController.php:301
  * @route '/friends/{user}/featured'
  */
         featureForm.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -315,7 +315,7 @@ feature.post = (args: { user: number | { id: number } } | [user: number | { id: 
     feature.form = featureForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::unfeature
- * @see app/Http/Controllers/Social/FriendController.php:310
+ * @see app/Http/Controllers/Social/FriendController.php:316
  * @route '/friends/{user}/featured'
  */
 export const unfeature = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -330,7 +330,7 @@ unfeature.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::unfeature
- * @see app/Http/Controllers/Social/FriendController.php:310
+ * @see app/Http/Controllers/Social/FriendController.php:316
  * @route '/friends/{user}/featured'
  */
 unfeature.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -363,7 +363,7 @@ unfeature.url = (args: { user: number | { id: number } } | [user: number | { id:
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::unfeature
- * @see app/Http/Controllers/Social/FriendController.php:310
+ * @see app/Http/Controllers/Social/FriendController.php:316
  * @route '/friends/{user}/featured'
  */
 unfeature.delete = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -373,7 +373,7 @@ unfeature.delete = (args: { user: number | { id: number } } | [user: number | { 
 
     /**
 * @see \App\Http\Controllers\Social\FriendController::unfeature
- * @see app/Http/Controllers/Social/FriendController.php:310
+ * @see app/Http/Controllers/Social/FriendController.php:316
  * @route '/friends/{user}/featured'
  */
     const unfeatureForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -388,7 +388,7 @@ unfeature.delete = (args: { user: number | { id: number } } | [user: number | { 
 
             /**
 * @see \App\Http\Controllers\Social\FriendController::unfeature
- * @see app/Http/Controllers/Social/FriendController.php:310
+ * @see app/Http/Controllers/Social/FriendController.php:316
  * @route '/friends/{user}/featured'
  */
         unfeatureForm.delete = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
