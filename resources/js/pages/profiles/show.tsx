@@ -2,6 +2,7 @@ import ProfileBulletins, {
     type Bulletin,
 } from '@/components/profile-bulletins';
 import { PostPhotos, type GalleryPhoto } from '@/components/post-photos';
+import MentionText from '@/components/mention-text';
 import PostActions from '@/components/post-actions';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { Form, Head, Link } from '@inertiajs/react';
@@ -297,7 +298,7 @@ export default function Profile({
                                         />
                                     ) : (
                                         <p className="whitespace-pre-wrap">
-                                            {p.body}
+                                            <MentionText text={p.body} />
                                         </p>
                                     )}
                                     <PostPhotos

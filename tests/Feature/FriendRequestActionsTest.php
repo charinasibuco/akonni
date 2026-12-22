@@ -27,8 +27,8 @@ it('shows the request ID and the correct actions to each member', function () {
         ->where('notifications.0.requestId', $request->id));
     $this->patch(route('friend-requests.update', $request))->assertRedirect();
     expect($recipient->isFriendWith($sender))->toBeTrue()
-        ->and($recipient->unreadNotifications()->count())->toBe(0)
-        ->and($sender->notifications()->first()->data['activity'])->toBe('friend_request_accepted');
+        ->and($recipient->unreadNotifications()->where('data->activity', 'friend_request')->count())->toBe(0)
+        ->and($sender->notifications()->where('data->activity', 'friend_request_accepted')->exists())->toBeTrue();
     $this->actingAs($sender)->delete(route('friend-requests.cancel', $request))->assertNotFound();
     expect($recipient->isFriendWith($sender))->toBeTrue();
 });

@@ -1,9 +1,7 @@
 import { PostPhotos, type GalleryPhoto } from '@/components/post-photos';
+import MentionText from '@/components/mention-text';
 import PostActions from '@/components/post-actions';
-import {
-    DailyDoseMessage,
-    type DailyDose,
-} from '@/components/daily-dose';
+import { DailyDoseMessage, type DailyDose } from '@/components/daily-dose';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { index as albumsIndex } from '@/routes/albums';
 import { index as musicIndex } from '@/routes/music';
@@ -117,7 +115,9 @@ function FeedPost({
                     <DailyDoseMessage dose={post.dailyDose} body={post.body} />
                 </div>
             ) : (
-                <p className="my-2 whitespace-pre-wrap">{post.body}</p>
+                <p className="my-2 whitespace-pre-wrap">
+                    <MentionText text={post.body} />
+                </p>
             )}
             <PostPhotos photos={post.photos} urls={post.imageUrls} />
             <small className="myvibe-muted text-slate-400">

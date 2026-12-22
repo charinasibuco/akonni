@@ -1,9 +1,9 @@
-import { Form, Link, router, usePoll } from '@inertiajs/react';
+import { Form, Link, router, usePage, usePoll } from '@inertiajs/react';
 import {
     ArrowLeft,
     Check,
     CheckCheck,
-    Ellipsis,
+    EllipsisVertical,
     FileAudio,
     ImagePlus,
     Paperclip,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import MemberAvatar from '@/components/member-avatar';
+import MentionText from '@/components/mention-text';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
 import { photoAccept, preparePhoto } from '@/lib/prepare-photo';
 import {
@@ -54,6 +55,7 @@ export default function Conversation({
     draft: string;
     onDraft: (value: string) => void;
 }) {
+    const { user, avatarUrl } = usePage().props.auth;
     const history = useRef<HTMLOListElement>(null);
     const input = useRef<HTMLTextAreaElement>(null);
     const tools = useRef<HTMLDetailsElement>(null);
@@ -303,7 +305,7 @@ export default function Conversation({
                             if (!window.getSelection()?.toString())
                                 openActions(message.id);
                         }}
-                        className={`flex w-fit max-w-[95%] touch-pan-y items-center gap-1.5 ${message.isMine ? 'ml-auto' : ''}`}
+                        className={`flex w-fit max-w-full touch-pan-y items-center gap-1 ${message.isMine ? 'ml-auto' : 'flex-row-reverse'}`}
                     >
                         {editing !== message.id && (
                             <button
@@ -321,9 +323,12 @@ export default function Conversation({
                                               event.detail === 0,
                                           )
                                 }
-                                className="myvibe-muted grid size-8 shrink-0 place-items-center rounded-full hover:bg-current/10 focus-visible:outline-2"
+                                className="myvibe-muted grid size-7 shrink-0 place-items-center rounded-full border border-current/20 hover:bg-current/10 focus-visible:outline-2"
                             >
-                                <Ellipsis size={18} aria-hidden="true" />
+                                <EllipsisVertical
+                                    size={17}
+                                    aria-hidden="true"
+                                />
                             </button>
                         )}
                         <div
@@ -381,7 +386,7 @@ export default function Conversation({
                             ) : (
                                 message.body && (
                                     <p className="cursor-pointer whitespace-pre-wrap select-none sm:select-text">
-                                        {message.body}
+                                        <MentionText text={message.body} />
                                     </p>
                                 )
                             )}
@@ -474,6 +479,19 @@ export default function Conversation({
                                 )}
                             </div>
                         </div>
+                        <span
+                            className="shrink-0 self-end"
+                            title={message.isMine ? user.name : contact.name}
+                        >
+                            <MemberAvatar
+                                name={message.isMine ? user.name : contact.name}
+                                avatarUrl={
+                                    message.isMine
+                                        ? avatarUrl
+                                        : contact.avatarUrl
+                                }
+                            />
+                        </span>
                     </li>
                 ))}
             </ol>

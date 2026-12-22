@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\UserBlock;
 use App\Notifications\SocialActivityNotification;
 use App\Services\FriendDirectory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,7 +42,7 @@ class FriendController extends Controller
         $pattern = '%'.strtr(mb_strtolower($term), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
         $friendIds = $directory->friendIds($viewer);
-        $matches = $directory->visibleUsers($viewer, $friendIds)
+        $matches = $this->excludeOfficialAccount($directory->visibleUsers($viewer, $friendIds))
             ->where('id', '<>', $viewer->id)
             ->when($request->boolean('friends_only'), fn ($query) => $query->whereIn('id', $friendIds))
             ->where(fn ($query) => $query->whereRaw("lower(name) like ? escape '!'", [$pattern])
@@ -116,7 +117,7 @@ class FriendController extends Controller
             ->where('blocked_id', $user->id)
             ->pluck('blocker_id');
 
-        $suggestions = User::query()
+        $suggestions = $this->excludeOfficialAccount(User::query())
             ->where('id', '<>', $user->id)
             ->whereNotIn('id', $friendIds->merge($outgoing->pluck('id'))->merge($incoming->pluck('id'))->merge($blockedIds)->merge($blockedByIds)->unique())
             ->inRandomOrder()
@@ -133,6 +134,19 @@ class FriendController extends Controller
             'outgoingRequests' => $outgoing,
             'suggestions' => $suggestions,
         ]);
+    }
+
+    /**
+     * @param  Builder<User>  $users
+     * @return Builder<User>
+     */
+    private function excludeOfficialAccount(Builder $users): Builder
+    {
+        $accountId = (int) config('daily-dose.account_id');
+
+        return $accountId
+            ? $users->where('id', '<>', $accountId)
+            : $users->whereRaw('lower(username) <> ?', ['akonni']);
     }
 
     public function store(Request $request, User $user): RedirectResponse

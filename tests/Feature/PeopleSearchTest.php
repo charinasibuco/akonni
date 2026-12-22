@@ -3,6 +3,7 @@
 use App\Models\Friendship;
 use App\Models\User;
 use App\Models\UserBlock;
+use Inertia\Testing\AssertableInertia as Assert;
 
 it('finds people by partial display name and handle without sharing private fields', function () {
     $viewer = User::factory()->create(['name' => 'Morgan Viewer']);
@@ -42,4 +43,30 @@ it('ranks an exact handle first and pages through matching people', function () 
     $first = $this->getJson($url)->assertJsonPath('people.0.username', 'alex')->assertJsonPath('more', true)->json('people');
     $last = $this->getJson($url.'&page=2')->assertJsonCount(1, 'people')->assertJsonPath('more', false)->json('people.0');
     expect($first)->not->toContain($last);
+});
+
+it('keeps the official Akonni account out of search and friend suggestions', function () {
+    $viewer = User::factory()->create();
+    $official = User::factory()->create(['name' => 'Akonni', 'username' => 'official-akonni']);
+    $member = User::factory()->create(['name' => 'Akonni Fan', 'username' => 'akonni-fan']);
+    config(['daily-dose.account_id' => $official->id]);
+
+    $this->actingAs($viewer)->getJson(route('people.search', ['q' => 'akonni']))
+        ->assertOk()->assertJsonCount(1, 'people')->assertJsonPath('people.0.username', $member->username);
+    $this->get(route('friends.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('suggestions', 1)->where('suggestions.0.id', $member->id));
+
+    Friendship::factory()->create(['requester_id' => $viewer->id, 'addressee_id' => $official->id, 'status' => 'accepted']);
+    $this->getJson(route('people.search', ['q' => 'akonni', 'friends_only' => true]))
+        ->assertOk()->assertJsonCount(0, 'people');
+    $this->get(route('profiles.show', $official->username))->assertOk();
+});
+
+it('hides the Akonni handle when the official account ID is unset', function () {
+    config(['daily-dose.account_id' => null]);
+    User::factory()->create(['name' => 'Akonni', 'username' => 'AkonNi']);
+    $this->actingAs(User::factory()->create())->getJson(route('people.search', ['q' => 'akonni']))
+        ->assertOk()->assertJsonCount(0, 'people');
+    $this->get(route('friends.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('suggestions', 0));
 });

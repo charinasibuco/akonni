@@ -1,5 +1,6 @@
 import { EmojiPicker, ImagePicker } from '@/components/discussion-input-tools';
 import MemberAvatar from '@/components/member-avatar';
+import MentionText from '@/components/mention-text';
 import { Form, http, Link, usePage } from '@inertiajs/react';
 import { Heart, MessageCircle, Send, X } from 'lucide-react';
 import {
@@ -669,7 +670,7 @@ export default function PostDiscussion({
                                             </time>
                                         </div>
                                         <p className="mt-1 whitespace-pre-wrap">
-                                            {item.body}
+                                            <MentionText text={item.body} />
                                         </p>
                                         {item.imageUrl && (
                                             <img

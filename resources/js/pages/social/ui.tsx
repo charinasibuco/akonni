@@ -134,9 +134,11 @@ export function MentionTextarea({
     const [matches, setMatches] = useState<
         { name: string; username: string }[]
     >([]);
-    const [token, setToken] = useState<{ start: number; query: string } | null>(
-        null,
-    );
+    const [token, setToken] = useState<{
+        start: number;
+        end: number;
+        query: string;
+    } | null>(null);
 
     useEffect(() => {
         if (!token?.query) {
@@ -175,11 +177,17 @@ export function MentionTextarea({
                     onChange(next);
                     const cursor = event.currentTarget.selectionStart;
                     const before = next.slice(0, cursor);
-                    const mention = before.match(/(?:^|\s)@([\w. ]*)$/);
+                    const mention = before.match(
+                        /(?:^|\s)@([\p{L}\p{N}_. ’'-]*)$/u,
+                    );
                     const query = mention?.[1].trim();
                     setToken(
                         mention && query
-                            ? { start: cursor - mention[1].length - 1, query }
+                            ? {
+                                  start: cursor - mention[1].length - 1,
+                                  end: cursor,
+                                  query,
+                              }
                             : null,
                     );
                 }}
@@ -197,7 +205,7 @@ export function MentionTextarea({
                                 role="option"
                                 className="w-full rounded-lg px-3 py-2 text-left hover:bg-violet-50"
                                 onClick={() => {
-                                    const next = `${value.slice(0, token.start)}@${person.username} ${value.slice(token.start + token.query.length + 1)}`;
+                                    const next = `${value.slice(0, token.start)}@${person.username} ${value.slice(token.end)}`;
                                     onChange(next);
                                     setToken(null);
                                 }}

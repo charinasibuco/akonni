@@ -2917,24 +2917,10 @@ html:has(.post-photo-viewer[open]) {
 .profile-record.profile-audio-record {
     width: 2.5rem;
     height: 2.5rem;
-    background:
-        conic-gradient(
-            from 25deg,
-            transparent,
-            #ffffff35 30deg,
-            transparent 70deg,
-            transparent 180deg,
-            #ffffff35 210deg,
-            transparent 250deg
-        ),
-        repeating-radial-gradient(
-            circle at center,
-            #272332 0 2px,
-            #393342 3px 4px
-        );
 }
 
 .profile-record {
+    position: relative;
     display: grid;
     width: 1.75rem;
     height: 1.75rem;
@@ -2942,6 +2928,7 @@ html:has(.post-photo-viewer[open]) {
     place-items: center;
     border: 2px solid var(--myvibe-accent-color, #e0dbea);
     border-radius: 50%;
+    overflow: hidden;
     background: repeating-radial-gradient(
         circle at center,
         #272332 0 2px,
@@ -2950,7 +2937,27 @@ html:has(.post-photo-viewer[open]) {
     color: #fff;
 }
 
-.profile-record[data-playing] {
+.profile-record::before {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: conic-gradient(
+        from 25deg,
+        transparent,
+        #ffffff35 30deg,
+        transparent 70deg,
+        transparent 180deg,
+        #ffffff35 210deg,
+        transparent 250deg
+    );
+}
+
+.profile-record > svg {
+    position: relative;
+}
+
+.profile-record[data-playing]::before,
+.profile-record[data-playing] > svg {
     animation: profile-record-spin 4s linear infinite;
 }
 
@@ -2961,7 +2968,8 @@ html:has(.post-photo-viewer[open]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .profile-record[data-playing] {
+    .profile-record[data-playing]::before,
+    .profile-record[data-playing] > svg {
         animation: none;
     }
 }
@@ -3041,8 +3049,8 @@ dialog .myvibe-profile-cover {
 }
 
 [data-message-attachment='audio'] {
-    width: min(17rem, 92%);
-    max-width: 92%;
+    width: min(20rem, 100%);
+    max-width: 100%;
 }
 
 @media (max-width: 767px) {

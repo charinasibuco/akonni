@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\FriendController::update
- * @see app/Http/Controllers/Social/FriendController.php:168
+ * @see app/Http/Controllers/Social/FriendController.php:182
  * @route '/friend-requests/{friendship}'
  */
 export const update = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -16,7 +16,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::update
- * @see app/Http/Controllers/Social/FriendController.php:168
+ * @see app/Http/Controllers/Social/FriendController.php:182
  * @route '/friend-requests/{friendship}'
  */
 update.url = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -49,7 +49,7 @@ update.url = (args: { friendship: number | { id: number } } | [friendship: numbe
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::update
- * @see app/Http/Controllers/Social/FriendController.php:168
+ * @see app/Http/Controllers/Social/FriendController.php:182
  * @route '/friend-requests/{friendship}'
  */
 update.patch = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -59,7 +59,7 @@ update.patch = (args: { friendship: number | { id: number } } | [friendship: num
 
     /**
 * @see \App\Http\Controllers\Social\FriendController::update
- * @see app/Http/Controllers/Social/FriendController.php:168
+ * @see app/Http/Controllers/Social/FriendController.php:182
  * @route '/friend-requests/{friendship}'
  */
     const updateForm = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -74,7 +74,7 @@ update.patch = (args: { friendship: number | { id: number } } | [friendship: num
 
             /**
 * @see \App\Http\Controllers\Social\FriendController::update
- * @see app/Http/Controllers/Social/FriendController.php:168
+ * @see app/Http/Controllers/Social/FriendController.php:182
  * @route '/friend-requests/{friendship}'
  */
         updateForm.patch = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -90,7 +90,7 @@ update.patch = (args: { friendship: number | { id: number } } | [friendship: num
     update.form = updateForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::cancel
- * @see app/Http/Controllers/Social/FriendController.php:188
+ * @see app/Http/Controllers/Social/FriendController.php:202
  * @route '/friend-requests/{friendship}'
  */
 export const cancel = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -105,7 +105,7 @@ cancel.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::cancel
- * @see app/Http/Controllers/Social/FriendController.php:188
+ * @see app/Http/Controllers/Social/FriendController.php:202
  * @route '/friend-requests/{friendship}'
  */
 cancel.url = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -138,7 +138,7 @@ cancel.url = (args: { friendship: number | { id: number } } | [friendship: numbe
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::cancel
- * @see app/Http/Controllers/Social/FriendController.php:188
+ * @see app/Http/Controllers/Social/FriendController.php:202
  * @route '/friend-requests/{friendship}'
  */
 cancel.delete = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -148,7 +148,7 @@ cancel.delete = (args: { friendship: number | { id: number } } | [friendship: nu
 
     /**
 * @see \App\Http\Controllers\Social\FriendController::cancel
- * @see app/Http/Controllers/Social/FriendController.php:188
+ * @see app/Http/Controllers/Social/FriendController.php:202
  * @route '/friend-requests/{friendship}'
  */
     const cancelForm = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -163,7 +163,7 @@ cancel.delete = (args: { friendship: number | { id: number } } | [friendship: nu
 
             /**
 * @see \App\Http\Controllers\Social\FriendController::cancel
- * @see app/Http/Controllers/Social/FriendController.php:188
+ * @see app/Http/Controllers/Social/FriendController.php:202
  * @route '/friend-requests/{friendship}'
  */
         cancelForm.delete = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -179,7 +179,7 @@ cancel.delete = (args: { friendship: number | { id: number } } | [friendship: nu
     cancel.form = cancelForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::decline
- * @see app/Http/Controllers/Social/FriendController.php:195
+ * @see app/Http/Controllers/Social/FriendController.php:209
  * @route '/friend-requests/{friendship}/decline'
  */
 export const decline = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -194,7 +194,7 @@ decline.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::decline
- * @see app/Http/Controllers/Social/FriendController.php:195
+ * @see app/Http/Controllers/Social/FriendController.php:209
  * @route '/friend-requests/{friendship}/decline'
  */
 decline.url = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -227,7 +227,7 @@ decline.url = (args: { friendship: number | { id: number } } | [friendship: numb
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::decline
- * @see app/Http/Controllers/Social/FriendController.php:195
+ * @see app/Http/Controllers/Social/FriendController.php:209
  * @route '/friend-requests/{friendship}/decline'
  */
 decline.delete = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -237,7 +237,7 @@ decline.delete = (args: { friendship: number | { id: number } } | [friendship: n
 
     /**
 * @see \App\Http\Controllers\Social\FriendController::decline
- * @see app/Http/Controllers/Social/FriendController.php:195
+ * @see app/Http/Controllers/Social/FriendController.php:209
  * @route '/friend-requests/{friendship}/decline'
  */
     const declineForm = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -252,7 +252,7 @@ decline.delete = (args: { friendship: number | { id: number } } | [friendship: n
 
             /**
 * @see \App\Http\Controllers\Social\FriendController::decline
- * @see app/Http/Controllers/Social/FriendController.php:195
+ * @see app/Http/Controllers/Social/FriendController.php:209
  * @route '/friend-requests/{friendship}/decline'
  */
         declineForm.delete = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
