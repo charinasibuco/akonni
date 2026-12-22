@@ -6,6 +6,7 @@ export type Mention = {
 };
 
 export type MentionQuery = { start: number; end: number; query: string; explicit: boolean };
+export type MentionTextPart = { text: string; username?: string };
 
 export function parseMentions(value: string): { text: string; mentions: Mention[] } {
     const mentions: Mention[] = [];
@@ -19,6 +20,38 @@ export function parseMentions(value: string): { text: string; mentions: Mention[
         offset = (match.index ?? 0) + match[0].length;
     }
     return { text: text + value.slice(offset), mentions };
+}
+
+function plainMentionParts(value: string): MentionTextPart[] {
+    if (!value) return [];
+
+    const parts: MentionTextPart[] = [];
+    const pattern = /(?<![\p{L}\p{N}_.@-])(@[a-z\d_]+(?:[.-]+[a-z\d_]+)*)/giu;
+    let offset = 0;
+    for (const match of value.matchAll(pattern)) {
+        const index = match.index ?? 0;
+        const tag = match[1];
+        if (index > offset) parts.push({ text: value.slice(offset, index) });
+        parts.push({ text: tag, username: tag.slice(1).toLowerCase() });
+        offset = index + tag.length;
+    }
+    if (offset < value.length || !parts.length) {
+        parts.push({ text: value.slice(offset) });
+    }
+    return parts;
+}
+
+export function mentionTextParts(value: string): MentionTextPart[] {
+    const { text, mentions } = parseMentions(value);
+    const parts: MentionTextPart[] = [];
+    let offset = 0;
+    for (const mention of mentions) {
+        parts.push(...plainMentionParts(text.slice(offset, mention.start)));
+        parts.push({ text: mention.name, username: mention.username });
+        offset = mention.end;
+    }
+    parts.push(...plainMentionParts(text.slice(offset)));
+    return parts;
 }
 
 function serializeMentions(text: string, mentions: Mention[]): string {

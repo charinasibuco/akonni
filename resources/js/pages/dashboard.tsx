@@ -10,11 +10,20 @@ import { edit as customize } from '@/routes/profile-themes';
 import { show } from '@/routes/profiles';
 import { getFeedPostThemeStyle } from '@/lib/profile-theme';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Bell, Eye, Heart, Images, Music2, Palette, Users } from 'lucide-react';
+import {
+    Bell,
+    Eye,
+    Heart,
+    Images,
+    Music2,
+    Palette,
+    Users,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import PendingInvitationsModal from '@/components/pending-invitations-modal';
 import PostDiscussion, { type Discussion } from '@/components/post-discussion';
 import SoundtrackPlayer, {
+    SoundtrackRecordGlyph,
     type Soundtrack,
 } from '@/components/soundtrack-player';
 import { useMessageSound } from '@/hooks/use-message-sound';
@@ -52,21 +61,31 @@ function FeedPost({
     toggle: () => void;
     stop: () => void;
 }) {
-    const card = useRef<HTMLLIElement>(null);
+    const soundtrackTrigger = useRef<HTMLButtonElement>(null);
+    const soundtrackPopup = useRef<HTMLDivElement>(null);
+    const [soundtrackPlaying, setSoundtrackPlaying] = useState(false);
+    const [popupSide, setPopupSide] = useState<'above' | 'below'>('below');
+    const [popupWidth, setPopupWidth] = useState(224);
+
+    useEffect(() => {
+        if (!playing) setSoundtrackPlaying(false);
+    }, [playing]);
 
     useEffect(() => {
         if (!playing) return;
-        const element = card.current;
-        if (!element) return;
+        const trigger = soundtrackTrigger.current;
+        const popup = soundtrackPopup.current;
+        if (!trigger || !popup) return;
 
         function stopIfHidden() {
             if (document.hidden) stop();
         }
 
-        const observer = new IntersectionObserver(([entry]) => {
-            if (entry && !entry.isIntersecting) stop();
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => !entry.isIntersecting)) stop();
         });
-        observer.observe(element);
+        observer.observe(trigger);
+        observer.observe(popup);
         document.addEventListener('visibilitychange', stopIfHidden);
         stopIfHidden();
         return () => {
@@ -75,9 +94,31 @@ function FeedPost({
         };
     }, [playing, stop]);
 
+    function toggleSoundtrack() {
+        if (!playing) {
+            const bounds = soundtrackTrigger.current?.getBoundingClientRect();
+            if (bounds) {
+                const roomAbove = bounds.top;
+                const roomBelow = window.innerHeight - bounds.bottom;
+                const requiredSpace = Math.min(320, window.innerHeight * 0.7);
+                setPopupWidth(
+                    Math.max(
+                        1,
+                        Math.min(224, window.innerWidth - 16, bounds.right - 8),
+                    ),
+                );
+                setPopupSide(
+                    roomBelow >= requiredSpace || roomBelow >= roomAbove
+                        ? 'below'
+                        : 'above',
+                );
+            }
+        }
+        toggle();
+    }
+
     return (
         <li
-            ref={card}
             id={post.dailyDose ? `daily-dose-post-${post.id}` : undefined}
             tabIndex={post.dailyDose ? -1 : undefined}
             className="myvibe-inset min-w-0 rounded-2xl bg-[#faf9ff] p-4 wrap-anywhere"
@@ -88,23 +129,58 @@ function FeedPost({
                 <Person {...post.author} />
                 <div className="ml-auto flex items-center gap-1">
                     {post.soundtrack && (
-                        <button
-                            type="button"
-                            className="myvibe-secondary feed-soundtrack-toggle grid size-9 shrink-0 place-items-center rounded-lg"
-                            aria-label={`Play ${post.author.name}’s soundtrack`}
-                            aria-pressed={playing}
-                            title={
-                                muted
-                                    ? 'Turn sound on in the navigation first'
-                                    : playing
-                                      ? 'Stop soundtrack'
-                                      : 'Play soundtrack for this post'
-                            }
-                            disabled={muted}
-                            onClick={toggle}
-                        >
-                            <Music2 size={18} aria-hidden="true" />
-                        </button>
+                        <div className="relative">
+                            <button
+                                ref={soundtrackTrigger}
+                                type="button"
+                                className="myvibe-secondary feed-soundtrack-toggle grid size-9 shrink-0 place-items-center rounded-lg"
+                                aria-label={
+                                    `${playing ? 'Stop' : 'Play'} ${post.author.name}’s soundtrack`
+                                }
+                                aria-pressed={playing}
+                                title={
+                                    muted
+                                        ? 'Turn sound on in the navigation first'
+                                        : playing
+                                          ? 'Stop soundtrack'
+                                          : 'Play soundtrack for this post'
+                                }
+                                disabled={muted}
+                                onClick={toggleSoundtrack}
+                            >
+                                <span
+                                    className="profile-record"
+                                    data-playing={
+                                        soundtrackPlaying ? '' : undefined
+                                    }
+                                    aria-hidden="true"
+                                >
+                                    <SoundtrackRecordGlyph size={18} />
+                                </span>
+                            </button>
+                            {playing && post.soundtrack && (
+                                <div
+                                    ref={soundtrackPopup}
+                                    style={{ width: `${popupWidth}px` }}
+                                    className={`absolute right-0 z-40 max-h-[70dvh] max-w-[calc(100vw-1rem)] min-w-0 overflow-y-auto ${
+                                        popupSide === 'above'
+                                            ? 'bottom-full mb-2'
+                                            : 'top-full mt-2'
+                                    }`}
+                                >
+                                    <SoundtrackPlayer
+                                        key={post.id}
+                                        song={post.soundtrack}
+                                        preview={false}
+                                        label={`${post.author.name}'s soundtrack`}
+                                        startOnMount
+                                        onPlaybackChange={
+                                            setSoundtrackPlaying
+                                        }
+                                    />
+                                </div>
+                            )}
+                        </div>
                     )}
                     {post.canManage && <PostActions post={post} />}
                 </div>
@@ -123,15 +199,6 @@ function FeedPost({
             <small className="myvibe-muted text-slate-400">
                 {post.createdAt}
             </small>
-            {playing && post.soundtrack && (
-                <div className="myvibe-inset mt-2 rounded-xl p-2">
-                    <SoundtrackPlayer
-                        song={post.soundtrack}
-                        preview={false}
-                        startOnMount
-                    />
-                </div>
-            )}
             <PostDiscussion postId={post.id} initial={post.discussion} />
         </li>
     );

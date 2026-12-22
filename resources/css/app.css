@@ -3256,23 +3256,31 @@ html:has(.post-photo-viewer[open]) {
     box-shadow: 0 8px 28px #20133440;
 }
 
-.myvibe-theme-scope .profile-soundtrack-dock[data-video]:not([data-collapsed]) {
-    display: flex;
-    align-items: flex-start;
-    gap: 3px;
+.myvibe-theme-scope .profile-soundtrack-dock[data-video] {
     width: max-content;
+    overflow: visible;
+    padding: 1px;
+    border-radius: 9999px;
 }
 
-.myvibe-theme-scope
-    .profile-soundtrack-dock[data-video]
-    .soundtrack-dock-header {
-    flex-direction: column;
-    flex-shrink: 0;
+.myvibe-theme-scope .profile-soundtrack-video-popup {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 0;
+    z-index: 1;
+    width: min(208px, calc(100vw - 1rem));
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    padding: 3px;
 }
 
-.myvibe-theme-scope .profile-soundtrack-dock[data-video] > .myvibe-player {
-    width: 200px;
-    min-width: 200px;
+.myvibe-theme-scope .profile-soundtrack-video-popup > .myvibe-player {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
 }
 
 .myvibe-theme-scope .profile-soundtrack-dock > .myvibe-player {
@@ -3330,6 +3338,18 @@ html:has(.post-photo-viewer[open]) {
     position: relative;
 }
 
+.profile-record > svg.profile-record-note {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 42%;
+    height: 42%;
+    margin: auto;
+    padding: 1px;
+    border-radius: 9999px;
+    background: #272332;
+}
+
 .profile-record[data-playing]::before,
 .profile-record[data-playing] > svg {
     animation: profile-record-spin 4s linear infinite;
@@ -3361,8 +3381,17 @@ html:has(.post-photo-viewer[open]) {
         --soundtrack-bottom: calc(var(--mobile-nav-height, 0px) + 3.75rem);
     }
 
+    .myvibe-theme-scope .profile-soundtrack-dock[data-video] {
+        --soundtrack-bottom: calc(var(--mobile-nav-height, 0px) + 0.55rem);
+    }
+
     .myvibe-theme-scope .profile-soundtrack-dock[data-collapsed] {
         --soundtrack-bottom: calc(var(--mobile-nav-height, 0px) + 0.55rem);
+    }
+
+    .myvibe-theme-scope .profile-soundtrack-video-popup {
+        right: 0;
+        left: auto;
     }
 }
 

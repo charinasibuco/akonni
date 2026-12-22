@@ -91,7 +91,7 @@ export default function YouTubeSoundtrackFrame({
         if (!container) return;
         const iframe = document.createElement('iframe');
         iframe.title = title;
-        iframe.className = 'size-full min-h-[200px] min-w-[200px]';
+        iframe.className = 'size-full min-w-0';
         iframe.allow =
             'autoplay; encrypted-media; picture-in-picture; fullscreen';
         iframe.allowFullscreen = true;
@@ -186,5 +186,5 @@ export default function YouTubeSoundtrackFrame({
         };
     }, [id, title, onPlaybackChange, resumePosition]);
 
-    return <div ref={host} className="size-full min-h-[200px] min-w-0" />;
+    return <div ref={host} className="size-full min-w-0" />;
 }
