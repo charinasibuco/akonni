@@ -9,6 +9,7 @@ use App\Models\PlaylistTrack;
 use App\Models\ProfilePhoto;
 use App\Models\ProfileTheme;
 use App\Models\SocialPost;
+use App\Models\Testimonial;
 use App\Models\User;
 use App\Services\PostDiscussions;
 use App\Services\ProfileAccess;
@@ -42,6 +43,15 @@ class MediaController extends Controller
         $discussions->authorize($socialPost);
 
         return $this->discussionImage($discussions->comment($socialPost, $comment)->image_path);
+    }
+
+    public function testimonialImage(Request $request, Testimonial $testimonial, ProfileAccess $access): StreamedResponse
+    {
+        $viewer = $request->user();
+        $isParticipant = $viewer && ($viewer->id === $testimonial->profile_user_id || $viewer->id === $testimonial->author_id);
+        abort_unless($isParticipant || ($testimonial->status === 'approved' && $access->canViewProfile($testimonial->profileUser, $viewer)), 404);
+
+        return $this->discussionImage($testimonial->image_path);
     }
 
     private function discussionImage(?string $path): StreamedResponse

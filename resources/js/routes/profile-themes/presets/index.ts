@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\ThemeController::apply
  * @see app/Http/Controllers/Social/ThemeController.php:105
@@ -56,28 +56,6 @@ apply.post = (args: { profileThemePreset: string | { slug: string } } | [profile
     url: apply.url(args, options),
     method: 'post',
 })
-
-    /**
-* @see \App\Http\Controllers\Social\ThemeController::apply
- * @see app/Http/Controllers/Social/ThemeController.php:105
- * @route '/profile/themes/presets/{profileThemePreset}/apply'
- */
-    const applyForm = (args: { profileThemePreset: string | { slug: string } } | [profileThemePreset: string | { slug: string } ] | string | { slug: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: apply.url(args, options),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\ThemeController::apply
- * @see app/Http/Controllers/Social/ThemeController.php:105
- * @route '/profile/themes/presets/{profileThemePreset}/apply'
- */
-        applyForm.post = (args: { profileThemePreset: string | { slug: string } } | [profileThemePreset: string | { slug: string } ] | string | { slug: string }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: apply.url(args, options),
-            method: 'post',
-        })
-    
-    apply.form = applyForm
 const presets = {
     apply: Object.assign(apply, apply),
 }

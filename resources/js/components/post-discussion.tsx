@@ -26,6 +26,8 @@ import {
     reactionTypes as types,
     type Reaction,
 } from '@/lib/reactions';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { isDesktopSubmitKey } from '@/lib/text-input';
 
 const ownActions = ['reply', 'edit', 'delete'] as const;
 const visitorActions = ['reply', 'report'] as const;
@@ -410,6 +412,7 @@ function Composer({
     onCancel?: () => void;
     inputRef?: React.RefObject<HTMLTextAreaElement | null>;
 }) {
+    const isMobile = useIsMobile();
     const [text, setText] = useState(initial);
     const [file, setFile] = useState<File | null>(null);
     const [imagePending, setImagePending] = useState(false);
@@ -441,6 +444,13 @@ function Composer({
                 autoFocus={!!onCancel}
                 value={text}
                 onChange={(event) => setText(event.target.value)}
+                onKeyDown={(event) => {
+                    if (!isDesktopSubmitKey(event, isMobile)) return;
+                    event.preventDefault();
+                    if (!busy && !imagePending && canSend && !event.repeat) {
+                        event.currentTarget.form?.requestSubmit();
+                    }
+                }}
                 className="min-w-0 flex-1 resize-none rounded-xl border p-2.5 text-sm"
             />
             <div className="flex w-full flex-wrap items-center gap-2">

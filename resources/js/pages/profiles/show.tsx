@@ -4,17 +4,9 @@ import ProfileBulletins, {
 import { PostPhotos, type GalleryPhoto } from '@/components/post-photos';
 import MentionText from '@/components/mention-text';
 import PostActions from '@/components/post-actions';
-import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { Form, Head, Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import {
-    Eye,
-    ImagePlus,
-    Megaphone,
-    MessageSquareQuote,
-    Music2,
-    Users,
-} from 'lucide-react';
+import { ImagePlus, Music2 } from 'lucide-react';
 import type { ProfileIdentity } from '@/components/profile-sidebar';
 import ProfilePhotoUpload from '@/components/profile-photo-upload';
 import SoundtrackPlayer, {
@@ -26,7 +18,12 @@ import SoundtrackPlayer, {
 import ProfileFriends, { type Presence } from '@/components/profile-friends';
 import ProfileCover, { type Cover } from '@/components/profile-cover';
 import PostDiscussion, { type Discussion } from '@/components/post-discussion';
+import {
+    FriendNoteCard,
+    FriendNoteComposer,
+} from '@/components/friend-note';
 import { DailyDoseMessage, type DailyDose } from '@/components/daily-dose';
+import type { Reaction } from '@/lib/reactions';
 import { index as albums } from '@/routes/albums';
 import { index as friends } from '@/routes/friends';
 import { index as music } from '@/routes/music';
@@ -56,7 +53,11 @@ type ProfileData = ProfileIdentity & {
     testimonials: {
         id: number;
         body: string;
+        prompt: string | null;
+        reaction: Reaction | null;
+        imageUrl: string | null;
         status: string;
+        isAuthor?: boolean;
         author: { name: string; avatarUrl: string | null; username: string };
     }[];
     albums: {
@@ -79,8 +80,9 @@ export default function Profile({
     profile,
     coverImages,
     isOwner,
-    isFriend,
     canLeaveTestimonial,
+    pendingTestimonialsCount = 0,
+    approvedTestimonialsCount = 0,
     visitors,
     featuredFriends,
     onlineFriends,
@@ -92,8 +94,9 @@ export default function Profile({
     profile: ProfileData;
     coverImages: Record<string, string>;
     isOwner: boolean;
-    isFriend: boolean;
     canLeaveTestimonial: boolean;
+    pendingTestimonialsCount?: number;
+    approvedTestimonialsCount?: number;
     visitors: {
         name: string;
         avatarUrl: string | null;
@@ -108,14 +111,38 @@ export default function Profile({
     }[];
 }) {
     const [addingPhoto, setAddingPhoto] = useState(false);
+    const [activeTab, setActiveTab] = useState<'updates' | 'notes'>(() =>
+        typeof window !== 'undefined' &&
+        window.location.hash === '#profile-testimonials'
+            ? 'notes'
+            : 'updates',
+    );
+    const visibleNotesCount = isOwner
+        ? approvedTestimonialsCount + pendingTestimonialsCount
+        : approvedTestimonialsCount;
     const focusedPostId = profile.posts.find((post) => post.focused)?.id;
     useEffect(() => {
         if (focusedPostId) {
+            setActiveTab('updates');
             document.getElementById(`post-${focusedPostId}`)?.scrollIntoView({
                 block: 'start',
             });
         }
     }, [focusedPostId]);
+    useEffect(() => {
+        function syncTabFromHash() {
+            if (window.location.hash === '#profile-testimonials') {
+                setActiveTab('notes');
+            } else if (
+                window.location.hash === '#profile-updates' ||
+                window.location.hash === '#profile-top'
+            ) {
+                setActiveTab('updates');
+            }
+        }
+        window.addEventListener('hashchange', syncTabFromHash);
+        return () => window.removeEventListener('hashchange', syncTabFromHash);
+    }, []);
     const song = profile.soundtrack;
     const soundtrackKey = song
         ? `${profile.id}:${song.playlistId}:${song.trackId ?? 'playlist'}`
@@ -180,89 +207,63 @@ export default function Profile({
                                     <PostForm />
                                 </Card>
                             )}
-                            {isFriend && !isOwner && (
-                                <Card title="Leave a shoutout">
-                                    <Form
-                                        action={`/members/${profile.username}/shoutouts`}
-                                        method="post"
-                                        className="grid gap-3"
-                                    >
-                                        <textarea
-                                            name="body"
-                                            maxLength={500}
-                                            required
-                                            placeholder="Leave a little love on their page…"
-                                            className="min-h-20 rounded-xl border border-slate-200 p-3"
-                                        />
-                                        <Submit>Post shoutout</Submit>
-                                    </Form>
-                                </Card>
-                            )}
-                            {!previewing && (
-                                <MobileShortcutsSheet
-                                    title="Profile extras"
-                                    items={[
-                                        ...(isOwner || profile.bulletins.length
-                                            ? [
-                                                  {
-                                                      label: 'Bulletins',
-                                                      detail: profile.bulletins
-                                                          .length
-                                                          ? `${profile.bulletins.length} posted`
-                                                          : 'Post a bulletin',
-                                                      href: '#profile-bulletins',
-                                                      icon: Megaphone,
-                                                  },
-                                              ]
-                                            : []),
-                                        ...(song || isOwner
-                                            ? [
-                                                  {
-                                                      label: 'Profile soundtrack',
-                                                      detail:
-                                                          song?.tracks[0]
-                                                              ?.title ??
-                                                          'Choose a song',
-                                                      href: '#profile-music',
-                                                      icon: Music2,
-                                                  },
-                                              ]
-                                            : []),
-                                        {
-                                            label: 'Featured friends',
-                                            detail: `${featuredFriends.length} featured`,
-                                            href: '#profile-friends',
-                                            icon: Users,
-                                        },
-                                        ...(isOwner
-                                            ? [
-                                                  {
-                                                      label: 'Recent visitors',
-                                                      href: '#profile-visitors',
-                                                      icon: Eye,
-                                                  },
-                                              ]
-                                            : []),
-                                        ...(profile.testimonials.length
-                                            ? [
-                                                  {
-                                                      label: 'Testimonials',
-                                                      href: '#profile-testimonials',
-                                                      icon: MessageSquareQuote,
-                                                  },
-                                              ]
-                                            : []),
-                                    ]}
+                            {canLeaveTestimonial && (
+                                <FriendNoteComposer
+                                    profileId={profile.id}
+                                    profileName={profile.name}
+                                    onSent={() => setActiveTab('notes')}
                                 />
                             )}
-                            {!profile.posts.length && (
+                            <div
+                                role="tablist"
+                                aria-label="Profile activity sections"
+                                className="myvibe-panel flex w-fit flex-wrap items-center gap-1 rounded-full border border-current/15 p-1"
+                            >
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'updates'}
+                                    onClick={() => setActiveTab('updates')}
+                                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                                        activeTab === 'updates'
+                                            ? 'myvibe-primary'
+                                            : 'myvibe-muted hover:text-current'
+                                    }`}
+                                >
+                                    Updates ({profile.posts.length})
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeTab === 'notes'}
+                                    onClick={() => setActiveTab('notes')}
+                                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                                        activeTab === 'notes'
+                                            ? 'myvibe-primary'
+                                            : 'myvibe-muted hover:text-current'
+                                    }`}
+                                >
+                                    <span>
+                                        Friend Notes ({visibleNotesCount})
+                                    </span>
+                                    {isOwner &&
+                                        pendingTestimonialsCount > 0 && (
+                                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                                                {pendingTestimonialsCount}{' '}
+                                                pending
+                                            </span>
+                                        )}
+                                </button>
+                            </div>
+                            {activeTab === 'updates' && !profile.posts.length && (
                                 <Card title="Updates">
                                     <p className="myvibe-muted">
                                         No posts to show yet.
                                     </p>
                                 </Card>
                             )}
-                            {profile.posts.map((p) => (
+                            {activeTab === 'updates' &&
+                                profile.posts.map((p) => (
                                 <Card
                                     key={`p${p.id}`}
                                     id={`post-${p.id}`}
@@ -270,7 +271,7 @@ export default function Profile({
                                         p.dailyDose
                                             ? 'Daily Dose by Akonni'
                                             : p.kind === 'shoutout'
-                                              ? 'Shoutout'
+                                              ? 'Wall Note'
                                               : 'Update'
                                     }
                                     action={
@@ -314,75 +315,29 @@ export default function Profile({
                                 </Card>
                             ))}
                         </div>
-                        {canLeaveTestimonial && (
-                            <Card title="Leave a testimonial">
-                                <Form
-                                    action={`/testimonials/${profile.id}`}
-                                    method="post"
-                                    className="grid gap-3"
-                                >
-                                    <textarea
-                                        name="body"
-                                        maxLength={1000}
-                                        required
-                                        placeholder="Write a kind note…"
-                                        className="rounded-xl border p-3"
-                                    />
-                                    <Submit>Submit for approval</Submit>
-                                </Form>
-                            </Card>
-                        )}
-                        {profile.testimonials.length > 0 && (
-                            <Card
+                        {activeTab === 'notes' && (
+                            <section
                                 id="profile-testimonials"
-                                title="Testimonials"
+                                aria-label="Friend Notes"
                             >
-                                {profile.testimonials.map((t) => (
-                                    <blockquote
-                                        key={t.id}
-                                        className="border-l-4 border-violet-200 py-2 pl-4"
-                                    >
-                                        {t.status === 'pending' && isOwner && (
-                                            <p className="mb-1 text-xs font-bold text-amber-700 uppercase">
-                                                Awaiting your approval
-                                            </p>
-                                        )}
-                                        “{t.body}”
-                                        <footer className="mt-1 flex items-center justify-between text-sm">
-                                            <Person {...t.author} />
-                                            {isOwner &&
-                                                t.status === 'pending' && (
-                                                    <span className="flex gap-2">
-                                                        {[
-                                                            'approved',
-                                                            'rejected',
-                                                        ].map((status) => (
-                                                            <Form
-                                                                key={status}
-                                                                action={`/testimonials/${t.id}`}
-                                                                method="patch"
-                                                            >
-                                                                <input
-                                                                    type="hidden"
-                                                                    name="status"
-                                                                    value={
-                                                                        status
-                                                                    }
-                                                                />
-                                                                <button className="font-bold text-violet-700">
-                                                                    {status ===
-                                                                    'approved'
-                                                                        ? 'Approve'
-                                                                        : 'Reject'}
-                                                                </button>
-                                                            </Form>
-                                                        ))}
-                                                    </span>
-                                                )}
-                                        </footer>
-                                    </blockquote>
-                                ))}
-                            </Card>
+                                {profile.testimonials.length > 0 ? (
+                                    <div className="grid gap-5 sm:grid-cols-2">
+                                        {profile.testimonials.map((t) => (
+                                            <FriendNoteCard
+                                                key={t.id}
+                                                note={t}
+                                                isOwner={isOwner}
+                                            />
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <Card title="Friend Notes">
+                                        <p className="myvibe-muted text-sm">
+                                            No Friend Notes yet.
+                                        </p>
+                                    </Card>
+                                )}
+                            </section>
                         )}
                     </div>
                     <aside className="myvibe-profile-details">

@@ -24,6 +24,8 @@ import {
 import { destroy, index, react, store, update } from '@/routes/messages';
 import { show } from '@/routes/profiles';
 import { reactions, reactionTypes, type Reaction } from '@/lib/reactions';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { isDesktopSubmitKey } from '@/lib/text-input';
 
 export type Contact = {
     id: number;
@@ -55,6 +57,7 @@ export default function Conversation({
     draft: string;
     onDraft: (value: string) => void;
 }) {
+    const isMobile = useIsMobile();
     const { user, avatarUrl } = usePage().props.auth;
     const history = useRef<HTMLOListElement>(null);
     const input = useRef<HTMLTextAreaElement>(null);
@@ -354,7 +357,23 @@ export default function Conversation({
                                                 required={!message.attachment}
                                                 maxLength={2000}
                                                 rows={3}
-                                                className="myvibe-panel w-full min-w-40 rounded-lg border p-2 text-sm"
+                                                onKeyDown={(event) => {
+                                                    if (
+                                                        !isDesktopSubmitKey(
+                                                            event,
+                                                            isMobile,
+                                                        )
+                                                    )
+                                                        return;
+                                                    event.preventDefault();
+                                                    if (
+                                                        !processing &&
+                                                        !event.repeat
+                                                    ) {
+                                                        event.currentTarget.form?.requestSubmit();
+                                                    }
+                                                }}
+                                                className="myvibe-panel w-full min-w-40 resize-none rounded-lg border p-2 text-sm"
                                             />
                                             {errors.body && (
                                                 <p role="alert">
@@ -742,6 +761,19 @@ export default function Conversation({
                                 onChange={(event) =>
                                     onDraft(event.target.value)
                                 }
+                                onKeyDown={(event) => {
+                                    if (!isDesktopSubmitKey(event, isMobile))
+                                        return;
+                                    event.preventDefault();
+                                    if (
+                                        !processing &&
+                                        !photo.pending &&
+                                        (draft.trim() || attachment) &&
+                                        !event.repeat
+                                    ) {
+                                        event.currentTarget.form?.requestSubmit();
+                                    }
+                                }}
                                 readOnly={processing}
                                 rows={2}
                                 maxLength={2000}

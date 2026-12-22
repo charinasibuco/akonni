@@ -362,17 +362,7 @@ export function PostForm() {
                     value={form.data.body}
                     onChange={(value) => form.setData('body', value)}
                     onKeyDown={(event) => {
-                        if (
-                            isMobile ||
-                            window.matchMedia('(pointer: coarse)').matches ||
-                            event.key !== 'Enter' ||
-                            event.shiftKey ||
-                            event.ctrlKey ||
-                            event.altKey ||
-                            event.metaKey ||
-                            event.nativeEvent.isComposing
-                        )
-                            return;
+                        if (!isDesktopSubmitKey(event, isMobile)) return;
 
                         event.preventDefault();
                         if (canSubmit && !event.repeat) {

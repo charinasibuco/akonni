@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\MusicController::index
  * @see app/Http/Controllers/Social/MusicController.php:24
@@ -42,41 +42,6 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     method: 'head',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MusicController::index
- * @see app/Http/Controllers/Social/MusicController.php:24
- * @route '/music'
- */
-    const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: index.url(options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MusicController::index
- * @see app/Http/Controllers/Social/MusicController.php:24
- * @route '/music'
- */
-        indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: index.url(options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\MusicController::index
- * @see app/Http/Controllers/Social/MusicController.php:24
- * @route '/music'
- */
-        indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: index.url({
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    index.form = indexForm
 /**
 * @see \App\Http\Controllers\Social\MusicController::soundtrack
  * @see app/Http/Controllers/Social/MusicController.php:50
@@ -111,27 +76,6 @@ soundtrack.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     method: 'post',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MusicController::soundtrack
- * @see app/Http/Controllers/Social/MusicController.php:50
- * @route '/music/soundtrack'
- */
-    const soundtrackForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: soundtrack.url(options),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MusicController::soundtrack
- * @see app/Http/Controllers/Social/MusicController.php:50
- * @route '/music/soundtrack'
- */
-        soundtrackForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: soundtrack.url(options),
-            method: 'post',
-        })
-    
-    soundtrack.form = soundtrackForm
 /**
 * @see \App\Http\Controllers\Social\MusicController::tracks
  * @see app/Http/Controllers/Social/MusicController.php:82
@@ -165,28 +109,6 @@ tracks.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     url: tracks.url(options),
     method: 'post',
 })
-
-    /**
-* @see \App\Http\Controllers\Social\MusicController::tracks
- * @see app/Http/Controllers/Social/MusicController.php:82
- * @route '/music/tracks'
- */
-    const tracksForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: tracks.url(options),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MusicController::tracks
- * @see app/Http/Controllers/Social/MusicController.php:82
- * @route '/music/tracks'
- */
-        tracksForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: tracks.url(options),
-            method: 'post',
-        })
-    
-    tracks.form = tracksForm
 const music = {
     index: Object.assign(index, index),
 soundtrack: Object.assign(soundtrack, soundtrack),

@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\BulletinController::store
  * @see app/Http/Controllers/Social/BulletinController.php:15
@@ -33,27 +33,6 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     method: 'post',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\BulletinController::store
- * @see app/Http/Controllers/Social/BulletinController.php:15
- * @route '/bulletins'
- */
-    const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: store.url(options),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\BulletinController::store
- * @see app/Http/Controllers/Social/BulletinController.php:15
- * @route '/bulletins'
- */
-        storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: store.url(options),
-            method: 'post',
-        })
-    
-    store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\BulletinController::update
  * @see app/Http/Controllers/Social/BulletinController.php:27
@@ -112,37 +91,6 @@ update.patch = (args: { bulletin: number | { id: number } } | [bulletin: number 
     method: 'patch',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\BulletinController::update
- * @see app/Http/Controllers/Social/BulletinController.php:27
- * @route '/bulletins/{bulletin}'
- */
-    const updateForm = (args: { bulletin: number | { id: number } } | [bulletin: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: update.url(args, {
-                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                        _method: 'PATCH',
-                        ...(options?.query ?? options?.mergeQuery ?? {}),
-                    }
-                }),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\BulletinController::update
- * @see app/Http/Controllers/Social/BulletinController.php:27
- * @route '/bulletins/{bulletin}'
- */
-        updateForm.patch = (args: { bulletin: number | { id: number } } | [bulletin: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: update.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'PATCH',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'post',
-        })
-    
-    update.form = updateForm
 /**
 * @see \App\Http\Controllers\Social\BulletinController::destroy
  * @see app/Http/Controllers/Social/BulletinController.php:64
@@ -200,38 +148,6 @@ destroy.delete = (args: { bulletin: number | { id: number } } | [bulletin: numbe
     url: destroy.url(args, options),
     method: 'delete',
 })
-
-    /**
-* @see \App\Http\Controllers\Social\BulletinController::destroy
- * @see app/Http/Controllers/Social/BulletinController.php:64
- * @route '/bulletins/{bulletin}'
- */
-    const destroyForm = (args: { bulletin: number | { id: number } } | [bulletin: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: destroy.url(args, {
-                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                        _method: 'DELETE',
-                        ...(options?.query ?? options?.mergeQuery ?? {}),
-                    }
-                }),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\BulletinController::destroy
- * @see app/Http/Controllers/Social/BulletinController.php:64
- * @route '/bulletins/{bulletin}'
- */
-        destroyForm.delete = (args: { bulletin: number | { id: number } } | [bulletin: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: destroy.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'DELETE',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'post',
-        })
-    
-    destroy.form = destroyForm
 const bulletins = {
     store: Object.assign(store, store),
 update: Object.assign(update, update),

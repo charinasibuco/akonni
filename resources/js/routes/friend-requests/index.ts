@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\FriendController::update
  * @see app/Http/Controllers/Social/FriendController.php:188
@@ -57,37 +57,6 @@ update.patch = (args: { friendship: number | { id: number } } | [friendship: num
     method: 'patch',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\FriendController::update
- * @see app/Http/Controllers/Social/FriendController.php:188
- * @route '/friend-requests/{friendship}'
- */
-    const updateForm = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: update.url(args, {
-                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                        _method: 'PATCH',
-                        ...(options?.query ?? options?.mergeQuery ?? {}),
-                    }
-                }),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\FriendController::update
- * @see app/Http/Controllers/Social/FriendController.php:188
- * @route '/friend-requests/{friendship}'
- */
-        updateForm.patch = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: update.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'PATCH',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'post',
-        })
-    
-    update.form = updateForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::cancel
  * @see app/Http/Controllers/Social/FriendController.php:208
@@ -146,37 +115,6 @@ cancel.delete = (args: { friendship: number | { id: number } } | [friendship: nu
     method: 'delete',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\FriendController::cancel
- * @see app/Http/Controllers/Social/FriendController.php:208
- * @route '/friend-requests/{friendship}'
- */
-    const cancelForm = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: cancel.url(args, {
-                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                        _method: 'DELETE',
-                        ...(options?.query ?? options?.mergeQuery ?? {}),
-                    }
-                }),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\FriendController::cancel
- * @see app/Http/Controllers/Social/FriendController.php:208
- * @route '/friend-requests/{friendship}'
- */
-        cancelForm.delete = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: cancel.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'DELETE',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'post',
-        })
-    
-    cancel.form = cancelForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::decline
  * @see app/Http/Controllers/Social/FriendController.php:215
@@ -234,38 +172,6 @@ decline.delete = (args: { friendship: number | { id: number } } | [friendship: n
     url: decline.url(args, options),
     method: 'delete',
 })
-
-    /**
-* @see \App\Http\Controllers\Social\FriendController::decline
- * @see app/Http/Controllers/Social/FriendController.php:215
- * @route '/friend-requests/{friendship}/decline'
- */
-    const declineForm = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: decline.url(args, {
-                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                        _method: 'DELETE',
-                        ...(options?.query ?? options?.mergeQuery ?? {}),
-                    }
-                }),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\FriendController::decline
- * @see app/Http/Controllers/Social/FriendController.php:215
- * @route '/friend-requests/{friendship}/decline'
- */
-        declineForm.delete = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: decline.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'DELETE',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'post',
-        })
-    
-    decline.form = declineForm
 const friendRequests = {
     update: Object.assign(update, update),
 cancel: Object.assign(cancel, cancel),

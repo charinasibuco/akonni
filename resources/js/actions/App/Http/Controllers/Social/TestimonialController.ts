@@ -1,7 +1,7 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::store
- * @see app/Http/Controllers/Social/TestimonialController.php:15
+ * @see app/Http/Controllers/Social/TestimonialController.php:18
  * @route '/testimonials/{user}'
  */
 export const store = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::store
- * @see app/Http/Controllers/Social/TestimonialController.php:15
+ * @see app/Http/Controllers/Social/TestimonialController.php:18
  * @route '/testimonials/{user}'
  */
 store.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -49,7 +49,7 @@ store.url = (args: { user: number | { id: number } } | [user: number | { id: num
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::store
- * @see app/Http/Controllers/Social/TestimonialController.php:15
+ * @see app/Http/Controllers/Social/TestimonialController.php:18
  * @route '/testimonials/{user}'
  */
 store.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -57,30 +57,9 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
     method: 'post',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\TestimonialController::store
- * @see app/Http/Controllers/Social/TestimonialController.php:15
- * @route '/testimonials/{user}'
- */
-    const storeForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: store.url(args, options),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\TestimonialController::store
- * @see app/Http/Controllers/Social/TestimonialController.php:15
- * @route '/testimonials/{user}'
- */
-        storeForm.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: store.url(args, options),
-            method: 'post',
-        })
-    
-    store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::update
- * @see app/Http/Controllers/Social/TestimonialController.php:39
+ * @see app/Http/Controllers/Social/TestimonialController.php:46
  * @route '/testimonials/{testimonial}'
  */
 export const update = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -95,7 +74,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::update
- * @see app/Http/Controllers/Social/TestimonialController.php:39
+ * @see app/Http/Controllers/Social/TestimonialController.php:46
  * @route '/testimonials/{testimonial}'
  */
 update.url = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -128,7 +107,7 @@ update.url = (args: { testimonial: number | { id: number } } | [testimonial: num
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::update
- * @see app/Http/Controllers/Social/TestimonialController.php:39
+ * @see app/Http/Controllers/Social/TestimonialController.php:46
  * @route '/testimonials/{testimonial}'
  */
 update.patch = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -136,40 +115,67 @@ update.patch = (args: { testimonial: number | { id: number } } | [testimonial: n
     method: 'patch',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\TestimonialController::update
- * @see app/Http/Controllers/Social/TestimonialController.php:39
- * @route '/testimonials/{testimonial}'
+/**
+* @see \App\Http\Controllers\Social\TestimonialController::react
+ * @see app/Http/Controllers/Social/TestimonialController.php:106
+ * @route '/testimonials/{testimonial}/reaction'
  */
-    const updateForm = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: update.url(args, {
-                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                        _method: 'PATCH',
-                        ...(options?.query ?? options?.mergeQuery ?? {}),
-                    }
-                }),
-        method: 'post',
-    })
+export const react = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: react.url(args, options),
+    method: 'post',
+})
 
-            /**
-* @see \App\Http\Controllers\Social\TestimonialController::update
- * @see app/Http/Controllers/Social/TestimonialController.php:39
- * @route '/testimonials/{testimonial}'
+react.definition = {
+    methods: ["post"],
+    url: '/testimonials/{testimonial}/reaction',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Social\TestimonialController::react
+ * @see app/Http/Controllers/Social/TestimonialController.php:106
+ * @route '/testimonials/{testimonial}/reaction'
  */
-        updateForm.patch = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: update.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'PATCH',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'post',
-        })
+react.url = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { testimonial: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { testimonial: args.id }
+        }
     
-    update.form = updateForm
+    if (Array.isArray(args)) {
+        args = {
+                    testimonial: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        testimonial: typeof args.testimonial === 'object'
+                ? args.testimonial.id
+                : args.testimonial,
+                }
+
+    return react.definition.url
+            .replace('{testimonial}', parsedArgs.testimonial.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Social\TestimonialController::react
+ * @see app/Http/Controllers/Social/TestimonialController.php:106
+ * @route '/testimonials/{testimonial}/reaction'
+ */
+react.post = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: react.url(args, options),
+    method: 'post',
+})
+
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::destroy
- * @see app/Http/Controllers/Social/TestimonialController.php:54
+ * @see app/Http/Controllers/Social/TestimonialController.php:135
  * @route '/testimonials/{testimonial}'
  */
 export const destroy = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -184,7 +190,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::destroy
- * @see app/Http/Controllers/Social/TestimonialController.php:54
+ * @see app/Http/Controllers/Social/TestimonialController.php:135
  * @route '/testimonials/{testimonial}'
  */
 destroy.url = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -217,45 +223,13 @@ destroy.url = (args: { testimonial: number | { id: number } } | [testimonial: nu
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::destroy
- * @see app/Http/Controllers/Social/TestimonialController.php:54
+ * @see app/Http/Controllers/Social/TestimonialController.php:135
  * @route '/testimonials/{testimonial}'
  */
 destroy.delete = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
     url: destroy.url(args, options),
     method: 'delete',
 })
-
-    /**
-* @see \App\Http\Controllers\Social\TestimonialController::destroy
- * @see app/Http/Controllers/Social/TestimonialController.php:54
- * @route '/testimonials/{testimonial}'
- */
-    const destroyForm = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: destroy.url(args, {
-                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                        _method: 'DELETE',
-                        ...(options?.query ?? options?.mergeQuery ?? {}),
-                    }
-                }),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\TestimonialController::destroy
- * @see app/Http/Controllers/Social/TestimonialController.php:54
- * @route '/testimonials/{testimonial}'
- */
-        destroyForm.delete = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: destroy.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'DELETE',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'post',
-        })
-    
-    destroy.form = destroyForm
-const TestimonialController = { store, update, destroy }
+const TestimonialController = { store, update, react, destroy }
 
 export default TestimonialController

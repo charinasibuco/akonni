@@ -1,7 +1,7 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults, validateParameters } from './../../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults, validateParameters } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\MediaController::avatar
- * @see app/Http/Controllers/Social/MediaController.php:54
+ * @see app/Http/Controllers/Social/MediaController.php:64
  * @route '/media/profiles/{user}/avatar'
  */
 export const avatar = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ avatar.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::avatar
- * @see app/Http/Controllers/Social/MediaController.php:54
+ * @see app/Http/Controllers/Social/MediaController.php:64
  * @route '/media/profiles/{user}/avatar'
  */
 avatar.url = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions) => {
@@ -49,7 +49,7 @@ avatar.url = (args: { user: string | { username: string } } | [user: string | { 
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::avatar
- * @see app/Http/Controllers/Social/MediaController.php:54
+ * @see app/Http/Controllers/Social/MediaController.php:64
  * @route '/media/profiles/{user}/avatar'
  */
 avatar.get = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -58,7 +58,7 @@ avatar.get = (args: { user: string | { username: string } } | [user: string | { 
 })
 /**
 * @see \App\Http\Controllers\Social\MediaController::avatar
- * @see app/Http/Controllers/Social/MediaController.php:54
+ * @see app/Http/Controllers/Social/MediaController.php:64
  * @route '/media/profiles/{user}/avatar'
  */
 avatar.head = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -66,44 +66,9 @@ avatar.head = (args: { user: string | { username: string } } | [user: string | {
     method: 'head',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MediaController::avatar
- * @see app/Http/Controllers/Social/MediaController.php:54
- * @route '/media/profiles/{user}/avatar'
- */
-    const avatarForm = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: avatar.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MediaController::avatar
- * @see app/Http/Controllers/Social/MediaController.php:54
- * @route '/media/profiles/{user}/avatar'
- */
-        avatarForm.get = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: avatar.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\MediaController::avatar
- * @see app/Http/Controllers/Social/MediaController.php:54
- * @route '/media/profiles/{user}/avatar'
- */
-        avatarForm.head = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: avatar.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    avatar.form = avatarForm
 /**
 * @see \App\Http\Controllers\Social\MediaController::cover
- * @see app/Http/Controllers/Social/MediaController.php:65
+ * @see app/Http/Controllers/Social/MediaController.php:75
  * @route '/media/profiles/{user}/cover'
  */
 export const cover = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -118,7 +83,7 @@ cover.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::cover
- * @see app/Http/Controllers/Social/MediaController.php:65
+ * @see app/Http/Controllers/Social/MediaController.php:75
  * @route '/media/profiles/{user}/cover'
  */
 cover.url = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions) => {
@@ -151,7 +116,7 @@ cover.url = (args: { user: string | { username: string } } | [user: string | { u
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::cover
- * @see app/Http/Controllers/Social/MediaController.php:65
+ * @see app/Http/Controllers/Social/MediaController.php:75
  * @route '/media/profiles/{user}/cover'
  */
 cover.get = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -160,7 +125,7 @@ cover.get = (args: { user: string | { username: string } } | [user: string | { u
 })
 /**
 * @see \App\Http\Controllers\Social\MediaController::cover
- * @see app/Http/Controllers/Social/MediaController.php:65
+ * @see app/Http/Controllers/Social/MediaController.php:75
  * @route '/media/profiles/{user}/cover'
  */
 cover.head = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -168,44 +133,9 @@ cover.head = (args: { user: string | { username: string } } | [user: string | { 
     method: 'head',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MediaController::cover
- * @see app/Http/Controllers/Social/MediaController.php:65
- * @route '/media/profiles/{user}/cover'
- */
-    const coverForm = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: cover.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MediaController::cover
- * @see app/Http/Controllers/Social/MediaController.php:65
- * @route '/media/profiles/{user}/cover'
- */
-        coverForm.get = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: cover.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\MediaController::cover
- * @see app/Http/Controllers/Social/MediaController.php:65
- * @route '/media/profiles/{user}/cover'
- */
-        coverForm.head = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: cover.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    cover.form = coverForm
 /**
 * @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:73
+ * @see app/Http/Controllers/Social/MediaController.php:83
  * @route '/media/wallpapers/{filename}'
  */
 export const wallpaper = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -220,7 +150,7 @@ wallpaper.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:73
+ * @see app/Http/Controllers/Social/MediaController.php:83
  * @route '/media/wallpapers/{filename}'
  */
 wallpaper.url = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions) => {
@@ -248,7 +178,7 @@ wallpaper.url = (args: { filename: string | number } | [filename: string | numbe
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:73
+ * @see app/Http/Controllers/Social/MediaController.php:83
  * @route '/media/wallpapers/{filename}'
  */
 wallpaper.get = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -257,7 +187,7 @@ wallpaper.get = (args: { filename: string | number } | [filename: string | numbe
 })
 /**
 * @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:73
+ * @see app/Http/Controllers/Social/MediaController.php:83
  * @route '/media/wallpapers/{filename}'
  */
 wallpaper.head = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -265,44 +195,9 @@ wallpaper.head = (args: { filename: string | number } | [filename: string | numb
     method: 'head',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:73
- * @route '/media/wallpapers/{filename}'
- */
-    const wallpaperForm = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: wallpaper.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:73
- * @route '/media/wallpapers/{filename}'
- */
-        wallpaperForm.get = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: wallpaper.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\MediaController::wallpaper
- * @see app/Http/Controllers/Social/MediaController.php:73
- * @route '/media/wallpapers/{filename}'
- */
-        wallpaperForm.head = (args: { filename: string | number } | [filename: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: wallpaper.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    wallpaper.form = wallpaperForm
 /**
 * @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:99
+ * @see app/Http/Controllers/Social/MediaController.php:109
  * @route '/media/audio/{playlistTrack}'
  */
 export const audio = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -317,7 +212,7 @@ audio.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:99
+ * @see app/Http/Controllers/Social/MediaController.php:109
  * @route '/media/audio/{playlistTrack}'
  */
 audio.url = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -350,7 +245,7 @@ audio.url = (args: { playlistTrack: number | { id: number } } | [playlistTrack: 
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:99
+ * @see app/Http/Controllers/Social/MediaController.php:109
  * @route '/media/audio/{playlistTrack}'
  */
 audio.get = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -359,7 +254,7 @@ audio.get = (args: { playlistTrack: number | { id: number } } | [playlistTrack: 
 })
 /**
 * @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:99
+ * @see app/Http/Controllers/Social/MediaController.php:109
  * @route '/media/audio/{playlistTrack}'
  */
 audio.head = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -367,44 +262,9 @@ audio.head = (args: { playlistTrack: number | { id: number } } | [playlistTrack:
     method: 'head',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:99
- * @route '/media/audio/{playlistTrack}'
- */
-    const audioForm = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: audio.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:99
- * @route '/media/audio/{playlistTrack}'
- */
-        audioForm.get = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: audio.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\MediaController::audio
- * @see app/Http/Controllers/Social/MediaController.php:99
- * @route '/media/audio/{playlistTrack}'
- */
-        audioForm.head = (args: { playlistTrack: number | { id: number } } | [playlistTrack: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: audio.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    audio.form = audioForm
 /**
 * @see \App\Http\Controllers\Social\MediaController::bulletinImage
- * @see app/Http/Controllers/Social/MediaController.php:21
+ * @see app/Http/Controllers/Social/MediaController.php:22
  * @route '/media/bulletins/{bulletin}/image'
  */
 export const bulletinImage = (args: { bulletin: number | { id: number } } | [bulletin: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -419,7 +279,7 @@ bulletinImage.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::bulletinImage
- * @see app/Http/Controllers/Social/MediaController.php:21
+ * @see app/Http/Controllers/Social/MediaController.php:22
  * @route '/media/bulletins/{bulletin}/image'
  */
 bulletinImage.url = (args: { bulletin: number | { id: number } } | [bulletin: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -452,7 +312,7 @@ bulletinImage.url = (args: { bulletin: number | { id: number } } | [bulletin: nu
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::bulletinImage
- * @see app/Http/Controllers/Social/MediaController.php:21
+ * @see app/Http/Controllers/Social/MediaController.php:22
  * @route '/media/bulletins/{bulletin}/image'
  */
 bulletinImage.get = (args: { bulletin: number | { id: number } } | [bulletin: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -461,7 +321,7 @@ bulletinImage.get = (args: { bulletin: number | { id: number } } | [bulletin: nu
 })
 /**
 * @see \App\Http\Controllers\Social\MediaController::bulletinImage
- * @see app/Http/Controllers/Social/MediaController.php:21
+ * @see app/Http/Controllers/Social/MediaController.php:22
  * @route '/media/bulletins/{bulletin}/image'
  */
 bulletinImage.head = (args: { bulletin: number | { id: number } } | [bulletin: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -469,44 +329,9 @@ bulletinImage.head = (args: { bulletin: number | { id: number } } | [bulletin: n
     method: 'head',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MediaController::bulletinImage
- * @see app/Http/Controllers/Social/MediaController.php:21
- * @route '/media/bulletins/{bulletin}/image'
- */
-    const bulletinImageForm = (args: { bulletin: number | { id: number } } | [bulletin: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: bulletinImage.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MediaController::bulletinImage
- * @see app/Http/Controllers/Social/MediaController.php:21
- * @route '/media/bulletins/{bulletin}/image'
- */
-        bulletinImageForm.get = (args: { bulletin: number | { id: number } } | [bulletin: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: bulletinImage.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\MediaController::bulletinImage
- * @see app/Http/Controllers/Social/MediaController.php:21
- * @route '/media/bulletins/{bulletin}/image'
- */
-        bulletinImageForm.head = (args: { bulletin: number | { id: number } } | [bulletin: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: bulletinImage.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    bulletinImage.form = bulletinImageForm
 /**
 * @see \App\Http\Controllers\Social\MediaController::postImage
- * @see app/Http/Controllers/Social/MediaController.php:28
+ * @see app/Http/Controllers/Social/MediaController.php:29
  * @route '/media/posts/{socialPost}/image/{index?}'
  */
 export const postImage = (args: { socialPost: number | { id: number }, index?: string | number } | [socialPost: number | { id: number }, index: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -521,7 +346,7 @@ postImage.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::postImage
- * @see app/Http/Controllers/Social/MediaController.php:28
+ * @see app/Http/Controllers/Social/MediaController.php:29
  * @route '/media/posts/{socialPost}/image/{index?}'
  */
 postImage.url = (args: { socialPost: number | { id: number }, index?: string | number } | [socialPost: number | { id: number }, index: string | number ], options?: RouteQueryOptions) => {
@@ -553,7 +378,7 @@ postImage.url = (args: { socialPost: number | { id: number }, index?: string | n
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::postImage
- * @see app/Http/Controllers/Social/MediaController.php:28
+ * @see app/Http/Controllers/Social/MediaController.php:29
  * @route '/media/posts/{socialPost}/image/{index?}'
  */
 postImage.get = (args: { socialPost: number | { id: number }, index?: string | number } | [socialPost: number | { id: number }, index: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -562,7 +387,7 @@ postImage.get = (args: { socialPost: number | { id: number }, index?: string | n
 })
 /**
 * @see \App\Http\Controllers\Social\MediaController::postImage
- * @see app/Http/Controllers/Social/MediaController.php:28
+ * @see app/Http/Controllers/Social/MediaController.php:29
  * @route '/media/posts/{socialPost}/image/{index?}'
  */
 postImage.head = (args: { socialPost: number | { id: number }, index?: string | number } | [socialPost: number | { id: number }, index: string | number ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -570,44 +395,9 @@ postImage.head = (args: { socialPost: number | { id: number }, index?: string | 
     method: 'head',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MediaController::postImage
- * @see app/Http/Controllers/Social/MediaController.php:28
- * @route '/media/posts/{socialPost}/image/{index?}'
- */
-    const postImageForm = (args: { socialPost: number | { id: number }, index?: string | number } | [socialPost: number | { id: number }, index: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: postImage.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MediaController::postImage
- * @see app/Http/Controllers/Social/MediaController.php:28
- * @route '/media/posts/{socialPost}/image/{index?}'
- */
-        postImageForm.get = (args: { socialPost: number | { id: number }, index?: string | number } | [socialPost: number | { id: number }, index: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: postImage.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\MediaController::postImage
- * @see app/Http/Controllers/Social/MediaController.php:28
- * @route '/media/posts/{socialPost}/image/{index?}'
- */
-        postImageForm.head = (args: { socialPost: number | { id: number }, index?: string | number } | [socialPost: number | { id: number }, index: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: postImage.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    postImage.form = postImageForm
 /**
 * @see \App\Http\Controllers\Social\MediaController::commentImage
- * @see app/Http/Controllers/Social/MediaController.php:40
+ * @see app/Http/Controllers/Social/MediaController.php:41
  * @route '/media/posts/{socialPost}/comments/{comment}/image'
  */
 export const commentImage = (args: { socialPost: number | { id: number }, comment: string | number } | [socialPost: number | { id: number }, comment: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -622,7 +412,7 @@ commentImage.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::commentImage
- * @see app/Http/Controllers/Social/MediaController.php:40
+ * @see app/Http/Controllers/Social/MediaController.php:41
  * @route '/media/posts/{socialPost}/comments/{comment}/image'
  */
 commentImage.url = (args: { socialPost: number | { id: number }, comment: string | number } | [socialPost: number | { id: number }, comment: string | number ], options?: RouteQueryOptions) => {
@@ -650,7 +440,7 @@ commentImage.url = (args: { socialPost: number | { id: number }, comment: string
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::commentImage
- * @see app/Http/Controllers/Social/MediaController.php:40
+ * @see app/Http/Controllers/Social/MediaController.php:41
  * @route '/media/posts/{socialPost}/comments/{comment}/image'
  */
 commentImage.get = (args: { socialPost: number | { id: number }, comment: string | number } | [socialPost: number | { id: number }, comment: string | number ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -659,7 +449,7 @@ commentImage.get = (args: { socialPost: number | { id: number }, comment: string
 })
 /**
 * @see \App\Http\Controllers\Social\MediaController::commentImage
- * @see app/Http/Controllers/Social/MediaController.php:40
+ * @see app/Http/Controllers/Social/MediaController.php:41
  * @route '/media/posts/{socialPost}/comments/{comment}/image'
  */
 commentImage.head = (args: { socialPost: number | { id: number }, comment: string | number } | [socialPost: number | { id: number }, comment: string | number ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -667,44 +457,76 @@ commentImage.head = (args: { socialPost: number | { id: number }, comment: strin
     method: 'head',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MediaController::commentImage
- * @see app/Http/Controllers/Social/MediaController.php:40
- * @route '/media/posts/{socialPost}/comments/{comment}/image'
+/**
+* @see \App\Http\Controllers\Social\MediaController::testimonialImage
+ * @see app/Http/Controllers/Social/MediaController.php:48
+ * @route '/media/testimonials/{testimonial}/image'
  */
-    const commentImageForm = (args: { socialPost: number | { id: number }, comment: string | number } | [socialPost: number | { id: number }, comment: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: commentImage.url(args, options),
-        method: 'get',
-    })
+export const testimonialImage = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: testimonialImage.url(args, options),
+    method: 'get',
+})
 
-            /**
-* @see \App\Http\Controllers\Social\MediaController::commentImage
- * @see app/Http/Controllers/Social/MediaController.php:40
- * @route '/media/posts/{socialPost}/comments/{comment}/image'
+testimonialImage.definition = {
+    methods: ["get","head"],
+    url: '/media/testimonials/{testimonial}/image',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Social\MediaController::testimonialImage
+ * @see app/Http/Controllers/Social/MediaController.php:48
+ * @route '/media/testimonials/{testimonial}/image'
  */
-        commentImageForm.get = (args: { socialPost: number | { id: number }, comment: string | number } | [socialPost: number | { id: number }, comment: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: commentImage.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\MediaController::commentImage
- * @see app/Http/Controllers/Social/MediaController.php:40
- * @route '/media/posts/{socialPost}/comments/{comment}/image'
- */
-        commentImageForm.head = (args: { socialPost: number | { id: number }, comment: string | number } | [socialPost: number | { id: number }, comment: string | number ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: commentImage.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
+testimonialImage.url = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { testimonial: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { testimonial: args.id }
+        }
     
-    commentImage.form = commentImageForm
+    if (Array.isArray(args)) {
+        args = {
+                    testimonial: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        testimonial: typeof args.testimonial === 'object'
+                ? args.testimonial.id
+                : args.testimonial,
+                }
+
+    return testimonialImage.definition.url
+            .replace('{testimonial}', parsedArgs.testimonial.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Social\MediaController::testimonialImage
+ * @see app/Http/Controllers/Social/MediaController.php:48
+ * @route '/media/testimonials/{testimonial}/image'
+ */
+testimonialImage.get = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: testimonialImage.url(args, options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\Social\MediaController::testimonialImage
+ * @see app/Http/Controllers/Social/MediaController.php:48
+ * @route '/media/testimonials/{testimonial}/image'
+ */
+testimonialImage.head = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: testimonialImage.url(args, options),
+    method: 'head',
+})
+
 /**
 * @see \App\Http\Controllers\Social\MediaController::photo
- * @see app/Http/Controllers/Social/MediaController.php:108
+ * @see app/Http/Controllers/Social/MediaController.php:118
  * @route '/media/photos/{profilePhoto}'
  */
 export const photo = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -719,7 +541,7 @@ photo.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::photo
- * @see app/Http/Controllers/Social/MediaController.php:108
+ * @see app/Http/Controllers/Social/MediaController.php:118
  * @route '/media/photos/{profilePhoto}'
  */
 photo.url = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -752,7 +574,7 @@ photo.url = (args: { profilePhoto: number | { id: number } } | [profilePhoto: nu
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::photo
- * @see app/Http/Controllers/Social/MediaController.php:108
+ * @see app/Http/Controllers/Social/MediaController.php:118
  * @route '/media/photos/{profilePhoto}'
  */
 photo.get = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -761,7 +583,7 @@ photo.get = (args: { profilePhoto: number | { id: number } } | [profilePhoto: nu
 })
 /**
 * @see \App\Http\Controllers\Social\MediaController::photo
- * @see app/Http/Controllers/Social/MediaController.php:108
+ * @see app/Http/Controllers/Social/MediaController.php:118
  * @route '/media/photos/{profilePhoto}'
  */
 photo.head = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -769,44 +591,9 @@ photo.head = (args: { profilePhoto: number | { id: number } } | [profilePhoto: n
     method: 'head',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MediaController::photo
- * @see app/Http/Controllers/Social/MediaController.php:108
- * @route '/media/photos/{profilePhoto}'
- */
-    const photoForm = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: photo.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MediaController::photo
- * @see app/Http/Controllers/Social/MediaController.php:108
- * @route '/media/photos/{profilePhoto}'
- */
-        photoForm.get = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: photo.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\MediaController::photo
- * @see app/Http/Controllers/Social/MediaController.php:108
- * @route '/media/photos/{profilePhoto}'
- */
-        photoForm.head = (args: { profilePhoto: number | { id: number } } | [profilePhoto: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: photo.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    photo.form = photoForm
 /**
 * @see \App\Http\Controllers\Social\MediaController::messageAttachment
- * @see app/Http/Controllers/Social/MediaController.php:83
+ * @see app/Http/Controllers/Social/MediaController.php:93
  * @route '/media/messages/{directMessage}/attachment'
  */
 export const messageAttachment = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -821,7 +608,7 @@ messageAttachment.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::messageAttachment
- * @see app/Http/Controllers/Social/MediaController.php:83
+ * @see app/Http/Controllers/Social/MediaController.php:93
  * @route '/media/messages/{directMessage}/attachment'
  */
 messageAttachment.url = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -854,7 +641,7 @@ messageAttachment.url = (args: { directMessage: number | { id: number } } | [dir
 
 /**
 * @see \App\Http\Controllers\Social\MediaController::messageAttachment
- * @see app/Http/Controllers/Social/MediaController.php:83
+ * @see app/Http/Controllers/Social/MediaController.php:93
  * @route '/media/messages/{directMessage}/attachment'
  */
 messageAttachment.get = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -863,49 +650,13 @@ messageAttachment.get = (args: { directMessage: number | { id: number } } | [dir
 })
 /**
 * @see \App\Http\Controllers\Social\MediaController::messageAttachment
- * @see app/Http/Controllers/Social/MediaController.php:83
+ * @see app/Http/Controllers/Social/MediaController.php:93
  * @route '/media/messages/{directMessage}/attachment'
  */
 messageAttachment.head = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: messageAttachment.url(args, options),
     method: 'head',
 })
-
-    /**
-* @see \App\Http\Controllers\Social\MediaController::messageAttachment
- * @see app/Http/Controllers/Social/MediaController.php:83
- * @route '/media/messages/{directMessage}/attachment'
- */
-    const messageAttachmentForm = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: messageAttachment.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MediaController::messageAttachment
- * @see app/Http/Controllers/Social/MediaController.php:83
- * @route '/media/messages/{directMessage}/attachment'
- */
-        messageAttachmentForm.get = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: messageAttachment.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\MediaController::messageAttachment
- * @see app/Http/Controllers/Social/MediaController.php:83
- * @route '/media/messages/{directMessage}/attachment'
- */
-        messageAttachmentForm.head = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: messageAttachment.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    messageAttachment.form = messageAttachmentForm
-const MediaController = { avatar, cover, wallpaper, audio, bulletinImage, postImage, commentImage, photo, messageAttachment }
+const MediaController = { avatar, cover, wallpaper, audio, bulletinImage, postImage, commentImage, testimonialImage, photo, messageAttachment }
 
 export default MediaController

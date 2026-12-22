@@ -48,18 +48,20 @@ class PostController extends Controller
     public function shoutout(Request $request, User $user, ProfileAccess $access): RedirectResponse
     {
         $validated = $request->validate([
-            'body' => ['required', 'string', 'max:500'],
+            'body' => ['nullable', 'required_without:image', 'string', 'max:500'],
+            'image' => ['nullable', ...DiscussionImage::FILE_RULES],
         ]);
         $author = $request->user();
         abort_unless($access->canMessage($author, $user), 403);
 
-        SocialPost::query()->create([
+        DiscussionImage::attach($validated['image'] ?? null, fn (?string $path): SocialPost => SocialPost::query()->create([
             'user_id' => $author->id,
             'profile_user_id' => $user->id,
             'kind' => 'shoutout',
             'visibility' => 'friends',
-            'body' => $validated['body'],
-        ]);
+            'body' => $validated['body'] ?? '',
+            'image_path' => $path,
+        ]));
 
         $user->notify(new SocialActivityNotification(
             'shoutout',

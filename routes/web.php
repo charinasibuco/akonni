@@ -9,6 +9,7 @@ use App\Http\Controllers\Social\ModerationController;
 use App\Http\Controllers\Social\MusicController;
 use App\Http\Controllers\Social\NotificationController;
 use App\Http\Controllers\Social\PhotoAlbumController;
+use App\Http\Controllers\Social\PokeController;
 use App\Http\Controllers\Social\PostController;
 use App\Http\Controllers\Social\PostDiscussionController;
 use App\Http\Controllers\Social\ProfileController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Social\ProfileSettingsController;
 use App\Http\Controllers\Social\ReportController;
 use App\Http\Controllers\Social\TestimonialController;
 use App\Http\Controllers\Social\ThemeController;
+use App\Http\Controllers\Social\ThemeReactionController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureModerator;
 use App\Http\Middleware\EnsureTeamMembership;
@@ -33,6 +35,7 @@ Route::get('/media/audio/{playlistTrack}', [MediaController::class, 'audio'])->n
 Route::get('/media/bulletins/{bulletin}/image', [MediaController::class, 'bulletinImage'])->name('media.bulletin-image');
 Route::get('/media/posts/{socialPost}/image/{index?}', [MediaController::class, 'postImage'])->whereNumber('index')->name('media.post-image');
 Route::get('/media/posts/{socialPost}/comments/{comment}/image', [MediaController::class, 'commentImage'])->whereNumber('comment')->name('media.comment-image');
+Route::get('/media/testimonials/{testimonial}/image', [MediaController::class, 'testimonialImage'])->name('media.testimonial-image');
 Route::get('/media/photos/{profilePhoto}', [MediaController::class, 'photo'])->name('media.photos.show');
 Route::get('/posts/{socialPost}/comments', [PostDiscussionController::class, 'index'])->name('posts.comments.index');
 Route::get('/posts/{socialPost}/reactions', [PostDiscussionController::class, 'reactors'])->name('posts.reactors');
@@ -102,11 +105,20 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/members/{user:username}/shoutouts', [PostController::class, 'shoutout'])
         ->middleware('throttle:20,1')
         ->name('shoutouts.store');
+    Route::post('/members/{user:username}/poke', [PokeController::class, 'store'])
+        ->middleware('throttle:20,1')
+        ->name('profiles.poke');
+    Route::post('/members/{user:username}/theme/love', [ThemeReactionController::class, 'toggle'])
+        ->middleware('throttle:30,1')
+        ->name('profiles.theme-love');
 
     Route::post('/testimonials/{user}', [TestimonialController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('testimonials.store');
     Route::patch('/testimonials/{testimonial}', [TestimonialController::class, 'update'])->name('testimonials.update');
+    Route::post('/testimonials/{testimonial}/reaction', [TestimonialController::class, 'react'])
+        ->middleware('throttle:60,1')
+        ->name('testimonials.react');
     Route::delete('/testimonials/{testimonial}', [TestimonialController::class, 'destroy'])->name('testimonials.destroy');
 
     Route::get('/albums', [PhotoAlbumController::class, 'index'])->name('albums.index');

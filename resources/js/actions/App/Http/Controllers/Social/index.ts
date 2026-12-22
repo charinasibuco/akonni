@@ -5,6 +5,8 @@ import PostDiscussionController from './PostDiscussionController'
 import ProfileSettingsController from './ProfileSettingsController'
 import FriendController from './FriendController'
 import PostController from './PostController'
+import PokeController from './PokeController'
+import ThemeReactionController from './ThemeReactionController'
 import TestimonialController from './TestimonialController'
 import PhotoAlbumController from './PhotoAlbumController'
 import MusicController from './MusicController'
@@ -21,6 +23,8 @@ PostDiscussionController: Object.assign(PostDiscussionController, PostDiscussion
 ProfileSettingsController: Object.assign(ProfileSettingsController, ProfileSettingsController),
 FriendController: Object.assign(FriendController, FriendController),
 PostController: Object.assign(PostController, PostController),
+PokeController: Object.assign(PokeController, PokeController),
+ThemeReactionController: Object.assign(ThemeReactionController, ThemeReactionController),
 TestimonialController: Object.assign(TestimonialController, TestimonialController),
 PhotoAlbumController: Object.assign(PhotoAlbumController, PhotoAlbumController),
 MusicController: Object.assign(MusicController, MusicController),

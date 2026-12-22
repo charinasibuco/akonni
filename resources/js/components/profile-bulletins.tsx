@@ -5,6 +5,8 @@ import { Megaphone, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Card, Field, Submit } from '@/pages/social/ui';
 import { destroy, store, update } from '@/routes/bulletins';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { isDesktopSubmitKey } from '@/lib/text-input';
 
 export type Bulletin = {
     id: number;
@@ -27,6 +29,7 @@ export default function ProfileBulletins({
     bulletins: Bulletin[];
     canManage: boolean;
 }) {
+    const isMobile = useIsMobile();
     const dialog = useRef<HTMLDialogElement>(null);
     const [draft, setDraft] = useState<Bulletin | null>();
     const [image, setImage] = useState<File | null>(null);
@@ -179,7 +182,24 @@ export default function ProfileBulletins({
                                             }
                                             rows={4}
                                             maxLength={2000}
-                                            className="w-full rounded-xl border p-2"
+                                            onKeyDown={(event) => {
+                                                if (
+                                                    !isDesktopSubmitKey(
+                                                        event,
+                                                        isMobile,
+                                                    )
+                                                )
+                                                    return;
+                                                event.preventDefault();
+                                                if (
+                                                    !processing &&
+                                                    !imagePending &&
+                                                    !event.repeat
+                                                ) {
+                                                    event.currentTarget.form?.requestSubmit();
+                                                }
+                                            }}
+                                            className="w-full resize-none rounded-xl border p-2"
                                             placeholder="News for your friends"
                                         />
                                     </label>

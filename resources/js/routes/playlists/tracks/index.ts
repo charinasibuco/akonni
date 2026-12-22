@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\MusicController::store
  * @see app/Http/Controllers/Social/MusicController.php:82
@@ -56,28 +56,6 @@ store.post = (args: { playlist: number | { id: number } } | [playlist: number | 
     url: store.url(args, options),
     method: 'post',
 })
-
-    /**
-* @see \App\Http\Controllers\Social\MusicController::store
- * @see app/Http/Controllers/Social/MusicController.php:82
- * @route '/playlists/{playlist}/tracks'
- */
-    const storeForm = (args: { playlist: number | { id: number } } | [playlist: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: store.url(args, options),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MusicController::store
- * @see app/Http/Controllers/Social/MusicController.php:82
- * @route '/playlists/{playlist}/tracks'
- */
-        storeForm.post = (args: { playlist: number | { id: number } } | [playlist: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: store.url(args, options),
-            method: 'post',
-        })
-    
-    store.form = storeForm
 const tracks = {
     store: Object.assign(store, store),
 }

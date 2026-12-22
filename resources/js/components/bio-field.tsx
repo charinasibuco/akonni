@@ -1,4 +1,6 @@
 import { useId, useRef, useState, useEffect } from 'react';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { isDesktopSubmitKey } from '@/lib/text-input';
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 export const bioLimit = 120;
@@ -11,11 +13,14 @@ export default function BioField({
     initial,
     error,
     optional = false,
+    submitOnEnter = false,
 }: {
     initial: string | null;
     error?: string;
     optional?: boolean;
+    submitOnEnter?: boolean;
 }) {
+    const isMobile = useIsMobile();
     const [value, setValue] = useState(initial ?? '');
     const field = useRef<HTMLTextAreaElement>(null);
     const id = useId();
@@ -41,11 +46,20 @@ export default function BioField({
                 ref={field}
                 name={unchanged ? undefined : 'bio'}
                 rows={4}
-                className="w-full min-w-0 resize-y border p-2 wrap-anywhere"
+                className="w-full min-w-0 resize-none border p-2 wrap-anywhere"
                 aria-describedby={id + '-count'}
                 aria-invalid={!!message || !!error}
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
+                onKeyDown={(event) => {
+                    if (!submitOnEnter || !isDesktopSubmitKey(event, isMobile)) {
+                        return;
+                    }
+                    event.preventDefault();
+                    if (!event.repeat) {
+                        event.currentTarget.form?.requestSubmit();
+                    }
+                }}
             />
             <div
                 id={id + '-count'}

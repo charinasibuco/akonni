@@ -1,12 +1,20 @@
 import MemberAvatar from '@/components/member-avatar';
 import { Form, Link } from '@inertiajs/react';
+import { Hand } from 'lucide-react';
 import FriendRequestActions from '@/components/friend-request-actions';
+import { poke } from '@/routes/profiles';
 import { Card, SocialPage, Submit } from './ui';
 type Notice = {
     id: string;
     requestId: number | null;
+    actorUsername: string | null;
     avatarUrl: string | null;
-    data: { actor_name?: string; message?: string; url?: string };
+    data: {
+        activity?: string;
+        actor_name?: string;
+        message?: string;
+        url?: string;
+    };
     readAt: string | null;
     createdAt: string | null;
 };
@@ -51,14 +59,39 @@ export default function Notifications({
                                         />
                                     </div>
                                 )}
-                                {n.data.url && (
-                                    <Link
-                                        className="text-sm font-bold text-violet-700"
-                                        href={n.data.url}
-                                    >
-                                        View
-                                    </Link>
-                                )}
+                                <div className="mt-1 flex flex-wrap items-center gap-3">
+                                    {n.data.activity === 'poke' &&
+                                        n.actorUsername && (
+                                            <Form
+                                                action={poke(n.actorUsername)}
+                                                options={{
+                                                    preserveScroll: true,
+                                                }}
+                                            >
+                                                {({ processing }) => (
+                                                    <button
+                                                        type="submit"
+                                                        disabled={processing}
+                                                        className="myvibe-secondary inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold"
+                                                    >
+                                                        <Hand
+                                                            size={14}
+                                                            aria-hidden="true"
+                                                        />
+                                                        Poke back
+                                                    </button>
+                                                )}
+                                            </Form>
+                                        )}
+                                    {n.data.url && (
+                                        <Link
+                                            className="text-sm font-bold text-violet-700"
+                                            href={n.data.url}
+                                        >
+                                            View
+                                        </Link>
+                                    )}
+                                </div>
                                 <p className="text-xs text-slate-400">
                                     {n.createdAt}
                                 </p>

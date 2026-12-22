@@ -81,7 +81,11 @@ export default function ProfileAbout({
                         {({ processing, errors }) => (
                             <>
                                 <h2 className="text-lg font-bold">Edit bio</h2>
-                                <BioField initial={bio} error={errors.bio} />
+                                <BioField
+                                    initial={bio}
+                                    error={errors.bio}
+                                    submitOnEnter
+                                />
                                 <label className="grid gap-1">
                                     Location
                                     <input

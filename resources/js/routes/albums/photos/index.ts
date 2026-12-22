@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\PhotoAlbumController::store
  * @see app/Http/Controllers/Social/PhotoAlbumController.php:53
@@ -56,28 +56,6 @@ store.post = (args: { photoAlbum: number | { id: number } } | [photoAlbum: numbe
     url: store.url(args, options),
     method: 'post',
 })
-
-    /**
-* @see \App\Http\Controllers\Social\PhotoAlbumController::store
- * @see app/Http/Controllers/Social/PhotoAlbumController.php:53
- * @route '/albums/{photoAlbum}/photos'
- */
-    const storeForm = (args: { photoAlbum: number | { id: number } } | [photoAlbum: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: store.url(args, options),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\PhotoAlbumController::store
- * @see app/Http/Controllers/Social/PhotoAlbumController.php:53
- * @route '/albums/{photoAlbum}/photos'
- */
-        storeForm.post = (args: { photoAlbum: number | { id: number } } | [photoAlbum: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: store.url(args, options),
-            method: 'post',
-        })
-    
-    store.form = storeForm
 const photos = {
     store: Object.assign(store, store),
 }

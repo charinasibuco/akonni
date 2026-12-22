@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\ProfileController::show
  * @see app/Http/Controllers/Social/ProfileController.php:35
@@ -66,41 +66,6 @@ show.head = (args: { user: string | { username: string } } | [user: string | { u
     method: 'head',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\ProfileController::show
- * @see app/Http/Controllers/Social/ProfileController.php:35
- * @route '/members/{user}'
- */
-    const showForm = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: show.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\ProfileController::show
- * @see app/Http/Controllers/Social/ProfileController.php:35
- * @route '/members/{user}'
- */
-        showForm.get = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: show.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\ProfileController::show
- * @see app/Http/Controllers/Social/ProfileController.php:35
- * @route '/members/{user}'
- */
-        showForm.head = (args: { user: string | { username: string } } | [user: string | { username: string } ] | string | { username: string }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: show.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    show.form = showForm
 /**
 * @see \App\Http\Controllers\Social\ProfileController::preview
  * @see app/Http/Controllers/Social/ProfileController.php:25
@@ -143,42 +108,6 @@ preview.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     url: preview.url(options),
     method: 'head',
 })
-
-    /**
-* @see \App\Http\Controllers\Social\ProfileController::preview
- * @see app/Http/Controllers/Social/ProfileController.php:25
- * @route '/profile/preview'
- */
-    const previewForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: preview.url(options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\ProfileController::preview
- * @see app/Http/Controllers/Social/ProfileController.php:25
- * @route '/profile/preview'
- */
-        previewForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: preview.url(options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\ProfileController::preview
- * @see app/Http/Controllers/Social/ProfileController.php:25
- * @route '/profile/preview'
- */
-        previewForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: preview.url({
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    preview.form = previewForm
 const ProfileController = { show, preview }
 
 export default ProfileController

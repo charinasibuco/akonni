@@ -353,8 +353,40 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                                   pending:
                                                       page.props
                                                           .pendingFriendRequest,
+                                                  recentlyPoked: Boolean(
+                                                      page.props.recentlyPoked,
+                                                  ),
                                               }
                                             : undefined
+                                    }
+                                    themeReaction={
+                                        isProfilePage
+                                            ? (page.props.themeLove ?? null)
+                                            : null
+                                    }
+                                    extras={
+                                        isProfilePage && !previewing
+                                            ? {
+                                                  bulletinsCount:
+                                                      page.props.profile
+                                                          ?.bulletins?.length ??
+                                                      0,
+                                                  featuredFriendsCount:
+                                                      page.props.featuredFriends
+                                                          ?.length ?? 0,
+                                                  soundtrackTitle:
+                                                      page.props.profile
+                                                          ?.soundtrack
+                                                          ?.tracks?.[0]
+                                                          ?.title ?? null,
+                                                  hasMusic: Boolean(
+                                                      page.props.profile
+                                                          ?.soundtrack ||
+                                                      page.props.profile
+                                                          ?.playlists?.length,
+                                                  ),
+                                              }
+                                            : null
                                     }
                                 />
                             )}

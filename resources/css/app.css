@@ -140,6 +140,10 @@
     body {
         @apply bg-background text-foreground;
     }
+
+    textarea {
+        resize: none;
+    }
 }
 
 .myvibe-theme-scope {
@@ -2929,7 +2933,8 @@ html:has(.myvibe-site-header) {
         text-align: center;
     }
 
-    .akonni-profile-tabs > a {
+    .akonni-profile-tabs > a,
+    .akonni-profile-tabs > button {
         display: flex;
         min-height: 2.75rem;
         gap: 0.2rem;

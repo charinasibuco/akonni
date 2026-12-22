@@ -114,14 +114,21 @@ class ProfileController extends Controller
             ->where('profile_user_id', $user->id)
             ->where(fn ($query) => $query
                 ->where('status', 'approved')
-                ->when($isOwner, fn ($pendingQuery) => $pendingQuery->orWhere('status', 'pending')))
+                ->when($isOwner, fn ($pendingQuery) => $pendingQuery->orWhere('status', 'pending'))
+                ->when($viewer && ! $isOwner, fn ($authorQuery) => $authorQuery->orWhere(fn ($ownPending) => $ownPending
+                    ->where('status', 'pending')
+                    ->where('author_id', $viewer->id))))
             ->latest('id')
             ->limit(12)
             ->get()
             ->map(fn (Testimonial $testimonial): array => [
                 'id' => $testimonial->id,
                 'body' => $testimonial->body,
+                'prompt' => $testimonial->prompt,
+                'reaction' => $testimonial->reaction,
+                'imageUrl' => $testimonial->imageUrl(),
                 'status' => $testimonial->status,
+                'isAuthor' => $viewer !== null && $testimonial->author_id === $viewer->id,
                 'author' => [
                     'name' => $testimonial->author->name,
                     'username' => $testimonial->author->username,
@@ -159,6 +166,13 @@ class ProfileController extends Controller
         $playlists = ProfileSoundtrack::playlists($user, $isOwner);
 
         $activeTheme = $user->profileThemes()->where('is_active', true)->first();
+        $themeLove = $activeTheme ? [
+            'count' => $activeTheme->lovers()->count(),
+            'loved' => $viewer && ! $isOwner
+                ? $activeTheme->lovers()->where('user_id', $viewer->id)->exists()
+                : false,
+            'canReact' => $viewer !== null && ! $isOwner,
+        ] : null;
         $pendingFriendRequest = $isFriend ? null : $relationship;
 
         return Inertia::render('profiles/show', [
@@ -193,6 +207,24 @@ class ProfileController extends Controller
                 'incoming' => $pendingFriendRequest->addressee_id === $viewer->id,
             ] : null,
             'canLeaveTestimonial' => $viewer !== null && $isFriend && ! $isOwner,
+            'pendingTestimonialsCount' => $isOwner
+                ? Testimonial::query()
+                    ->where('profile_user_id', $user->id)
+                    ->where('status', 'pending')
+                    ->count()
+                : 0,
+            'approvedTestimonialsCount' => Testimonial::query()
+                ->where('profile_user_id', $user->id)
+                ->where('status', 'approved')
+                ->count(),
+            'themeLove' => $themeLove,
+            'recentlyPoked' => $viewer && ! $isOwner
+                ? $user->notifications()
+                    ->where('data->activity', 'poke')
+                    ->where('data->actor_id', $viewer->id)
+                    ->where('created_at', '>=', now()->subMinute())
+                    ->exists()
+                : false,
             'featuredFriends' => User::query()
                 ->join('featured_friends', 'users.id', '=', 'featured_friends.friend_id')
                 ->where('featured_friends.user_id', $user->id)

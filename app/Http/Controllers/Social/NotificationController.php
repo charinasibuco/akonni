@@ -43,6 +43,7 @@ class NotificationController extends Controller
             'notifications' => $notifications->map(fn ($notification): array => [
                 'id' => $notification->id,
                 'data' => $notification->data,
+                'actorUsername' => $actors->get($notification->data['actor_id'] ?? null)?->username,
                 'avatarUrl' => $actors->get($notification->data['actor_id'] ?? null)?->avatarUrl(),
                 'requestId' => ($notification->data['activity'] ?? null) === 'friend_request'
                     ? $pending->get($notification->data['actor_id'] ?? null) : null,

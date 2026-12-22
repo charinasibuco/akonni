@@ -12,9 +12,13 @@ type Shortcut = {
 export default function MobileShortcutsSheet({
     title,
     items,
+    variant = 'bar',
+    triggerLabel,
 }: {
     title: string;
     items: Shortcut[];
+    variant?: 'bar' | 'tab';
+    triggerLabel?: string;
 }) {
     const sheet = useRef<HTMLDialogElement>(null);
     const heading = useId();
@@ -23,17 +27,33 @@ export default function MobileShortcutsSheet({
     }
 
     return (
-        <div className="mobile-shortcuts">
-            <button
-                type="button"
-                className="mobile-shortcuts-trigger"
-                aria-haspopup="dialog"
-                onClick={() => sheet.current?.showModal()}
-            >
-                <LayoutGrid size={18} aria-hidden="true" />
-                <span>{title}</span>
-                <ChevronRight size={17} aria-hidden="true" />
-            </button>
+        <div
+            className={
+                variant === 'tab'
+                    ? 'contents'
+                    : 'mobile-shortcuts'
+            }
+        >
+            {variant === 'tab' ? (
+                <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => sheet.current?.showModal()}
+                >
+                    {triggerLabel ?? 'Extras'}
+                </button>
+            ) : (
+                <button
+                    type="button"
+                    className="mobile-shortcuts-trigger"
+                    aria-haspopup="dialog"
+                    onClick={() => sheet.current?.showModal()}
+                >
+                    <LayoutGrid size={18} aria-hidden="true" />
+                    <span>{title}</span>
+                    <ChevronRight size={17} aria-hidden="true" />
+                </button>
+            )}
             <dialog
                 ref={sheet}
                 className="myvibe-panel mobile-shortcuts-sheet"

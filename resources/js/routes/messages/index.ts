@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\MessageController::index
  * @see app/Http/Controllers/Social/MessageController.php:26
@@ -42,41 +42,6 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     method: 'head',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MessageController::index
- * @see app/Http/Controllers/Social/MessageController.php:26
- * @route '/messages'
- */
-    const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: index.url(options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MessageController::index
- * @see app/Http/Controllers/Social/MessageController.php:26
- * @route '/messages'
- */
-        indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: index.url(options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\MessageController::index
- * @see app/Http/Controllers/Social/MessageController.php:26
- * @route '/messages'
- */
-        indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: index.url({
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    index.form = indexForm
 /**
 * @see \App\Http\Controllers\Social\MessageController::show
  * @see app/Http/Controllers/Social/MessageController.php:31
@@ -144,41 +109,6 @@ show.head = (args: { user: number | { id: number } } | [user: number | { id: num
     method: 'head',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MessageController::show
- * @see app/Http/Controllers/Social/MessageController.php:31
- * @route '/messages/{user}'
- */
-    const showForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: show.url(args, options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MessageController::show
- * @see app/Http/Controllers/Social/MessageController.php:31
- * @route '/messages/{user}'
- */
-        showForm.get = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: show.url(args, options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Social\MessageController::show
- * @see app/Http/Controllers/Social/MessageController.php:31
- * @route '/messages/{user}'
- */
-        showForm.head = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: show.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    show.form = showForm
 /**
 * @see \App\Http\Controllers\Social\MessageController::store
  * @see app/Http/Controllers/Social/MessageController.php:108
@@ -237,27 +167,6 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
     method: 'post',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MessageController::store
- * @see app/Http/Controllers/Social/MessageController.php:108
- * @route '/messages/{user}'
- */
-    const storeForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: store.url(args, options),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MessageController::store
- * @see app/Http/Controllers/Social/MessageController.php:108
- * @route '/messages/{user}'
- */
-        storeForm.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: store.url(args, options),
-            method: 'post',
-        })
-    
-    store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\MessageController::update
  * @see app/Http/Controllers/Social/MessageController.php:151
@@ -316,37 +225,6 @@ update.patch = (args: { directMessage: number | { id: number } } | [directMessag
     method: 'patch',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MessageController::update
- * @see app/Http/Controllers/Social/MessageController.php:151
- * @route '/messages/{directMessage}'
- */
-    const updateForm = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: update.url(args, {
-                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                        _method: 'PATCH',
-                        ...(options?.query ?? options?.mergeQuery ?? {}),
-                    }
-                }),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MessageController::update
- * @see app/Http/Controllers/Social/MessageController.php:151
- * @route '/messages/{directMessage}'
- */
-        updateForm.patch = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: update.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'PATCH',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'post',
-        })
-    
-    update.form = updateForm
 /**
 * @see \App\Http\Controllers\Social\MessageController::destroy
  * @see app/Http/Controllers/Social/MessageController.php:164
@@ -405,37 +283,6 @@ destroy.delete = (args: { directMessage: number | { id: number } } | [directMess
     method: 'delete',
 })
 
-    /**
-* @see \App\Http\Controllers\Social\MessageController::destroy
- * @see app/Http/Controllers/Social/MessageController.php:164
- * @route '/messages/{directMessage}'
- */
-    const destroyForm = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: destroy.url(args, {
-                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                        _method: 'DELETE',
-                        ...(options?.query ?? options?.mergeQuery ?? {}),
-                    }
-                }),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MessageController::destroy
- * @see app/Http/Controllers/Social/MessageController.php:164
- * @route '/messages/{directMessage}'
- */
-        destroyForm.delete = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: destroy.url(args, {
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'DELETE',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'post',
-        })
-    
-    destroy.form = destroyForm
 /**
 * @see \App\Http\Controllers\Social\MessageController::react
  * @see app/Http/Controllers/Social/MessageController.php:173
@@ -493,28 +340,6 @@ react.post = (args: { directMessage: number | { id: number } } | [directMessage:
     url: react.url(args, options),
     method: 'post',
 })
-
-    /**
-* @see \App\Http\Controllers\Social\MessageController::react
- * @see app/Http/Controllers/Social/MessageController.php:173
- * @route '/messages/{directMessage}/reaction'
- */
-    const reactForm = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: react.url(args, options),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Social\MessageController::react
- * @see app/Http/Controllers/Social/MessageController.php:173
- * @route '/messages/{directMessage}/reaction'
- */
-        reactForm.post = (args: { directMessage: number | { id: number } } | [directMessage: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: react.url(args, options),
-            method: 'post',
-        })
-    
-    react.form = reactForm
 const messages = {
     index: Object.assign(index, index),
 show: Object.assign(show, show),

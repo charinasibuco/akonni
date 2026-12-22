@@ -9,6 +9,8 @@ import {
     PhotoUploadFeedback,
 } from '@/components/photo-upload-feedback';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { isDesktopSubmitKey } from '@/lib/text-input';
 import { photoAccept, preparePostPhotos } from '@/lib/prepare-photo';
 
 const iconButton =
@@ -28,6 +30,7 @@ export default function PostActions({
         imageUrls: string[];
     };
 }) {
+    const isMobile = useIsMobile();
     const dialog = useRef<HTMLDialogElement>(null);
     const nextPhotoId = useRef(0);
     const [editing, setEditing] = useState(false);
@@ -153,10 +156,30 @@ export default function PostActions({
                                         name="body"
                                         value={body}
                                         onChange={setBody}
+                                        onKeyDown={(event) => {
+                                            if (
+                                                !isDesktopSubmitKey(
+                                                    event,
+                                                    isMobile,
+                                                )
+                                            )
+                                                return;
+                                            event.preventDefault();
+                                            if (
+                                                !processing &&
+                                                !photos.pending &&
+                                                !selected &&
+                                                (body.trim() ||
+                                                    entries.length) &&
+                                                !event.repeat
+                                            ) {
+                                                event.currentTarget.form?.requestSubmit();
+                                            }
+                                        }}
                                         required={!entries.length}
                                         maxLength={1000}
                                         rows={5}
-                                        className="w-full rounded-xl border p-2"
+                                        className="w-full resize-none rounded-xl border p-2"
                                     />
                                 </label>
                                 <fieldset

@@ -8,7 +8,11 @@ import UnfriendButton from '@/components/unfriend-button';
 import { Form, Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import {
+    Eye,
+    Hand,
+    Heart,
     Images,
+    Megaphone,
     Pause,
     Play,
     Mail,
@@ -20,6 +24,7 @@ import {
     Users,
     X,
 } from 'lucide-react';
+import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 
 import { index as albums } from '@/routes/albums';
 import { index as friends, store as addFriend } from '@/routes/friends';
@@ -28,7 +33,7 @@ import { index as music } from '@/routes/music';
 import { edit } from '@/routes/profile-settings';
 import { edit as customize } from '@/routes/profile-themes';
 
-import { show } from '@/routes/profiles';
+import { poke, show, themeLove } from '@/routes/profiles';
 
 export type ProfileIdentity = {
     id: number;
@@ -142,6 +147,8 @@ export default function ProfileSidebar({
     isOwner,
     motion,
     visitorActions,
+    themeReaction,
+    extras,
 }: {
     profile: ProfilePanel;
     isOwner: boolean;
@@ -149,7 +156,19 @@ export default function ProfileSidebar({
     visitorActions?: {
         friendshipId?: number | null;
         pending?: { requestId: number; incoming: boolean } | null;
+        recentlyPoked?: boolean;
     };
+    themeReaction?: {
+        count: number;
+        loved: boolean;
+        canReact: boolean;
+    } | null;
+    extras?: {
+        bulletinsCount: number;
+        featuredFriendsCount: number;
+        soundtrackTitle?: string | null;
+        hasMusic: boolean;
+    } | null;
 }) {
     const { onlineFriends } = profile;
     const [activeSection, setActiveSection] = useState('profile-top');
@@ -186,7 +205,7 @@ export default function ProfileSidebar({
             ? [
                   {
                       id: 'profile-testimonials',
-                      label: 'Testimonials',
+                      label: 'Friend Notes',
                       icon: MessageSquareQuote,
                   },
               ]
@@ -237,7 +256,6 @@ export default function ProfileSidebar({
         'profile-top',
         'profile-friends',
         'profile-media',
-        'profile-music',
     ];
 
     function renderSection(
@@ -353,6 +371,84 @@ export default function ProfileSidebar({
                                 )}
                             </Form>
                         )}
+                        <Form
+                            action={poke(profile.username)}
+                            options={{ preserveScroll: true }}
+                        >
+                            {({ processing }) => (
+                                <button
+                                    type="submit"
+                                    className="myvibe-secondary myvibe-profile-action inline-flex items-center justify-center gap-1.5"
+                                    disabled={
+                                        processing ||
+                                        visitorActions.recentlyPoked
+                                    }
+                                >
+                                    <Hand size={16} aria-hidden="true" />
+                                    {visitorActions.recentlyPoked
+                                        ? 'Poked!'
+                                        : 'Poke'}
+                                </button>
+                            )}
+                        </Form>
+                    </div>
+                )}
+                {themeReaction && (
+                    <div className="mt-2 flex justify-center">
+                        {themeReaction.canReact ? (
+                            <Form
+                                action={themeLove(profile.username)}
+                                options={{ preserveScroll: true }}
+                            >
+                                {({ processing }) => (
+                                    <button
+                                        type="submit"
+                                        disabled={processing}
+                                        aria-pressed={themeReaction.loved}
+                                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                                            themeReaction.loved
+                                                ? 'myvibe-primary'
+                                                : 'myvibe-secondary'
+                                        }`}
+                                    >
+                                        <Heart
+                                            size={14}
+                                            aria-hidden="true"
+                                            fill={
+                                                themeReaction.loved
+                                                    ? 'currentColor'
+                                                    : 'none'
+                                            }
+                                        />
+                                        <span>
+                                            {themeReaction.loved
+                                                ? 'Loved this theme'
+                                                : 'Love this theme'}
+                                        </span>
+                                        <span className="tabular-nums opacity-80">
+                                            {themeReaction.count}
+                                        </span>
+                                    </button>
+                                )}
+                            </Form>
+                        ) : (
+                            themeReaction.count > 0 && (
+                                <p className="myvibe-muted inline-flex items-center gap-1 text-xs font-semibold">
+                                    <Heart
+                                        size={13}
+                                        aria-hidden="true"
+                                        fill="currentColor"
+                                    />
+                                    <span className="tabular-nums">
+                                        {themeReaction.count}{' '}
+                                        {themeReaction.count === 1
+                                            ? 'person loves'
+                                            : 'people love'}{' '}
+                                        your theme
+                                    </span>
+                                </p>
+                            )
+                        )}
                     </div>
                 )}
                 <nav
@@ -366,8 +462,67 @@ export default function ProfileSidebar({
                     className="akonni-profile-tabs"
                 >
                     {sections
-                        .filter(({ id }) => mobileSections.includes(id))
+                        .filter(({ id }) =>
+                            ['profile-top', 'profile-friends', 'profile-media'].includes(id),
+                        )
                         .map((section) => renderSection(section, false))}
+                    {extras && (
+                        <MobileShortcutsSheet
+                            variant="tab"
+                            triggerLabel="Extras"
+                            title="Profile extras"
+                            items={[
+                                ...(isOwner || extras.bulletinsCount
+                                    ? [
+                                          {
+                                              label: 'Bulletins',
+                                              detail: extras.bulletinsCount
+                                                  ? `${extras.bulletinsCount} posted`
+                                                  : 'Post a bulletin',
+                                              href: '#profile-bulletins',
+                                              icon: Megaphone,
+                                          },
+                                      ]
+                                    : []),
+                                ...(extras.hasMusic || isOwner
+                                    ? [
+                                          {
+                                              label: 'Profile soundtrack',
+                                              detail:
+                                                  extras.soundtrackTitle ??
+                                                  'Choose a song',
+                                              href: '#profile-music',
+                                              icon: Music2,
+                                          },
+                                      ]
+                                    : []),
+                                {
+                                    label: 'Featured friends',
+                                    detail: `${extras.featuredFriendsCount} featured`,
+                                    href: '#profile-friends',
+                                    icon: Users,
+                                },
+                                ...(isOwner
+                                    ? [
+                                          {
+                                              label: 'Recent visitors',
+                                              href: '#profile-visitors',
+                                              icon: Eye,
+                                          },
+                                      ]
+                                    : []),
+                                ...(profile.hasTestimonials
+                                    ? [
+                                          {
+                                              label: 'Friend Notes',
+                                              href: '#profile-testimonials',
+                                              icon: MessageSquareQuote,
+                                          },
+                                      ]
+                                    : []),
+                            ]}
+                        />
+                    )}
                 </nav>
 
                 {motion && (
