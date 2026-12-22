@@ -29,7 +29,7 @@ function encode(canvas: HTMLCanvasElement, type: string, quality: number) {
                         'The photo took too long to prepare. Try again or choose a smaller copy.',
                     ),
                 ),
-            8000,
+            30_000,
         );
         canvas.toBlob(
             (blob) => {
