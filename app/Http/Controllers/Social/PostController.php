@@ -12,6 +12,7 @@ use App\Services\ProfileAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class PostController extends Controller
@@ -76,14 +77,70 @@ class PostController extends Controller
         abort_unless($socialPost->kind === 'post', 404);
 
         $validated = $request->validate([
-            'body' => [$socialPost->image_path ? 'present' : 'required', 'nullable', 'string', 'max:1000'],
+            'body' => [$socialPost->image_path && ! $request->boolean('manage_images') && ! $request->has('keep_images') ? 'present' : 'required_without_all:keep_images,images', 'nullable', 'string', 'max:1000'],
             'visibility' => ['required', 'in:public,friends,private'],
+            'manage_images' => ['sometimes', 'boolean'],
+            'keep_images' => ['sometimes', 'array', 'list', 'max:10'],
+            'keep_images.*' => ['required', 'integer', 'min:0', 'distinct'],
+            'images' => ['nullable', 'array', 'list', 'max:10'],
+            'images.*' => ['required', ...DiscussionImage::FILE_RULES],
+            'photo_order' => ['sometimes', 'array', 'list', 'max:10'],
+            'photo_order.*' => ['required', 'integer', 'min:0', 'distinct'],
         ]);
 
-        $socialPost->update([
-            'body' => $validated['body'] ?? '',
-            'visibility' => $validated['visibility'],
+        $paths = $socialPost->imagePaths();
+        $details = $socialPost->photo_details ?? [];
+        $keep = $request->boolean('manage_images') || array_key_exists('keep_images', $validated)
+            ? ($validated['keep_images'] ?? [])
+            : array_keys($paths);
+        foreach ($keep as $index) {
+            if (! array_key_exists($index, $paths)) {
+                throw ValidationException::withMessages(['keep_images' => 'An existing photo has changed. Reopen the post editor and try again.']);
+            }
+        }
+        $images = $validated['images'] ?? [];
+        $count = count($keep) + count($images);
+        if ($count > 10) {
+            throw ValidationException::withMessages(['images' => 'Choose up to 10 photos per post.']);
+        }
+        if ($count === 0 && ! filled($validated['body'] ?? null)) {
+            throw ValidationException::withMessages(['body' => 'Enter some text or add a photo.']);
+        }
+        $order = array_map('intval', $validated['photo_order'] ?? ($count ? range(0, $count - 1) : []));
+        $sortedOrder = $order;
+        sort($sortedOrder);
+        if ($sortedOrder !== ($count ? range(0, $count - 1) : [])) {
+            throw ValidationException::withMessages(['images' => 'The photo order is invalid.']);
+        }
+        if (array_sum(array_map(fn (UploadedFile $image): int => (int) $image->getSize(), $images)) > 6 * 1024 * 1024) {
+            throw ValidationException::withMessages(['images' => 'The photos must be 6 MB or less combined.']);
+        }
+
+        $keptPaths = array_map(fn (int $index): string => $paths[$index], $keep);
+        $keptDetails = array_map(fn (int $index): array => $details[$index] ?? [], $keep);
+        $removed = array_diff($socialPost->storedImagePaths(), [
+            ...$keptPaths,
+            ...array_filter(array_column($keptDetails, 'thumbnail')),
         ]);
+
+        PostPhotoDetails::attach($images, function (array $newPaths, array $newDetails) use ($socialPost, $validated, $keptPaths, $keptDetails, $order): SocialPost {
+            $allPaths = [...$keptPaths, ...$newPaths];
+            $allDetails = [...$keptDetails, ...$newDetails];
+            $allPaths = array_map(fn (int $index): string => $allPaths[$index], $order);
+            $allDetails = array_map(fn (int $index): array => $allDetails[$index], $order);
+            $socialPost->update([
+                'body' => $validated['body'] ?? '',
+                'visibility' => $validated['visibility'],
+                'image_path' => $allPaths[0] ?? null,
+                'extra_image_paths' => array_slice($allPaths, 1) ?: null,
+                'photo_details' => $allDetails ?: null,
+            ]);
+
+            return $socialPost;
+        });
+        if ($removed !== []) {
+            Storage::disk()->delete($removed);
+        }
 
         return back();
     }

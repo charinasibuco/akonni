@@ -135,6 +135,11 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/messages/{user}', [MessageController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('messages.store');
+    Route::patch('/messages/{directMessage}', [MessageController::class, 'update'])->name('messages.update');
+    Route::delete('/messages/{directMessage}', [MessageController::class, 'destroy'])->name('messages.destroy');
+    Route::post('/messages/{directMessage}/reaction', [MessageController::class, 'react'])
+        ->middleware('throttle:60,1')
+        ->name('messages.react');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/counts', [NotificationController::class, 'counts'])->name('notifications.counts');

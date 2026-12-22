@@ -1,7 +1,8 @@
 import { useForm } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { PostPhotoPreview } from '@/components/post-photos';
+import PhotoEditor from '@/components/photo-editor';
 import { PhotoUploadFeedback } from '@/components/photo-upload-feedback';
 import { EmojiPicker } from '@/components/discussion-input-tools';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
@@ -9,7 +10,7 @@ import { photoAccept, preparePostPhotos } from '@/lib/prepare-photo';
 import { store as storePost } from '@/routes/posts';
 import MemberAvatar from '@/components/member-avatar';
 import { Head, Link } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref, TextareaHTMLAttributes } from 'react';
 
 export function SocialPage({
     title,
@@ -119,6 +120,100 @@ export function Submit({ children = 'Save' }: { children?: ReactNode }) {
     );
 }
 
+export function MentionTextarea({
+    value,
+    onChange,
+    ref,
+    ...props
+}: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'> & {
+    value: string;
+    onChange: (value: string) => void;
+    ref?: Ref<HTMLTextAreaElement>;
+}) {
+    const [matches, setMatches] = useState<
+        { name: string; username: string }[]
+    >([]);
+    const [token, setToken] = useState<{ start: number; query: string } | null>(
+        null,
+    );
+
+    useEffect(() => {
+        if (!token?.query) {
+            setMatches([]);
+            return;
+        }
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => {
+            fetch(
+                `/people/search?q=${encodeURIComponent(token.query)}&friends_only=1`,
+                {
+                    signal: controller.signal,
+                    headers: { Accept: 'application/json' },
+                },
+            )
+                .then((response) =>
+                    response.ok ? response.json() : { people: [] },
+                )
+                .then((result) => setMatches(result.people ?? []))
+                .catch(() => setMatches([]));
+        }, 180);
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [token]);
+
+    return (
+        <div className="relative grid gap-1">
+            <textarea
+                {...props}
+                ref={ref}
+                value={value}
+                onChange={(event) => {
+                    const next = event.currentTarget.value;
+                    onChange(next);
+                    const cursor = event.currentTarget.selectionStart;
+                    const before = next.slice(0, cursor);
+                    const mention = before.match(/(?:^|\s)@([\w. ]*)$/);
+                    const query = mention?.[1].trim();
+                    setToken(
+                        mention && query
+                            ? { start: cursor - mention[1].length - 1, query }
+                            : null,
+                    );
+                }}
+            />
+            {matches.length > 0 && token && (
+                <ul
+                    role="listbox"
+                    aria-label="Friends to mention"
+                    className="absolute top-full z-20 max-h-48 w-full overflow-auto rounded-xl border bg-white p-1 shadow-lg"
+                >
+                    {matches.map((person) => (
+                        <li key={person.username}>
+                            <button
+                                type="button"
+                                role="option"
+                                className="w-full rounded-lg px-3 py-2 text-left hover:bg-violet-50"
+                                onClick={() => {
+                                    const next = `${value.slice(0, token.start)}@${person.username} ${value.slice(token.start + token.query.length + 1)}`;
+                                    onChange(next);
+                                    setToken(null);
+                                }}
+                            >
+                                {person.name}{' '}
+                                <span className="text-slate-500">
+                                    @{person.username}
+                                </span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
+
 export function Person({
     avatarUrl,
     name,
@@ -152,6 +247,7 @@ export function PostForm() {
     const originals = useRef<File[]>([]);
     const photos = usePhotoPreparation();
     const [photoError, setPhotoError] = useState('');
+    const [editingPhoto, setEditingPhoto] = useState<number | null>(null);
     const form = useForm({
         body: '',
         visibility: 'public',
@@ -210,18 +306,16 @@ export function PostForm() {
                 });
             }}
         >
-            <div className="flex h-36 min-w-0 flex-col overflow-hidden rounded-2xl border border-(--myvibe-panel-border,#e2e8f0) bg-(--myvibe-input-background,white) focus-within:outline-2 focus-within:outline-(--myvibe-focus-ring,#7354b8)">
-                <textarea
+            <div className="flex min-h-36 min-w-0 flex-col rounded-2xl border border-(--myvibe-panel-border,#e2e8f0) bg-(--myvibe-input-background,white) focus-within:outline-2 focus-within:outline-(--myvibe-focus-ring,#7354b8)">
+                <MentionTextarea
                     ref={field}
                     name="body"
                     aria-label="Share an update"
                     value={form.data.body}
-                    onChange={(event) =>
-                        form.setData('body', event.currentTarget.value)
-                    }
+                    onChange={(value) => form.setData('body', value)}
                     maxLength={1000}
                     placeholder="What’s your vibe today?"
-                    className="min-h-0 w-full flex-1 resize-none border-0 bg-transparent p-3 outline-none!"
+                    className="min-h-24 w-full flex-1 resize-none border-0 bg-transparent p-3 outline-none!"
                 />
                 {(photos.previews.length > 0 ||
                     form.data.images.length > 0) && (
@@ -257,6 +351,11 @@ export function PostForm() {
                                               ),
                                           );
                                       }}
+                                      edit={
+                                          form.processing
+                                              ? undefined
+                                              : () => setEditingPhoto(index)
+                                      }
                                   />
                               ))}
                     </ul>
@@ -282,6 +381,27 @@ export function PostForm() {
                     </p>
                 )}
             </div>
+            {editingPhoto !== null && form.data.images[editingPhoto] && (
+                <PhotoEditor
+                    source={form.data.images[editingPhoto]}
+                    onClose={() => setEditingPhoto(null)}
+                    onSave={(file) => {
+                        const next = originals.current.map((original, index) =>
+                            index === editingPhoto ? file : original,
+                        );
+                        setEditingPhoto(null);
+                        void photos.prepare(
+                            (report) =>
+                                preparePostPhotos(next, photos.limits, report),
+                            (prepared) => {
+                                originals.current = next;
+                                form.setData('images', prepared);
+                            },
+                            { files: next },
+                        );
+                    }}
+                />
+            )}
             <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <EmojiPicker
                     field={field}

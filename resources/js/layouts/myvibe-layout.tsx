@@ -1,7 +1,6 @@
 import { edit as socialProfileEdit } from '@/routes/profile-settings';
 import { index as musicIndex } from '@/routes/music';
 import MemberAvatar from '@/components/member-avatar';
-import ProfileCover from '@/components/profile-cover';
 import { index as friendsIndex } from '@/routes/friends';
 import MessageSoundSwitch from '@/components/message-sound-switch';
 import { Link, usePage } from '@inertiajs/react';
@@ -11,7 +10,6 @@ import {
     Home,
     Image,
     MessageCircle,
-    Menu,
     LogOut,
     Settings,
     UserRound,
@@ -34,7 +32,6 @@ import { index as albumsIndex } from '@/routes/albums';
 import { index as messagesIndex } from '@/routes/messages';
 import { index as notificationsIndex } from '@/routes/notifications';
 import { edit as profileEdit } from '@/routes/profile';
-import { index as teamsIndex } from '@/routes/teams';
 import type { AppLayoutProps } from '@/types';
 
 export default function MyVibeLayout({ children }: AppLayoutProps) {
@@ -65,7 +62,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
     const inSection = (section: string) =>
         path === section || path.startsWith(section + '/');
     const editingProfile = path === socialProfileEdit.url();
-    const inAccountSettings = inSection('/settings');
+    const inAccountSettings = editingProfile || inSection('/settings');
     const isProfilePage = page.component === 'profiles/show';
     const isEditorPage = page.component === 'social/customize';
     const { profile, profilePanel, onlineFriends, isOwner } = page.props;
@@ -156,8 +153,6 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                               active:
                                   isProfilePage ||
                                   isEditorPage ||
-                                  editingProfile ||
-                                  inAccountSettings ||
                                   inSection(albumsIndex.url()) ||
                                   inSection(musicIndex.url()),
                           }
@@ -246,12 +241,8 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                             className="myvibe-account-menu"
                         >
                             <summary
-                                aria-label="Account and page menu"
-                                data-active={
-                                    editingProfile ||
-                                    inAccountSettings ||
-                                    undefined
-                                }
+                                aria-label="Account menu"
+                                data-active={inAccountSettings || undefined}
                             >
                                 <span className="myvibe-account-avatar">
                                     {initials(user.name)}
@@ -267,59 +258,8 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                     size={16}
                                     aria-hidden="true"
                                 />
-                                <Menu
-                                    className="akonni-account-hamburger"
-                                    size={23}
-                                    aria-hidden="true"
-                                />
                             </summary>
                             <div className="myvibe-account-dropdown">
-                                {[
-                                    {
-                                        href: notificationsIndex(),
-                                        name: 'Notifications',
-                                        Icon: Bell,
-                                        count: inbox?.notifications ?? 0,
-                                    },
-                                    {
-                                        href: messagesIndex(),
-                                        name: 'Messages',
-                                        Icon: MessageCircle,
-                                        count: inbox?.messages ?? 0,
-                                    },
-                                ].map(({ href, name, Icon, count }) => (
-                                    <Link
-                                        key={name}
-                                        className="akonni-mobile-only"
-                                        href={href}
-                                        aria-current={
-                                            path === href.url
-                                                ? 'page'
-                                                : inSection(href.url)
-                                                  ? 'location'
-                                                  : undefined
-                                        }
-                                    >
-                                        <Icon size={16} aria-hidden="true" />
-                                        {name}
-                                        <span className="myvibe-menu-count">
-                                            {count > 99 ? '99+' : count}
-                                            <span className="sr-only">
-                                                {' '}
-                                                unread
-                                            </span>
-                                        </span>
-                                    </Link>
-                                ))}
-                                <Link
-                                    href={socialProfileEdit()}
-                                    aria-current={
-                                        editingProfile ? 'page' : undefined
-                                    }
-                                >
-                                    <UserRound size={16} aria-hidden="true" />{' '}
-                                    Edit profile
-                                </Link>
                                 <Link
                                     href={profileEdit()}
                                     aria-current={
@@ -333,20 +273,6 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                     <Settings size={16} aria-hidden="true" />{' '}
                                     Account settings
                                 </Link>
-                                <Link
-                                    href={teamsIndex()}
-                                    className="akonni-desktop-only"
-                                    aria-current={
-                                        inSection(teamsIndex.url())
-                                            ? path === teamsIndex.url()
-                                                ? 'page'
-                                                : 'location'
-                                            : undefined
-                                    }
-                                >
-                                    <Users size={16} aria-hidden="true" /> Teams
-                                </Link>
-
                                 <Link href={logout()} method="post" as="button">
                                     <LogOut size={16} aria-hidden="true" /> Sign
                                     out
@@ -397,41 +323,35 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                         className="myvibe-theme-scope myvibe-themed-profile myvibe-profile-canvas"
                     >
                         <ProfileWallpaper motion={motion} paused={paused} />
-                        <div className="myvibe-profile-content myvibe-profile-arrangement mx-auto">
-                            {!isProfilePage && profilePanel?.cover && (
-                                <div className="myvibe-profile-hero akonni-shared-cover">
-                                    <ProfileCover
-                                        key={profilePanel.id}
-                                        saved={profilePanel.cover}
-                                        bio={profilePanel.bio ?? null}
-                                        location={profilePanel.location ?? null}
-                                        username={profilePanel.username}
-                                        images={profilePanel.coverImages ?? {}}
-                                        isOwner
-                                    />
-                                </div>
+                        <div
+                            className={`myvibe-profile-content myvibe-profile-arrangement mx-auto ${inAccountSettings ? 'myvibe-account-settings' : ''}`}
+                        >
+                            {!inAccountSettings && (
+                                <ProfileSidebar
+                                    key={panel.id}
+                                    profile={panel}
+                                    motion={
+                                        motion.motion_effect !== 'none'
+                                            ? {
+                                                  paused,
+                                                  toggle: playback.toggle,
+                                              }
+                                            : undefined
+                                    }
+                                    isOwner={isProfilePage ? !!isOwner : true}
+                                    visitorActions={
+                                        isProfilePage && !isOwner
+                                            ? {
+                                                  friendshipId:
+                                                      page.props.friendshipId,
+                                                  pending:
+                                                      page.props
+                                                          .pendingFriendRequest,
+                                              }
+                                            : undefined
+                                    }
+                                />
                             )}
-                            <ProfileSidebar
-                                key={panel.id}
-                                profile={panel}
-                                motion={
-                                    motion.motion_effect !== 'none'
-                                        ? { paused, toggle: playback.toggle }
-                                        : undefined
-                                }
-                                isOwner={isProfilePage ? !!isOwner : true}
-                                visitorActions={
-                                    isProfilePage && !isOwner
-                                        ? {
-                                              friendshipId:
-                                                  page.props.friendshipId,
-                                              pending:
-                                                  page.props
-                                                      .pendingFriendRequest,
-                                          }
-                                        : undefined
-                                }
-                            />
                             {children}
                         </div>
                     </div>

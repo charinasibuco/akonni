@@ -1,13 +1,18 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, router, usePoll } from '@inertiajs/react';
 import {
     ArrowLeft,
+    Check,
+    CheckCheck,
+    Ellipsis,
     FileAudio,
     ImagePlus,
     Paperclip,
+    Pencil,
     Send,
+    Trash2,
     X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import MemberAvatar from '@/components/member-avatar';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
 import { photoAccept, preparePhoto } from '@/lib/prepare-photo';
@@ -15,8 +20,9 @@ import {
     PhotoThumbnail,
     PhotoUploadFeedback,
 } from '@/components/photo-upload-feedback';
-import { index, store } from '@/routes/messages';
+import { destroy, index, react, store, update } from '@/routes/messages';
 import { show } from '@/routes/profiles';
+import { reactions, reactionTypes, type Reaction } from '@/lib/reactions';
 
 export type Contact = {
     id: number;
@@ -32,6 +38,9 @@ export type Message = {
     body: string;
     isMine: boolean;
     createdAt: string | null;
+    reaction: Reaction | null;
+    contactReaction: Reaction | null;
+    readAt: string | null;
 };
 
 export default function Conversation({
@@ -49,6 +58,118 @@ export default function Conversation({
     const input = useRef<HTMLTextAreaElement>(null);
     const tools = useRef<HTMLDetailsElement>(null);
     const photo = usePhotoPreparation();
+    const [editing, setEditing] = useState<number | null>(null);
+    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const [reacting, setReacting] = useState(false);
+    const [reactionError, setReactionError] = useState('');
+    const actions = useRef<HTMLDivElement>(null);
+    const keyboardOpen = useRef(false);
+    const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+    const moved = useRef(false);
+    const selected = messages.find((message) => message.id === selectedId);
+
+    function cancelPress() {
+        if (press.current) window.clearTimeout(press.current.timer);
+        press.current = null;
+    }
+
+    useEffect(() => () => cancelPress(), []);
+    useLayoutEffect(() => {
+        const popup = actions.current;
+        const row = history.current?.querySelector<HTMLElement>(
+            `[data-message-id="${selectedId}"]`,
+        );
+        const anchor = row?.querySelector<HTMLButtonElement>(
+            '[data-message-options]',
+        );
+        if (!popup || !row || !anchor || !selected) return;
+
+        if (!popup.matches(':popover-open')) popup.showPopover();
+
+        function position() {
+            if (!popup || !anchor) return;
+            const bounds = anchor.getBoundingClientRect();
+            const left = Math.max(
+                8,
+                Math.min(
+                    bounds.left,
+                    window.innerWidth - popup.offsetWidth - 8,
+                ),
+            );
+            const above = bounds.top - popup.offsetHeight - 6;
+            const top = above >= 8 ? above : bounds.bottom + 6;
+            popup.style.left = `${left}px`;
+            popup.style.top = `${Math.max(8, Math.min(top, window.innerHeight - popup.offsetHeight - 8))}px`;
+        }
+
+        function dismissOutside(event: PointerEvent) {
+            if (
+                !popup?.contains(event.target as Node) &&
+                !row?.contains(event.target as Node)
+            ) {
+                setSelectedId(null);
+            }
+        }
+
+        function dismissEscape(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                setSelectedId(null);
+                anchor?.focus({ preventScroll: true });
+            }
+        }
+
+        position();
+        if (keyboardOpen.current) {
+            popup
+                .querySelector<HTMLButtonElement>('button')
+                ?.focus({ preventScroll: true });
+            keyboardOpen.current = false;
+        }
+        window.addEventListener('resize', position);
+        document.addEventListener('pointerdown', dismissOutside);
+        document.addEventListener('keydown', dismissEscape);
+        return () => {
+            window.removeEventListener('resize', position);
+            document.removeEventListener('pointerdown', dismissOutside);
+            document.removeEventListener('keydown', dismissEscape);
+            if (popup.matches(':popover-open')) popup.hidePopover();
+        };
+    }, [selectedId, selected]);
+
+    function openActions(id: number, keyboard = false) {
+        cancelPress();
+        keyboardOpen.current = keyboard;
+        setReactionError('');
+        setSelectedId(id);
+    }
+
+    function chooseReaction(type: Reaction) {
+        if (!selected || reacting) return;
+        setReacting(true);
+        setReactionError('');
+        router.post(
+            react.url(selected.id),
+            {
+                type: selected.reaction === type ? null : type,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () =>
+                    setSelectedId((id) => (id === selected.id ? null : id)),
+                onError: () =>
+                    setReactionError(
+                        'Could not save your reaction. Try again.',
+                    ),
+                onFinish: () => setReacting(false),
+            },
+        );
+    }
+
+    usePoll(15000, () => ({
+        only: ['threads', 'messages'],
+        onBefore: () =>
+            selectedId === null && editing === null && !photo.pending,
+    }));
     const [attachment, setAttachment] = useState<{
         file: File;
         type: AttachmentType;
@@ -99,6 +220,11 @@ export default function Conversation({
                 aria-label="Message history"
                 aria-live="polite"
                 className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4"
+                onScroll={() => {
+                    if (press.current) moved.current = true;
+                    cancelPress();
+                    setSelectedId(null);
+                }}
             >
                 {messages.length === 0 && (
                     <li className="myvibe-muted py-8 text-center text-sm">
@@ -108,52 +234,359 @@ export default function Conversation({
                 {messages.map((message) => (
                     <li
                         key={message.id}
+                        data-message-id={message.id}
                         data-message-attachment={message.attachment?.type}
-                        className={
-                            'w-fit max-w-[85%] rounded-(--myvibe-panel-radius) px-4 py-2.5 text-sm wrap-anywhere ' +
-                            (message.isMine
-                                ? 'ml-auto bg-(--myvibe-button-background) text-(--myvibe-button-text)'
-                                : 'myvibe-secondary')
-                        }
+                        onPointerDown={(event) => {
+                            moved.current = false;
+                            cancelPress();
+                            if (
+                                editing === message.id ||
+                                !event.isPrimary ||
+                                event.button !== 0 ||
+                                (event.target as Element).closest(
+                                    'button, audio, textarea, input, form',
+                                )
+                            )
+                                return;
+                            if (
+                                event.pointerType === 'touch' ||
+                                event.pointerType === 'pen'
+                            ) {
+                                press.current = {
+                                    x: event.clientX,
+                                    y: event.clientY,
+                                    timer: window.setTimeout(
+                                        () => openActions(message.id),
+                                        500,
+                                    ),
+                                };
+                            }
+                        }}
+                        onPointerMove={(event) => {
+                            if (
+                                press.current &&
+                                Math.hypot(
+                                    event.clientX - press.current.x,
+                                    event.clientY - press.current.y,
+                                ) > 10
+                            ) {
+                                moved.current = true;
+                                cancelPress();
+                            }
+                        }}
+                        onPointerUp={cancelPress}
+                        onPointerLeave={cancelPress}
+                        onPointerCancel={() => {
+                            moved.current = true;
+                            cancelPress();
+                        }}
+                        onContextMenu={(event) => {
+                            if (
+                                editing === message.id ||
+                                (event.target as Element).closest(
+                                    'audio, textarea, input, form',
+                                )
+                            )
+                                return;
+                            event.preventDefault();
+                            if (!moved.current) openActions(message.id);
+                        }}
+                        onClick={(event) => {
+                            if (
+                                editing === message.id ||
+                                moved.current ||
+                                (event.target as Element).closest(
+                                    'button, a, audio, textarea, input, form',
+                                )
+                            )
+                                return;
+                            if (!window.getSelection()?.toString())
+                                openActions(message.id);
+                        }}
+                        className={`flex w-fit max-w-[95%] touch-pan-y items-center gap-1.5 ${message.isMine ? 'ml-auto' : ''}`}
                     >
-                        <span className="sr-only">
-                            {message.isMine ? 'You' : contact.name}{' '}
-                        </span>
-                        {message.body && (
-                            <p className="whitespace-pre-wrap">
-                                {message.body}
-                            </p>
-                        )}
-                        {message.attachment?.type === 'image' && (
-                            <a
-                                href={message.attachment.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="Open attached photo"
+                        {editing !== message.id && (
+                            <button
+                                type="button"
+                                data-message-options
+                                title="Message options"
+                                aria-label="Message options"
+                                aria-expanded={selectedId === message.id}
+                                aria-controls="message-options"
+                                onClick={(event) =>
+                                    selectedId === message.id
+                                        ? setSelectedId(null)
+                                        : openActions(
+                                              message.id,
+                                              event.detail === 0,
+                                          )
+                                }
+                                className="myvibe-muted grid size-8 shrink-0 place-items-center rounded-full hover:bg-current/10 focus-visible:outline-2"
                             >
-                                <img
+                                <Ellipsis size={18} aria-hidden="true" />
+                            </button>
+                        )}
+                        <div
+                            className={`min-w-0 rounded-(--myvibe-panel-radius) px-3 py-2 text-sm wrap-anywhere sm:px-4 ${message.isMine ? 'bg-(--myvibe-button-background) text-(--myvibe-button-text)' : 'myvibe-secondary'}`}
+                        >
+                            <span className="sr-only">
+                                {message.isMine ? 'You' : contact.name}{' '}
+                            </span>
+                            {message.isMine && editing === message.id ? (
+                                <Form
+                                    action={update(message.id)}
+                                    options={{ preserveScroll: true }}
+                                    onSuccess={() => setEditing(null)}
+                                    className="grid gap-2"
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <textarea
+                                                autoFocus
+                                                name="body"
+                                                aria-label="Edit message text"
+                                                defaultValue={message.body}
+                                                required={!message.attachment}
+                                                maxLength={2000}
+                                                rows={3}
+                                                className="myvibe-panel w-full min-w-40 rounded-lg border p-2 text-sm"
+                                            />
+                                            {errors.body && (
+                                                <p role="alert">
+                                                    {errors.body}
+                                                </p>
+                                            )}
+                                            <div className="flex flex-wrap justify-end gap-2">
+                                                <button
+                                                    type="button"
+                                                    disabled={processing}
+                                                    onClick={() =>
+                                                        setEditing(null)
+                                                    }
+                                                    className="myvibe-secondary rounded-lg px-3 py-1"
+                                                >
+                                                    Cancel
+                                                </button>
+                                                <button
+                                                    type="submit"
+                                                    disabled={processing}
+                                                    className="myvibe-secondary rounded-lg px-3 py-1 font-bold"
+                                                >
+                                                    Save
+                                                </button>
+                                            </div>
+                                        </>
+                                    )}
+                                </Form>
+                            ) : (
+                                message.body && (
+                                    <p className="cursor-pointer whitespace-pre-wrap select-none sm:select-text">
+                                        {message.body}
+                                    </p>
+                                )
+                            )}
+                            {message.attachment?.type === 'image' && (
+                                <a
+                                    href={message.attachment.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label="Open attached photo"
+                                >
+                                    <img
+                                        src={message.attachment.url}
+                                        alt="Photo attached to message"
+                                        className="max-h-64 max-w-full rounded-lg object-contain"
+                                        loading="lazy"
+                                    />
+                                </a>
+                            )}
+                            {message.attachment?.type === 'audio' && (
+                                <audio
+                                    controls
+                                    preload="none"
                                     src={message.attachment.url}
-                                    alt="Photo attached to message"
-                                    className="max-h-64 max-w-full rounded-lg object-contain"
-                                    loading="lazy"
+                                    className="w-full max-w-full"
+                                    aria-label="Audio message"
                                 />
-                            </a>
-                        )}
-                        {message.attachment?.type === 'audio' && (
-                            <audio
-                                controls
-                                preload="none"
-                                src={message.attachment.url}
-                                className="w-full max-w-full"
-                                aria-label="Audio message"
-                            />
-                        )}
-                        <small className="mt-1 block text-xs opacity-85">
-                            {message.createdAt}
-                        </small>
+                            )}
+                            <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                                <small className="text-xs opacity-85">
+                                    {message.createdAt}
+                                </small>
+                                {message.isMine && (
+                                    <span
+                                        className="inline-flex items-center gap-0.5 text-xs opacity-90"
+                                        title={
+                                            message.readAt
+                                                ? 'Read by recipient'
+                                                : 'Sent'
+                                        }
+                                    >
+                                        {message.readAt ? (
+                                            <CheckCheck
+                                                size={15}
+                                                aria-hidden="true"
+                                            />
+                                        ) : (
+                                            <Check
+                                                size={14}
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                        {message.readAt ? 'Read' : 'Sent'}
+                                    </span>
+                                )}
+                                {(message.reaction ||
+                                    message.contactReaction) && (
+                                    <div className="flex items-center gap-1">
+                                        {[
+                                            {
+                                                type: message.reaction,
+                                                who: 'You',
+                                                id: 'mine',
+                                            },
+                                            {
+                                                type: message.contactReaction,
+                                                who: contact.name,
+                                                id: 'contact',
+                                            },
+                                        ].map(({ type, who, id }) => {
+                                            if (!type) return null;
+                                            const { label, icon: Icon } =
+                                                reactions[type];
+                                            return (
+                                                <span
+                                                    key={id}
+                                                    role="img"
+                                                    title={`${who}: ${label}`}
+                                                    aria-label={`${who}: ${label}`}
+                                                    className="reaction-symbol grid size-6 place-items-center rounded-full bg-linear-to-br from-(--reaction-light) to-(--reaction-dark) text-white"
+                                                    data-reaction={type}
+                                                >
+                                                    <Icon
+                                                        size={13}
+                                                        aria-hidden="true"
+                                                    />
+                                                </span>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
                     </li>
                 ))}
             </ol>
+            <div
+                ref={actions}
+                id="message-options"
+                popover="manual"
+                role="group"
+                aria-label="Message options"
+                className="myvibe-panel fixed inset-auto m-0 w-max max-w-[calc(100vw-1rem)] rounded-2xl border p-1.5 text-start shadow-lg"
+            >
+                {selected && (
+                    <div className="grid gap-1">
+                        <div className="flex flex-wrap items-center gap-1">
+                            <div
+                                className="flex items-center gap-0.5"
+                                role="group"
+                                aria-label="React to message"
+                            >
+                                {reactionTypes.map((type) => {
+                                    const { icon: Icon, label } =
+                                        reactions[type];
+                                    return (
+                                        <button
+                                            key={type}
+                                            type="button"
+                                            disabled={reacting}
+                                            aria-pressed={
+                                                selected.reaction === type
+                                            }
+                                            aria-label={
+                                                selected.reaction === type
+                                                    ? `Remove ${label} reaction`
+                                                    : `React with ${label}`
+                                            }
+                                            title={
+                                                selected.reaction === type
+                                                    ? `Remove ${label} reaction`
+                                                    : label
+                                            }
+                                            onClick={() => chooseReaction(type)}
+                                            className={`grid size-9 place-items-center rounded-full disabled:opacity-50 ${selected.reaction === type ? 'myvibe-secondary ring-2 ring-current' : 'hover:bg-current/5'}`}
+                                        >
+                                            <span
+                                                data-reaction={type}
+                                                className="reaction-symbol grid size-7 place-items-center rounded-full bg-linear-to-br from-(--reaction-light) to-(--reaction-dark) text-white"
+                                            >
+                                                <Icon
+                                                    size={17}
+                                                    aria-hidden="true"
+                                                />
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {selected.isMine && (
+                                <div className="flex items-center gap-0.5 border-l border-current/15 pl-1">
+                                    <button
+                                        type="button"
+                                        disabled={reacting}
+                                        aria-label="Edit message"
+                                        title="Edit message"
+                                        className="grid size-9 place-items-center rounded-full hover:bg-current/10"
+                                        onClick={() => {
+                                            setEditing(selected.id);
+                                            setSelectedId(null);
+                                        }}
+                                    >
+                                        <Pencil size={17} aria-hidden="true" />
+                                    </button>
+                                    <Form
+                                        action={destroy(selected.id)}
+                                        options={{ preserveScroll: true }}
+                                        onBefore={() =>
+                                            window.confirm(
+                                                'Delete this message for everyone?',
+                                            )
+                                        }
+                                        onSuccess={() =>
+                                            setSelectedId((id) =>
+                                                id === selected.id ? null : id,
+                                            )
+                                        }
+                                    >
+                                        {({ processing }) => (
+                                            <button
+                                                type="submit"
+                                                disabled={
+                                                    processing || reacting
+                                                }
+                                                aria-label="Delete message"
+                                                title="Delete message"
+                                                className="grid size-9 place-items-center rounded-full text-rose-600 hover:bg-current/10"
+                                            >
+                                                <Trash2
+                                                    size={17}
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
+                                        )}
+                                    </Form>
+                                </div>
+                            )}
+                        </div>
+                        {reactionError && (
+                            <p role="alert" className="max-w-60 px-1 text-xs">
+                                {reactionError}
+                            </p>
+                        )}
+                    </div>
+                )}
+            </div>
             <Form
                 action={store(contact.id)}
                 onBefore={() => !photo.pending}

@@ -1,9 +1,12 @@
 import ProfileVisitSharingSwitch from '@/components/profile-visit-sharing-switch';
-import MessageSoundSwitch from '@/components/message-sound-switch';
 import BioField from '@/components/bio-field';
 import AvatarEditor, { type AvatarCrop } from '@/components/avatar-editor';
-import { Form, Link } from '@inertiajs/react';
-import { Card, Field, SocialPage, Submit } from './ui';
+import { Form, Head, Link } from '@inertiajs/react';
+import Heading from '@/components/heading';
+import { update } from '@/routes/profile-settings';
+import { edit as customize } from '@/routes/profile-themes';
+import { show } from '@/routes/profiles';
+import { Field, Submit } from './ui';
 type Profile = {
     username: string;
     avatarUrl: string | null;
@@ -17,30 +20,14 @@ type Profile = {
 };
 export default function ProfileSettings({ profile }: { profile: Profile }) {
     return (
-        <SocialPage title="Edit profile">
-            <Card title="Profile appearance">
-                <p className="mb-3 text-sm text-slate-600">
-                    Your theme follows you across AkonNi. Visitors see it on
-                    your profile.
-                </p>
-                <Link
-                    href="/profile/customize"
-                    className="myvibe-primary inline-block rounded-full px-5 py-2.5 text-sm font-bold"
-                >
-                    Customize profile theme
-                </Link>
-            </Card>
-            <Card title="Messages">
-                <MessageSoundSwitch />
-                <p className="mt-1 text-sm">
-                    Control message chimes and profile soundtracks in this
-                    browser.
-                </p>
-            </Card>
-            <Card title="Profile visits">
-                <ProfileVisitSharingSwitch />
-            </Card>
-            <Card title="Your profile">
+        <>
+            <Head title="Edit profile" />
+            <section className="space-y-4">
+                <Heading
+                    variant="small"
+                    title="Public profile"
+                    description="Manage the profile information other members can see."
+                />
                 <div className="myvibe-inset mb-5 flex items-center gap-4 rounded-2xl bg-violet-50 p-4">
                     {profile.avatarUrl ? (
                         <img
@@ -54,17 +41,17 @@ export default function ProfileSettings({ profile }: { profile: Profile }) {
                         </div>
                     )}
                     <div>
-                        <p className="font-bold text-slate-800">
+                        <p className="font-bold">
                             {profile.avatarUrl
                                 ? 'Your current profile picture'
                                 : 'No profile picture saved yet'}
                         </p>
-                        <p className="mt-1 text-sm text-slate-600">
+                        <p className="myvibe-muted mt-1 text-sm">
                             It appears at the top of your public profile.
                         </p>
                         <Link
-                            href={`/members/${profile.username}`}
-                            className="mt-2 inline-block text-sm font-bold text-violet-800 underline"
+                            href={show(profile.username)}
+                            className="myvibe-link mt-2 inline-block text-sm font-bold underline"
                         >
                             View your profile
                         </Link>
@@ -78,8 +65,7 @@ export default function ProfileSettings({ profile }: { profile: Profile }) {
                     </div>
                 </div>
                 <Form
-                    action="/profile/settings"
-                    method="post"
+                    action={update()}
                     encType="multipart/form-data"
                     className="grid gap-4 sm:grid-cols-2"
                 >
@@ -104,7 +90,10 @@ export default function ProfileSettings({ profile }: { profile: Profile }) {
                                     optional
                                 />
                             </div>
-                            <div className="grid gap-2 text-sm sm:col-span-2">
+                            <fieldset className="grid gap-2 border-t border-current/15 pt-3 text-sm sm:col-span-2">
+                                <legend className="pr-2 text-sm font-bold">
+                                    Privacy and visibility
+                                </legend>
                                 {[
                                     [
                                         'profile_is_private',
@@ -145,14 +134,42 @@ export default function ProfileSettings({ profile }: { profile: Profile }) {
                                         {String(label)}
                                     </label>
                                 ))}
-                            </div>
+                            </fieldset>
+                            {Object.entries(errors)
+                                .filter(([field]) => field !== 'bio')
+                                .map(([field, error]) => (
+                                    <p
+                                        key={field}
+                                        role="alert"
+                                        className="text-sm sm:col-span-2"
+                                    >
+                                        {error}
+                                    </p>
+                                ))}
                             <div>
                                 <Submit>Save profile</Submit>
                             </div>
                         </>
                     )}
                 </Form>
-            </Card>
-        </SocialPage>
+            </section>
+            <section className="space-y-3 border-t border-current/15 pt-5">
+                <Heading variant="small" title="Profile visits" />
+                <ProfileVisitSharingSwitch />
+            </section>
+            <section className="space-y-3 border-t border-current/15 pt-5">
+                <Heading
+                    variant="small"
+                    title="Profile theme"
+                    description="Your theme follows you across AkonNi. Visitors see it on your profile."
+                />
+                <Link
+                    href={customize()}
+                    className="myvibe-primary inline-block rounded-full px-5 py-2.5 text-sm font-bold"
+                >
+                    Customize profile theme
+                </Link>
+            </section>
+        </>
     );
 }

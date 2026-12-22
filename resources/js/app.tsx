@@ -15,6 +15,8 @@ void createInertiaApp({
         switch (true) {
             case name === 'welcome':
                 return null;
+            case name === 'social/profile-settings':
+                return [MyVibeLayout, SettingsLayout];
             case name === 'dashboard':
             case name.startsWith('social/'):
             case name.startsWith('profiles/'):

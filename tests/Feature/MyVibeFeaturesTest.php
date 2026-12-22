@@ -216,6 +216,8 @@ it('counts only incoming unread messages and keeps notification reads separate',
     ]);
 
     $this->actingAs($sender)->post(route('messages.store', $recipient), ['body' => 'Hello'])->assertRedirect();
+    $this->get(route('messages.show', $recipient))->assertInertia(fn (Assert $page) => $page
+        ->where('messages.0.isMine', true)->where('messages.0.readAt', null));
     $this->getJson(route('notifications.counts'))->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 0]);
     $recipient->notify(new SocialActivityNotification('friend_request', $sender, 'New request'));
     $this->actingAs($recipient)->getJson(route('notifications.counts'))->assertExactJson([
@@ -227,6 +229,10 @@ it('counts only incoming unread messages and keeps notification reads separate',
     $this->getJson(route('notifications.counts'))->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 2]);
     $this->patch(route('notifications.read'))->assertRedirect();
     $this->getJson(route('notifications.counts'))->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 0]);
+    $message = DirectMessage::query()->sole();
+    expect($message->read_at)->not->toBeNull();
+    $this->actingAs($sender)->get(route('messages.show', $recipient))->assertInertia(fn (Assert $page) => $page
+        ->where('messages.0.isMine', true)->where('messages.0.readAt', $message->read_at->toISOString()));
 });
 
 it('keeps the inbox visible while reading one chat and only offers eligible friends', function () {
@@ -258,6 +264,78 @@ it('keeps the inbox visible while reading one chat and only offers eligible frie
         $this->get(route('messages.show', $excluded))->assertForbidden();
         $this->post(route('messages.store', $excluded), ['body' => 'Hello'])->assertForbidden();
     }
+});
+
+it('allows only the sender to edit and delete a direct message', function () {
+    [$sender, $recipient, $other] = User::factory()->count(3)->create();
+    $message = DirectMessage::factory()->create([
+        'sender_id' => $sender->id,
+        'recipient_id' => $recipient->id,
+        'body' => 'Original message',
+    ]);
+    $update = route('messages.update', $message);
+    $delete = route('messages.destroy', $message);
+
+    $this->patch($update, ['body' => 'Edited'])->assertRedirect(route('login'));
+    $this->delete($delete)->assertRedirect(route('login'));
+    foreach ([$recipient, $other] as $user) {
+        $this->actingAs($user)->patch($update, ['body' => 'Edited'])->assertForbidden();
+        $this->delete($delete)->assertForbidden();
+    }
+    expect($message->fresh()->body)->toBe('Original message');
+
+    $this->actingAs($sender)->patch($update, ['body' => ''])->assertInvalid('body');
+    $this->patch($update, ['body' => 'Edited'])->assertSessionHasNoErrors();
+    expect($message->fresh()->body)->toBe('Edited');
+    $this->delete($delete)->assertRedirect();
+    $this->assertModelMissing($message);
+});
+
+it('allows editing a message caption and removes its attachment when deleted', function () {
+    Storage::fake();
+    $message = DirectMessage::factory()->create([
+        'body' => 'Caption',
+        'attachment_path' => UploadedFile::fake()->image('photo.png')->store('messages/attachments'),
+        'attachment_type' => 'image',
+    ]);
+
+    $this->actingAs($message->sender)->patch(route('messages.update', $message), ['body' => ''])->assertSessionHasNoErrors();
+    expect($message->fresh()->body)->toBe('');
+    Storage::assertExists($message->attachment_path);
+    $this->delete(route('messages.destroy', $message))->assertRedirect();
+    Storage::assertMissing($message->attachment_path);
+});
+
+it('allows conversation participants to add, change and remove their own message reactions', function () {
+    [$sender, $recipient, $other] = User::factory()->count(3)->create();
+    Friendship::factory()->create(['requester_id' => $sender->id, 'addressee_id' => $recipient->id, 'status' => 'accepted']);
+    $message = DirectMessage::factory()->create([
+        'sender_id' => $sender->id,
+        'recipient_id' => $recipient->id,
+    ]);
+    $url = route('messages.react', $message);
+
+    $this->post($url, ['type' => 'love'])->assertRedirect(route('login'));
+    $this->actingAs($other)->post($url, ['type' => 'love'])->assertNotFound();
+    $this->actingAs($sender)->post($url, ['type' => 'invalid'])->assertInvalid('type');
+    $this->post($url, [])->assertInvalid('type');
+    $this->post($url, ['type' => 'love'])->assertSessionHasNoErrors();
+    $this->actingAs($recipient)->post($url, ['type' => 'haha'])->assertSessionHasNoErrors();
+    expect($message->fresh()->sender_reaction)->toBe('love')
+        ->and($message->fresh()->recipient_reaction)->toBe('haha');
+
+    $this->get(route('messages.show', $sender))->assertInertia(fn (Assert $page) => $page
+        ->where('messages.0.reaction', 'haha')->where('messages.0.contactReaction', 'love'));
+    $this->actingAs($sender)->get(route('messages.show', $recipient))->assertInertia(fn (Assert $page) => $page
+        ->where('messages.0.reaction', 'love')->where('messages.0.contactReaction', 'haha'));
+    $this->post($url, ['type' => 'support'])->assertSessionHasNoErrors();
+    $this->post($url, ['type' => null])->assertSessionHasNoErrors();
+    expect($message->fresh()->sender_reaction)->toBeNull()
+        ->and($message->fresh()->recipient_reaction)->toBe('haha');
+
+    UserBlock::factory()->create(['blocker_id' => $recipient->id, 'blocked_id' => $sender->id]);
+    $this->post($url, ['type' => 'wow'])->assertForbidden();
+    expect($message->fresh()->sender_reaction)->toBeNull();
 });
 
 it('allows only friends to exchange private messages', function () {

@@ -215,7 +215,7 @@ export default function Dashboard({
                     {dailyDosePost?.dailyDose && (
                         <section
                             aria-labelledby="daily-dose-heading"
-                            className="myvibe-inset mt-5 max-w-xl rounded-2xl p-4 wrap-anywhere"
+                            className="myvibe-inset mt-5 w-full rounded-2xl p-4 wrap-anywhere"
                         >
                             <h2 id="daily-dose-heading" className="font-bold">
                                 Daily Dose by Akonni

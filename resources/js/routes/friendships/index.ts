@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\FriendController::destroy
- * @see app/Http/Controllers/Social/FriendController.php:216
+ * @see app/Http/Controllers/Social/FriendController.php:219
  * @route '/friendships/{friendship}'
  */
 export const destroy = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -16,7 +16,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::destroy
- * @see app/Http/Controllers/Social/FriendController.php:216
+ * @see app/Http/Controllers/Social/FriendController.php:219
  * @route '/friendships/{friendship}'
  */
 destroy.url = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -49,7 +49,7 @@ destroy.url = (args: { friendship: number | { id: number } } | [friendship: numb
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::destroy
- * @see app/Http/Controllers/Social/FriendController.php:216
+ * @see app/Http/Controllers/Social/FriendController.php:219
  * @route '/friendships/{friendship}'
  */
 destroy.delete = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -59,7 +59,7 @@ destroy.delete = (args: { friendship: number | { id: number } } | [friendship: n
 
     /**
 * @see \App\Http\Controllers\Social\FriendController::destroy
- * @see app/Http/Controllers/Social/FriendController.php:216
+ * @see app/Http/Controllers/Social/FriendController.php:219
  * @route '/friendships/{friendship}'
  */
     const destroyForm = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -74,7 +74,7 @@ destroy.delete = (args: { friendship: number | { id: number } } | [friendship: n
 
             /**
 * @see \App\Http\Controllers\Social\FriendController::destroy
- * @see app/Http/Controllers/Social/FriendController.php:216
+ * @see app/Http/Controllers/Social/FriendController.php:219
  * @route '/friendships/{friendship}'
  */
         destroyForm.delete = (args: { friendship: number | { id: number } } | [friendship: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

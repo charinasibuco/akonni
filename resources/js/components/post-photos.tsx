@@ -1,19 +1,33 @@
 ﻿import { ChevronLeft, ChevronRight, ImageOff, X } from 'lucide-react';
 import { type CSSProperties, useRef, useState } from 'react';
 import { PhotoThumbnail } from '@/components/photo-upload-feedback';
+import { Pencil } from 'lucide-react';
 
 export function PostPhotoPreview({
     file,
     image,
     remove,
+    edit,
 }: {
     file: File;
     image?: Blob;
     remove?: () => void;
+    edit?: () => void;
 }) {
     return (
         <li className="relative size-11 shrink-0">
             <PhotoThumbnail file={file} image={image} />
+            {edit && (
+                <button
+                    type="button"
+                    className="absolute bottom-0 left-0 grid size-6 place-items-center rounded-full bg-slate-950/85 text-white"
+                    aria-label="Edit photo"
+                    title="Edit photo"
+                    onClick={edit}
+                >
+                    <Pencil size={13} aria-hidden="true" />
+                </button>
+            )}
             {remove && (
                 <button
                     type="button"

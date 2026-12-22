@@ -82,7 +82,7 @@ update.url = (args: { bulletin: number | { id: number } } | [bulletin: number | 
             if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
             args = { bulletin: args.id }
         }
-
+    
     if (Array.isArray(args)) {
         args = {
                     bulletin: args[0],
@@ -141,7 +141,7 @@ update.patch = (args: { bulletin: number | { id: number } } | [bulletin: number 
                     }),
             method: 'post',
         })
-
+    
     update.form = updateForm
 /**
 * @see \App\Http\Controllers\Social\BulletinController::destroy

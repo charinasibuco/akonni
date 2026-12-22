@@ -1,16 +1,7 @@
 import { EmojiPicker, ImagePicker } from '@/components/discussion-input-tools';
 import MemberAvatar from '@/components/member-avatar';
 import { Form, http, Link, usePage } from '@inertiajs/react';
-import {
-    CircleAlert,
-    Heart,
-    Laugh,
-    MessageCircle,
-    Plus,
-    Send,
-    Smile,
-    X,
-} from 'lucide-react';
+import { Heart, MessageCircle, Send, X } from 'lucide-react';
 import {
     useEffect,
     useId,
@@ -29,18 +20,14 @@ import {
     react as reactToComment,
 } from '@/routes/posts/comments';
 import { show } from '@/routes/profiles';
+import {
+    reactions,
+    reactionTypes as types,
+    type Reaction,
+} from '@/lib/reactions';
 
-const reactions = {
-    love: { label: 'Love', icon: Heart, color: 'love' },
-    happy: { label: 'Happy', icon: Smile, color: 'happy' },
-    haha: { label: 'Haha', icon: Laugh, color: 'haha' },
-    wow: { label: 'Wow', icon: CircleAlert, color: 'wow' },
-    support: { label: 'Support', icon: Plus, color: 'support' },
-};
-type Reaction = keyof typeof reactions;
 const ownActions = ['reply', 'edit', 'delete'] as const;
 const visitorActions = ['reply', 'report'] as const;
-const types = Object.keys(reactions) as Reaction[];
 
 type ReactionState = Pick<Discussion, 'counts' | 'reaction'>;
 type Comment = ReactionState & {

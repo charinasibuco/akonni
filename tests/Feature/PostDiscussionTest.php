@@ -98,6 +98,38 @@ it('can remove the text from a photo post while keeping its images and discussio
     $this->assertModelExists($comment);
 });
 
+it('replaces and removes post photos while preserving the requested gallery order', function () {
+    Storage::fake();
+    $author = User::factory()->create();
+    $this->actingAs($author)->post(route('posts.store'), [
+        'visibility' => 'public',
+        'images' => [UploadedFile::fake()->image('first.jpg'), UploadedFile::fake()->image('second.jpg'), UploadedFile::fake()->image('third.jpg')],
+    ])->assertSessionHasNoErrors();
+    $post = SocialPost::query()->sole();
+    [$first, $second, $third] = $post->imagePaths();
+    $url = route('posts.update', $post);
+
+    $this->post($url.'?_method=PATCH', [
+        'body' => '',
+        'visibility' => 'friends',
+        'manage_images' => true,
+        'keep_images' => [1],
+        'images' => [UploadedFile::fake()->image('edited.webp')],
+        'photo_order' => [1, 0],
+    ])->assertSessionHasNoErrors();
+
+    $paths = $post->fresh()->imagePaths();
+    expect($paths)->toHaveCount(2)->and($paths[0])->toEndWith('.webp')->and($paths[1])->toBe($second);
+    Storage::assertExists($paths);
+    Storage::assertMissing([$first, $third]);
+
+    $this->patch($url, ['body' => '', 'visibility' => 'friends', 'manage_images' => true])->assertInvalid('body');
+    expect($post->fresh()->imagePaths())->toBe($paths);
+    $this->patch($url, ['body' => 'Text only', 'visibility' => 'friends', 'manage_images' => true])->assertSessionHasNoErrors();
+    expect($post->fresh()->imagePaths())->toBe([]);
+    Storage::assertMissing($paths);
+});
+
 it('toggles and replaces only the signed-in member reaction', function () {
     $post = SocialPost::factory()->create(['visibility' => 'public']);
     $url = route('posts.react', $post);

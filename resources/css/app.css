@@ -1466,6 +1466,10 @@ html:has(.myvibe-site-header) {
     gap: clamp(0.75rem, 1.5vw, 1.5rem);
 }
 
+.myvibe-profile-arrangement.myvibe-account-settings {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .message-workspace {
     height: max(22rem, 100cqh - 2 * clamp(0.75rem, 2vw, 2rem));
 }
@@ -2507,10 +2511,7 @@ html:has(.myvibe-site-header) {
 }
 
 .akonni-profile-tabs,
-.akonni-customize-profile,
-.akonni-shared-cover,
-.akonni-account-hamburger,
-.myvibe-account-dropdown .akonni-mobile-only {
+.akonni-customize-profile {
     display: none;
 }
 
@@ -2539,27 +2540,17 @@ html:has(.myvibe-site-header) {
         place-items: center;
     }
 
-    .myvibe-account-menu .myvibe-account-avatar,
-    .myvibe-account-menu .akonni-account-chevron,
-    .myvibe-account-dropdown .akonni-desktop-only {
+    .myvibe-account-menu .akonni-account-chevron {
         display: none;
     }
 
-    .myvibe-account-menu .akonni-account-hamburger {
-        display: block;
+    .myvibe-account-menu .myvibe-account-avatar {
+        width: 2rem;
+        height: 2rem;
     }
 
     .myvibe-account-dropdown {
         min-width: 13.5rem;
-    }
-
-    .myvibe-menu-count {
-        margin-inline-start: auto;
-        padding-inline: 0.4rem;
-        border-radius: 999px;
-        background: var(--myvibe-secondary-background, #ede7fb);
-        color: var(--myvibe-secondary-text, #453177);
-        font-variant-numeric: tabular-nums;
     }
 
     .akonni-bottom-nav a {
@@ -2577,10 +2568,6 @@ html:has(.myvibe-site-header) {
         position: sticky;
         top: 0;
         z-index: 20;
-    }
-
-    .myvibe-account-dropdown .akonni-mobile-only {
-        display: flex;
     }
 
     .myvibe-account-dropdown :is(a, button) {
@@ -2602,11 +2589,7 @@ html:has(.myvibe-site-header) {
         white-space: nowrap;
     }
 
-    .akonni-shared-cover {
-        display: block;
-    }
-
-    .myvibe-profile-arrangement:has(> :is(.myvibe-profile-main, .akonni-shared-cover)) {
+    .myvibe-profile-arrangement:has(> .myvibe-profile-main) {
         row-gap: 0.75rem;
     }
 
@@ -2625,7 +2608,7 @@ html:has(.myvibe-site-header) {
         margin: -0.75rem -0.75rem 0;
     }
 
-    .myvibe-profile-sidebar[data-section-page] > section {
+    .myvibe-profile-arrangement > .myvibe-profile-sidebar[data-section-page] {
         display: none;
     }
 
@@ -2859,27 +2842,8 @@ dialog .myvibe-profile-cover {
         height: calc(100cqh - 0.4rem);
         min-height: 0;
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto auto minmax(9rem, 1fr);
+        grid-template-rows: minmax(0, 1fr);
         align-items: stretch;
-    }
-
-    .myvibe-profile-arrangement:has(> .message-workspace) .myvibe-profile-sidebar {
-        position: static;
-        max-height: none;
-        overflow: visible;
-    }
-
-    .myvibe-profile-arrangement:has(> .message-workspace) .myvibe-profile-sidebar > section {
-        display: none;
-    }
-
-    .myvibe-profile-arrangement:has(> .message-workspace) > .myvibe-profile-hero {
-        display: block;
-        order: -1;
-    }
-
-    .myvibe-profile-arrangement:has(> .message-workspace) > .myvibe-profile-hero .myvibe-profile-cover {
-        min-height: clamp(6.5rem, 27vw, 9rem);
     }
 
     .message-workspace {
@@ -2981,16 +2945,6 @@ dialog .myvibe-profile-cover {
 
     #home-online-friends {
         scroll-margin-top: 4.5rem;
-    }
-}
-
-@media (max-width: 767px) and (max-height: 650px) {
-    .myvibe-profile-arrangement:has(> .message-workspace) .profile-picture {
-        width: 4rem;
-    }
-
-    .myvibe-profile-arrangement:has(> .message-workspace) .myvibe-profile-identity {
-        padding-bottom: 0.4rem;
     }
 }
 

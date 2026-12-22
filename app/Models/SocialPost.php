@@ -29,7 +29,7 @@ class SocialPost extends Model
 
     public function imageUrl(): ?string
     {
-        return $this->image_path ? route('media.post-image', $this) : null;
+        return $this->imageUrls()[0] ?? null;
     }
 
     /** @return list<string> */
@@ -41,9 +41,11 @@ class SocialPost extends Model
     /** @return list<string> */
     public function imageUrls(): array
     {
-        return array_map(fn (int $index): string => $index === 0
-            ? route('media.post-image', $this)
-            : route('media.post-image', [$this, $index]), array_keys($this->imagePaths()));
+        $paths = $this->imagePaths();
+
+        return array_map(fn (int $index): string => route('media.post-image', [
+            $this, 'index' => $index ?: null, 'v' => substr(sha1($paths[$index]), 0, 12),
+        ]), array_keys($paths));
     }
 
     /** @return list<array{url: string, thumbnailUrl: string|null, width: int|null, height: int|null}> */
@@ -55,7 +57,7 @@ class SocialPost extends Model
             return [
                 'url' => $url,
                 'thumbnailUrl' => isset($details['thumbnail'])
-                    ? route('media.post-image', [$this, 'index' => $index, 'thumbnail' => 1]) : null,
+                    ? route('media.post-image', [$this, 'index' => $index, 'thumbnail' => 1, 'v' => substr(sha1($details['thumbnail']), 0, 12)]) : null,
                 'width' => $details['width'] ?? null,
                 'height' => $details['height'] ?? null,
             ];

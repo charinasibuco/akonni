@@ -1,4 +1,3 @@
-import ProfileVisitSharingSwitch from '@/components/profile-visit-sharing-switch';
 import MessageSoundSwitch from '@/components/message-sound-switch';
 import { Form, Head, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
@@ -20,25 +19,17 @@ export default function Profile() {
 
     return (
         <>
-            <Head title="Profile settings" />
+            <Head title="Account details" />
 
-            <h1 className="sr-only">Profile settings</h1>
+            <h1 className="sr-only">Account details</h1>
 
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title="Profile"
+                    title="Account details"
                     description="Update your name and email address"
                 />
 
-                <div>
-                    <MessageSoundSwitch />
-                    <p className="text-sm">
-                        Control message chimes and profile soundtracks in this
-                        browser.
-                    </p>
-                </div>
-                <ProfileVisitSharingSwitch />
                 <Form
                     {...ProfileController.update.form()}
                     options={{
@@ -100,6 +91,15 @@ export default function Profile() {
                 </Form>
             </div>
 
+            <div className="space-y-2 border-t border-current/15 pt-5">
+                <Heading variant="small" title="Sound preferences" />
+                <MessageSoundSwitch />
+                <p className="myvibe-muted text-sm">
+                    Control message chimes and profile soundtracks in this
+                    browser.
+                </p>
+            </div>
+
             <DeleteUser />
         </>
     );
@@ -108,7 +108,7 @@ export default function Profile() {
 Profile.layout = {
     breadcrumbs: [
         {
-            title: 'Profile settings',
+            title: 'Account details',
             href: edit(),
         },
     ],

@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\FriendController::store
- * @see app/Http/Controllers/Social/FriendController.php:229
+ * @see app/Http/Controllers/Social/FriendController.php:247
  * @route '/users/{user}/block'
  */
 export const store = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::store
- * @see app/Http/Controllers/Social/FriendController.php:229
+ * @see app/Http/Controllers/Social/FriendController.php:247
  * @route '/users/{user}/block'
  */
 store.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -49,7 +49,7 @@ store.url = (args: { user: number | { id: number } } | [user: number | { id: num
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::store
- * @see app/Http/Controllers/Social/FriendController.php:229
+ * @see app/Http/Controllers/Social/FriendController.php:247
  * @route '/users/{user}/block'
  */
 store.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -59,7 +59,7 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
 
     /**
 * @see \App\Http\Controllers\Social\FriendController::store
- * @see app/Http/Controllers/Social/FriendController.php:229
+ * @see app/Http/Controllers/Social/FriendController.php:247
  * @route '/users/{user}/block'
  */
     const storeForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -69,7 +69,7 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
 
             /**
 * @see \App\Http\Controllers\Social\FriendController::store
- * @see app/Http/Controllers/Social/FriendController.php:229
+ * @see app/Http/Controllers/Social/FriendController.php:247
  * @route '/users/{user}/block'
  */
         storeForm.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -80,7 +80,7 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
     store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\FriendController::destroy
- * @see app/Http/Controllers/Social/FriendController.php:253
+ * @see app/Http/Controllers/Social/FriendController.php:271
  * @route '/users/{user}/block'
  */
 export const destroy = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -95,7 +95,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::destroy
- * @see app/Http/Controllers/Social/FriendController.php:253
+ * @see app/Http/Controllers/Social/FriendController.php:271
  * @route '/users/{user}/block'
  */
 destroy.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -128,7 +128,7 @@ destroy.url = (args: { user: number | { id: number } } | [user: number | { id: n
 
 /**
 * @see \App\Http\Controllers\Social\FriendController::destroy
- * @see app/Http/Controllers/Social/FriendController.php:253
+ * @see app/Http/Controllers/Social/FriendController.php:271
  * @route '/users/{user}/block'
  */
 destroy.delete = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -138,7 +138,7 @@ destroy.delete = (args: { user: number | { id: number } } | [user: number | { id
 
     /**
 * @see \App\Http\Controllers\Social\FriendController::destroy
- * @see app/Http/Controllers/Social/FriendController.php:253
+ * @see app/Http/Controllers/Social/FriendController.php:271
  * @route '/users/{user}/block'
  */
     const destroyForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -153,7 +153,7 @@ destroy.delete = (args: { user: number | { id: number } } | [user: number | { id
 
             /**
 * @see \App\Http\Controllers\Social\FriendController::destroy
- * @see app/Http/Controllers/Social/FriendController.php:253
+ * @see app/Http/Controllers/Social/FriendController.php:271
  * @route '/users/{user}/block'
  */
         destroyForm.delete = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

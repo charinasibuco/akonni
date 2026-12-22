@@ -31,6 +31,7 @@ class FriendController extends Controller
         $data = $request->validate([
             'q' => ['required', 'string', 'max:80'],
             'page' => ['sometimes', 'integer', 'between:1,10000'],
+            'friends_only' => ['sometimes', 'boolean'],
         ]);
         $viewer = $request->user();
         $term = trim(ltrim($data['q'], '@'));
@@ -39,8 +40,10 @@ class FriendController extends Controller
         }
         $pattern = '%'.strtr(mb_strtolower($term), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
-        $matches = $directory->visibleUsers($viewer, $directory->friendIds($viewer))
+        $friendIds = $directory->friendIds($viewer);
+        $matches = $directory->visibleUsers($viewer, $friendIds)
             ->where('id', '<>', $viewer->id)
+            ->when($request->boolean('friends_only'), fn ($query) => $query->whereIn('id', $friendIds))
             ->where(fn ($query) => $query->whereRaw("lower(name) like ? escape '!'", [$pattern])
                 ->orWhereRaw("lower(username) like ? escape '!'", [$pattern]))
             ->orderByRaw('case when lower(username) = ? then 0 when lower(name) = ? then 1 else 2 end', [mb_strtolower($term), mb_strtolower($term)])

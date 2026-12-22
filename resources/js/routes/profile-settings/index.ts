@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::avatar
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:32
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:34
  * @route '/profile/avatar'
  */
 export const avatar = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +16,7 @@ avatar.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::avatar
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:32
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:34
  * @route '/profile/avatar'
  */
 avatar.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ avatar.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::avatar
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:32
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:34
  * @route '/profile/avatar'
  */
 avatar.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -35,7 +35,7 @@ avatar.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::avatar
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:32
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:34
  * @route '/profile/avatar'
  */
     const avatarForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -45,7 +45,7 @@ avatar.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::avatar
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:32
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:34
  * @route '/profile/avatar'
  */
         avatarForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -56,7 +56,7 @@ avatar.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     avatar.form = avatarForm
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::visitSharing
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:20
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:22
  * @route '/profile/visit-sharing'
  */
 export const visitSharing = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -71,7 +71,7 @@ visitSharing.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::visitSharing
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:20
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:22
  * @route '/profile/visit-sharing'
  */
 visitSharing.url = (options?: RouteQueryOptions) => {
@@ -80,7 +80,7 @@ visitSharing.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::visitSharing
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:20
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:22
  * @route '/profile/visit-sharing'
  */
 visitSharing.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -90,7 +90,7 @@ visitSharing.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => 
 
     /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::visitSharing
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:20
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:22
  * @route '/profile/visit-sharing'
  */
     const visitSharingForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -105,7 +105,7 @@ visitSharing.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => 
 
             /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::visitSharing
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:20
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:22
  * @route '/profile/visit-sharing'
  */
         visitSharingForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -117,11 +117,11 @@ visitSharing.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => 
                     }),
             method: 'post',
         })
-
+    
     visitSharing.form = visitSharingForm
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::about
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:98
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:113
  * @route '/profile/about'
  */
 export const about = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -136,7 +136,7 @@ about.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::about
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:98
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:113
  * @route '/profile/about'
  */
 about.url = (options?: RouteQueryOptions) => {
@@ -145,7 +145,7 @@ about.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::about
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:98
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:113
  * @route '/profile/about'
  */
 about.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -155,7 +155,7 @@ about.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
 
     /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::about
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:98
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:113
  * @route '/profile/about'
  */
     const aboutForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -170,7 +170,7 @@ about.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
 
             /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::about
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:98
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:113
  * @route '/profile/about'
  */
         aboutForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -186,7 +186,7 @@ about.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
     about.form = aboutForm
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::edit
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:79
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:93
  * @route '/profile/settings'
  */
 export const edit = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -201,7 +201,7 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::edit
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:79
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:93
  * @route '/profile/settings'
  */
 edit.url = (options?: RouteQueryOptions) => {
@@ -210,7 +210,7 @@ edit.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::edit
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:79
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:93
  * @route '/profile/settings'
  */
 edit.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -219,7 +219,7 @@ edit.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::edit
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:79
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:93
  * @route '/profile/settings'
  */
 edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -229,7 +229,7 @@ edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::edit
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:79
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:93
  * @route '/profile/settings'
  */
     const editForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -239,7 +239,7 @@ edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::edit
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:79
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:93
  * @route '/profile/settings'
  */
         editForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -248,7 +248,7 @@ edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::edit
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:79
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:93
  * @route '/profile/settings'
  */
         editForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -264,7 +264,7 @@ edit.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     edit.form = editForm
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::update
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:108
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:123
  * @route '/profile/settings'
  */
 export const update = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -279,7 +279,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::update
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:108
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:123
  * @route '/profile/settings'
  */
 update.url = (options?: RouteQueryOptions) => {
@@ -288,7 +288,7 @@ update.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::update
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:108
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:123
  * @route '/profile/settings'
  */
 update.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -298,7 +298,7 @@ update.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::update
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:108
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:123
  * @route '/profile/settings'
  */
     const updateForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -308,7 +308,7 @@ update.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\Social\ProfileSettingsController::update
- * @see app/Http/Controllers/Social/ProfileSettingsController.php:108
+ * @see app/Http/Controllers/Social/ProfileSettingsController.php:123
  * @route '/profile/settings'
  */
         updateForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

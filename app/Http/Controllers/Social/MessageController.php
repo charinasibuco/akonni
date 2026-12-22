@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Social;
 
 use App\Http\Controllers\Controller;
 use App\Models\DirectMessage;
+use App\Models\PostReaction;
 use App\Models\User;
 use App\Notifications\SocialActivityNotification;
 use App\Services\FriendDirectory;
@@ -11,6 +12,7 @@ use App\Services\ProfileAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -94,6 +96,9 @@ class MessageController extends Controller
                 'body' => $message->body,
                 'attachment' => $message->attachment(),
                 'isMine' => $message->sender_id === $viewer->id,
+                'reaction' => $message->sender_id === $viewer->id ? $message->sender_reaction : $message->recipient_reaction,
+                'contactReaction' => $message->sender_id === $viewer->id ? $message->recipient_reaction : $message->sender_reaction,
+                'readAt' => $message->sender_id === $viewer->id ? $message->read_at?->toISOString() : null,
                 'createdAt' => $message->created_at?->diffForHumans(),
             ]),
         ]);
@@ -140,5 +145,46 @@ class MessageController extends Controller
         ));
 
         return to_route('messages.show', $user);
+    }
+
+    public function update(Request $request, DirectMessage $directMessage): RedirectResponse
+    {
+        abort_unless($directMessage->sender_id === $request->user()->id, 403);
+
+        $validated = $request->validate([
+            'body' => [$directMessage->attachment_path ? 'present' : 'required', 'nullable', 'string', 'max:2000'],
+        ]);
+
+        $directMessage->update(['body' => $validated['body'] ?? '']);
+
+        return back();
+    }
+
+    public function destroy(Request $request, DirectMessage $directMessage): RedirectResponse
+    {
+        abort_unless($directMessage->sender_id === $request->user()->id, 403);
+
+        $directMessage->delete();
+
+        return back();
+    }
+
+    public function react(Request $request, DirectMessage $directMessage, ProfileAccess $access): RedirectResponse
+    {
+        $viewer = $request->user();
+        $isSender = $directMessage->sender_id === $viewer->id;
+        abort_unless($isSender || $directMessage->recipient_id === $viewer->id, 404);
+        $contact = $isSender ? $directMessage->recipient : $directMessage->sender;
+        abort_unless($access->canMessage($viewer, $contact), 403);
+
+        $validated = $request->validate([
+            'type' => ['present', 'nullable', Rule::in(PostReaction::TYPES)],
+        ]);
+
+        $directMessage->update([
+            $isSender ? 'sender_reaction' : 'recipient_reaction' => $validated['type'],
+        ]);
+
+        return back();
     }
 }

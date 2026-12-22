@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['sender_id', 'recipient_id', 'body', 'read_at', 'attachment_path', 'attachment_type'])]
+#[Fillable(['sender_id', 'recipient_id', 'body', 'read_at', 'attachment_path', 'attachment_type', 'sender_reaction', 'recipient_reaction'])]
 class DirectMessage extends Model
 {
     /** @use HasFactory<DirectMessageFactory> */
