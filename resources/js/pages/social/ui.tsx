@@ -116,9 +116,19 @@ export function Field({
     );
 }
 
-export function Submit({ children = 'Save' }: { children?: ReactNode }) {
+export function Submit({
+    children = 'Save',
+    disabled = false,
+}: {
+    children?: ReactNode;
+    disabled?: boolean;
+}) {
     return (
-        <button className="myvibe-primary rounded-full bg-[#514a88] px-5 py-2.5 text-sm font-bold text-white hover:brightness-95">
+        <button
+            type="submit"
+            disabled={disabled}
+            className="myvibe-primary rounded-full bg-[#514a88] px-5 py-2.5 text-sm font-bold text-white hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+        >
             {children}
         </button>
     );

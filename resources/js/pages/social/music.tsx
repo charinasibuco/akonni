@@ -1,4 +1,5 @@
 import { Form, Link, usePage } from '@inertiajs/react';
+import { ChevronDown, ChevronUp, ListMusic, Music2, Plus } from 'lucide-react';
 import { useState } from 'react';
 import {
     TrackPlayer,
@@ -11,6 +12,7 @@ import { destroy } from '@/routes/playlist-tracks';
 import { store as createPlaylist } from '@/routes/playlists';
 import { store as addTrack } from '@/routes/playlists/tracks';
 import { show } from '@/routes/profiles';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Card, Field, SocialPage, Submit } from './ui';
 
 type Playlist = {
@@ -26,6 +28,14 @@ type Props = {
     library: Record<string, string>;
     maxBytes: number;
 };
+
+const musicTabs = [
+    { id: 'soundtrack', label: 'Soundtrack', icon: Music2 },
+    { id: 'add', label: 'Add song', icon: Plus },
+    { id: 'playlists', label: 'Playlists', icon: ListMusic },
+] as const;
+
+type MusicTab = (typeof musicTabs)[number]['id'];
 
 function videoId(link: string) {
     try {
@@ -339,65 +349,79 @@ function Settings({ soundtrack, playlists }: Props) {
                         </select>
                     </label>
                     {selection && (
-                        <div className="grid gap-1">
-                            <input
-                                type="hidden"
-                                name="autoplay"
-                                value={autoplay ? '1' : '0'}
-                            />
-                            <label className="inline-flex w-fit cursor-pointer items-center gap-3 py-2 text-sm font-bold">
+                        <div className="grid min-w-0 gap-3 rounded-xl border border-current/15 p-3 md:border-0 md:p-0">
+                            <h3 className="text-sm font-bold md:hidden">
+                                Playback settings
+                            </h3>
+                            <div className="grid gap-1">
                                 <input
-                                    className="peer sr-only"
-                                    type="checkbox"
-                                    role="switch"
-                                    checked={autoplay}
-                                    onChange={(event) =>
-                                        setAutoplay(event.currentTarget.checked)
-                                    }
+                                    type="hidden"
+                                    name="autoplay"
+                                    value={autoplay ? '1' : '0'}
                                 />
-                                <span
-                                    aria-hidden="true"
-                                    className="flex h-6 w-11 items-center rounded-full border border-current bg-transparent p-0.5 peer-checked:justify-end peer-checked:bg-(--myvibe-button-background) peer-checked:text-(--myvibe-button-text) peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 after:size-4 after:rounded-full after:bg-current"
-                                />
-                                Autoplay when my profile opens
-                            </label>
-                            <p className="text-xs">
-                                {track?.youtubeId
-                                    ? 'The compact floating video player opens automatically. Visitors can press play if their browser blocks autoplay. For a record-only soundtrack, choose an MP3 or direct audio file.'
-                                    : 'Audio plays through the small floating record. Visitors can tap it to play if their browser blocks autoplay.'}
-                            </p>
-                        </div>
-                    )}
-                    {selection && !track?.youtubeId && (
-                        <>
-                            <div className="flex flex-wrap gap-4 text-sm">
-                                <label>
+                                <label className="inline-flex w-fit cursor-pointer items-center gap-3 py-2 text-sm font-bold">
                                     <input
-                                        name="repeat"
+                                        className="peer sr-only"
                                         type="checkbox"
-                                        defaultChecked={soundtrack?.repeat}
-                                        value="1"
-                                    />{' '}
-                                    Repeat
-                                </label>
-                                <label className="flex items-center gap-2">
-                                    Volume {volume}%{' '}
-                                    <input
-                                        name="volume"
-                                        type="range"
-                                        min="0"
-                                        max="100"
-                                        value={volume}
-                                        onChange={(e) =>
-                                            setVolume(Number(e.target.value))
+                                        role="switch"
+                                        checked={autoplay}
+                                        onChange={(event) =>
+                                            setAutoplay(
+                                                event.currentTarget.checked,
+                                            )
                                         }
                                     />
+                                    <span
+                                        aria-hidden="true"
+                                        className="flex h-6 w-11 shrink-0 items-center rounded-full border border-current bg-transparent p-0.5 peer-checked:justify-end peer-checked:bg-(--myvibe-button-background) peer-checked:text-(--myvibe-button-text) peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 after:size-4 after:rounded-full after:bg-current"
+                                    />
+                                    Autoplay when my profile opens
                                 </label>
+                                <p className="myvibe-muted text-xs leading-relaxed">
+                                    {track?.youtubeId
+                                        ? 'The compact floating video player opens automatically. Visitors can press play if their browser blocks autoplay. For a record-only soundtrack, choose an MP3 or direct audio file.'
+                                        : 'Audio plays through the small floating record. Visitors can tap it to play if their browser blocks autoplay.'}
+                                </p>
                             </div>
-                            <p className="text-xs">
-                                Audio playlists skip YouTube videos.
-                            </p>
-                        </>
+                            {!track?.youtubeId && (
+                                <>
+                                    <div className="grid min-w-0 gap-3 text-sm sm:flex sm:flex-wrap sm:gap-4">
+                                        <label className="flex items-center gap-2">
+                                            <input
+                                                name="repeat"
+                                                type="checkbox"
+                                                defaultChecked={
+                                                    soundtrack?.repeat
+                                                }
+                                                value="1"
+                                            />{' '}
+                                            Repeat
+                                        </label>
+                                        <label className="flex min-w-0 flex-wrap items-center gap-2">
+                                            <span className="shrink-0">
+                                                Volume {volume}%
+                                            </span>
+                                            <input
+                                                name="volume"
+                                                type="range"
+                                                min="0"
+                                                max="100"
+                                                value={volume}
+                                                className="min-w-0 flex-1 sm:flex-none"
+                                                onChange={(e) =>
+                                                    setVolume(
+                                                        Number(e.target.value),
+                                                    )
+                                                }
+                                            />
+                                        </label>
+                                    </div>
+                                    <p className="myvibe-muted text-xs">
+                                        Audio playlists skip YouTube videos.
+                                    </p>
+                                </>
+                            )}
+                        </div>
                     )}
                     <Errors errors={errors} />
                     <div className="flex items-center gap-3">
@@ -414,119 +438,301 @@ function Settings({ soundtrack, playlists }: Props) {
     );
 }
 
+function PlaylistCard({
+    playlist,
+    mobile,
+}: {
+    playlist: Playlist;
+    mobile: boolean;
+}) {
+    const [expanded, setExpanded] = useState(false);
+    const showTracks = !mobile || expanded;
+
+    return (
+        <Card
+            title={playlist.name}
+            action={
+                mobile && playlist.tracks.length > 0 ? (
+                    <button
+                        type="button"
+                        aria-expanded={expanded}
+                        aria-controls={`music-playlist-${playlist.id}`}
+                        onClick={() => setExpanded((open) => !open)}
+                        className="myvibe-secondary inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold"
+                    >
+                        {expanded ? 'Hide songs' : 'Show songs'}
+                        {expanded ? (
+                            <ChevronUp size={15} aria-hidden="true" />
+                        ) : (
+                            <ChevronDown size={15} aria-hidden="true" />
+                        )}
+                    </button>
+                ) : undefined
+            }
+        >
+            <p className="myvibe-muted text-sm">
+                {playlist.isPublic ? 'Public' : 'Private'}{' '}
+                <span className="md:hidden">
+                    · {playlist.tracks.length}{' '}
+                    {playlist.tracks.length === 1 ? 'song' : 'songs'}
+                </span>
+                {playlist.description && (
+                    <span className="block md:inline">
+                        {' '}
+                        {playlist.description}
+                    </span>
+                )}
+            </p>
+            <ol
+                id={`music-playlist-${playlist.id}`}
+                className={showTracks ? 'mt-3 grid min-w-0 gap-3' : 'hidden'}
+            >
+                {showTracks &&
+                    playlist.tracks.map((track) => (
+                        <li
+                            className="myvibe-inset min-w-0 p-3 wrap-anywhere"
+                            key={track.id}
+                        >
+                            <p className="font-bold">
+                                {track.title}
+                                {track.artist && ' · ' + track.artist}
+                            </p>
+                            <TrackPlayer track={track} />
+                            <Form
+                                action={destroy(track.id)}
+                                options={{ preserveScroll: true }}
+                                onBefore={() =>
+                                    window.confirm(
+                                        'Remove this song from the playlist?',
+                                    )
+                                }
+                            >
+                                <button className="mt-2 text-xs underline">
+                                    Remove song
+                                </button>
+                            </Form>
+                        </li>
+                    ))}
+            </ol>
+        </Card>
+    );
+}
+
 export default function Music(props: Props) {
     const { playlists, soundtrack } = props;
     const user = usePage().props.auth.user;
+    const mobile = useIsMobile();
+    const [activeTab, setActiveTab] = useState<MusicTab>('soundtrack');
+    const [creatingPlaylist, setCreatingPlaylist] = useState(false);
+
     return (
         <SocialPage title="Your music">
-            <Card title="Profile soundtrack">
-                <p className="mb-3 text-sm">
-                    {soundtrack
-                        ? 'On your profile: ' +
-                          (soundtrack.trackId
-                              ? soundtrack.tracks[0].title
-                              : 'Audio playlist')
-                        : 'Add a song below or choose from a public playlist.'}{' '}
-                    {typeof user?.username === 'string' && (
-                        <Link
-                            className="myvibe-link underline"
-                            href={show(user.username)}
+            <div
+                className="myvibe-panel grid grid-cols-3 gap-1 rounded-xl p-1! md:hidden"
+                role="tablist"
+                aria-label="Music sections"
+                onKeyDown={(event) => {
+                    if (
+                        !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                            event.key,
+                        )
+                    )
+                        return;
+                    event.preventDefault();
+                    const index = musicTabs.findIndex(
+                        (tab) => tab.id === activeTab,
+                    );
+                    const next =
+                        event.key === 'Home'
+                            ? musicTabs[0]
+                            : event.key === 'End'
+                              ? musicTabs[musicTabs.length - 1]
+                              : musicTabs[
+                                    (index +
+                                        (event.key === 'ArrowRight' ? 1 : -1) +
+                                        musicTabs.length) %
+                                        musicTabs.length
+                                ];
+                    setActiveTab(next.id);
+                    event.currentTarget
+                        .querySelector<HTMLButtonElement>(
+                            `#music-tab-${next.id}`,
+                        )
+                        ?.focus();
+                }}
+            >
+                {musicTabs.map(({ id, label, icon: Icon }) => (
+                    <button
+                        key={id}
+                        id={`music-tab-${id}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === id}
+                        aria-controls={
+                            id === 'soundtrack'
+                                ? 'music-soundtrack-panel'
+                                : 'music-library-panel'
+                        }
+                        tabIndex={activeTab === id ? 0 : -1}
+                        onClick={() => setActiveTab(id)}
+                        className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2.5 text-xs font-bold ${activeTab === id ? 'myvibe-primary' : 'myvibe-secondary'}`}
+                    >
+                        <Icon size={18} aria-hidden="true" />
+                        {label}
+                    </button>
+                ))}
+            </div>
+            <section
+                id="music-soundtrack-panel"
+                role={mobile ? 'tabpanel' : undefined}
+                aria-labelledby={mobile ? 'music-tab-soundtrack' : undefined}
+                className={
+                    activeTab === 'soundtrack'
+                        ? 'block min-w-0'
+                        : 'hidden min-w-0 md:block'
+                }
+            >
+                <Card title="Profile soundtrack">
+                    <p className="mb-3 text-sm">
+                        {soundtrack
+                            ? 'On your profile: ' +
+                              (soundtrack.trackId
+                                  ? (soundtrack.tracks[0]?.title ??
+                                    'Selected song')
+                                  : 'Audio playlist')
+                            : 'Add a song or choose from a public playlist.'}{' '}
+                        {typeof user?.username === 'string' && (
+                            <Link
+                                className="myvibe-link underline"
+                                href={show(user.username)}
+                            >
+                                View profile
+                            </Link>
+                        )}
+                    </p>
+                    <Settings
+                        key={JSON.stringify([
+                            soundtrack?.playlistId,
+                            soundtrack?.trackId,
+                        ])}
+                        {...props}
+                    />
+                </Card>
+            </section>
+            <section
+                id="music-library-panel"
+                role={mobile ? 'tabpanel' : undefined}
+                aria-labelledby={mobile ? `music-tab-${activeTab}` : undefined}
+                className={`${activeTab === 'soundtrack' ? 'hidden md:grid' : 'grid'} min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]`}
+            >
+                <div className="grid min-w-0 content-start gap-5">
+                    <div
+                        className={
+                            activeTab === 'add'
+                                ? 'min-w-0'
+                                : 'hidden min-w-0 md:block'
+                        }
+                    >
+                        <AddSong {...props} />
+                    </div>
+                    <div
+                        className={
+                            activeTab === 'playlists'
+                                ? 'min-w-0'
+                                : 'hidden min-w-0 md:block'
+                        }
+                    >
+                        <div className="myvibe-panel mb-3 flex items-center justify-between gap-2 rounded-xl p-3 md:hidden">
+                            <h2 className="text-base font-bold">
+                                Your playlists
+                            </h2>
+                            <button
+                                type="button"
+                                aria-expanded={creatingPlaylist}
+                                aria-controls="music-new-playlist"
+                                onClick={() =>
+                                    setCreatingPlaylist((open) => !open)
+                                }
+                                className="myvibe-secondary inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-2 text-xs font-bold"
+                            >
+                                {creatingPlaylist ? (
+                                    <ChevronUp size={16} aria-hidden="true" />
+                                ) : (
+                                    <Plus size={16} aria-hidden="true" />
+                                )}
+                                {creatingPlaylist ? 'Close' : 'New playlist'}
+                            </button>
+                        </div>
+                        <div
+                            id="music-new-playlist"
+                            className={
+                                creatingPlaylist
+                                    ? 'block min-w-0'
+                                    : 'hidden min-w-0 md:block'
+                            }
                         >
-                            View profile
-                        </Link>
-                    )}
-                </p>
-                <Settings
-                    key={JSON.stringify([
-                        soundtrack?.playlistId,
-                        soundtrack?.trackId,
-                    ])}
-                    {...props}
-                />
-            </Card>
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-                <div className="grid content-start gap-5">
-                    <AddSong {...props} />
-                    <Card title="New playlist">
-                        <Form
-                            action={createPlaylist()}
-                            resetOnSuccess
-                            options={{ preserveScroll: true }}
-                            className="grid gap-3"
-                        >
-                            {({ errors }) => (
-                                <>
-                                    <Field
-                                        label="Playlist name"
-                                        name="name"
-                                        required
-                                        maxLength={100}
-                                    />
-                                    <Field
-                                        label="Description"
-                                        name="description"
-                                    />
-                                    <label className="flex gap-2 text-sm">
-                                        <input
-                                            type="hidden"
-                                            name="is_public"
-                                            value="0"
-                                        />
-                                        <input
-                                            type="checkbox"
-                                            name="is_public"
-                                            value="1"
-                                            defaultChecked
-                                        />{' '}
-                                        Show on my profile
-                                    </label>
-                                    <Errors errors={errors} />
-                                    <Submit>Create playlist</Submit>
-                                </>
-                            )}
-                        </Form>
-                    </Card>
+                            <Card title="New playlist">
+                                <Form
+                                    action={createPlaylist()}
+                                    resetOnSuccess
+                                    options={{ preserveScroll: true }}
+                                    onSuccess={() => setCreatingPlaylist(false)}
+                                    className="grid gap-3"
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <Field
+                                                label="Playlist name"
+                                                name="name"
+                                                required
+                                                maxLength={100}
+                                            />
+                                            <Field
+                                                label="Description"
+                                                name="description"
+                                            />
+                                            <label className="flex gap-2 text-sm">
+                                                <input
+                                                    type="hidden"
+                                                    name="is_public"
+                                                    value="0"
+                                                />
+                                                <input
+                                                    type="checkbox"
+                                                    name="is_public"
+                                                    value="1"
+                                                    defaultChecked
+                                                />{' '}
+                                                Show on my profile
+                                            </label>
+                                            <Errors errors={errors} />
+                                            <Submit disabled={processing}>
+                                                Create playlist
+                                            </Submit>
+                                        </>
+                                    )}
+                                </Form>
+                            </Card>
+                        </div>
+                    </div>
                 </div>
-                <div className="grid content-start gap-5">
+                <div
+                    className={`${activeTab === 'playlists' ? 'grid' : 'hidden md:grid'} min-w-0 content-start gap-5`}
+                >
                     {!playlists.length && (
                         <Card title="Playlists">
                             Your songs will appear here.
                         </Card>
                     )}
-                    {playlists.map((p) => (
-                        <Card key={p.id} title={p.name}>
-                            <p className="text-sm">
-                                {p.isPublic ? 'Public' : 'Private'}{' '}
-                                {p.description}
-                            </p>
-                            <ol className="mt-3 grid gap-3">
-                                {p.tracks.map((t) => (
-                                    <li className="myvibe-inset p-3" key={t.id}>
-                                        <p className="font-bold">
-                                            {t.title}
-                                            {t.artist && ' · ' + t.artist}
-                                        </p>
-                                        <TrackPlayer track={t} />
-                                        <Form
-                                            action={destroy(t.id)}
-                                            options={{ preserveScroll: true }}
-                                            onBefore={() =>
-                                                window.confirm(
-                                                    'Remove this song from the playlist?',
-                                                )
-                                            }
-                                        >
-                                            <button className="mt-2 text-xs underline">
-                                                Remove song
-                                            </button>
-                                        </Form>
-                                    </li>
-                                ))}
-                            </ol>
-                        </Card>
+                    {playlists.map((playlist) => (
+                        <PlaylistCard
+                            key={playlist.id}
+                            playlist={playlist}
+                            mobile={mobile}
+                        />
                     ))}
                 </div>
-            </div>
+            </section>
         </SocialPage>
     );
 }

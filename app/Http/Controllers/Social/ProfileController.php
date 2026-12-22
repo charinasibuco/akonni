@@ -257,11 +257,8 @@ class ProfileController extends Controller
                     'avatarUrl' => $friend->avatarUrl(),
                 ]),
             'visitors' => $isOwner && $user->show_profile_visits
-                ? ProfileVisit::query()
+                ? ProfileVisit::visibleFor($user)
                     ->with('visitorUser:id,name,username,avatar_path')
-                    ->where('profile_user_id', $user->id)
-                    ->whereHas('visitorUser', fn ($query) => $query->whereNotNull('share_profile_visits_from')
-                        ->whereColumn('profile_visits.visited_at', '>=', 'users.share_profile_visits_from'))
                     ->latest('visited_at')
                     ->limit(12)
                     ->get()

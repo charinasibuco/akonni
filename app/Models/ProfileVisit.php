@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\ProfileVisitFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +25,14 @@ class ProfileVisit extends Model
     public function visitorUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'visitor_user_id');
+    }
+
+    /** @return Builder<ProfileVisit> */
+    public static function visibleFor(User $owner): Builder
+    {
+        return static::query()->where('profile_user_id', $owner->id)
+            ->whereHas('visitorUser', fn ($query) => $query->whereNotNull('share_profile_visits_from')
+                ->whereColumn('profile_visits.visited_at', '>=', 'users.share_profile_visits_from'));
     }
 
     protected function casts(): array

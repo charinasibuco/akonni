@@ -218,17 +218,18 @@ it('counts only incoming unread messages and keeps notification reads separate',
     $this->actingAs($sender)->post(route('messages.store', $recipient), ['body' => 'Hello'])->assertRedirect();
     $this->get(route('messages.show', $recipient))->assertInertia(fn (Assert $page) => $page
         ->where('messages.0.isMine', true)->where('messages.0.readAt', null));
-    $this->getJson(route('notifications.counts'))->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 0]);
+    $this->getJson(route('notifications.counts'))->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 0, 'profileVisits' => 0]);
     $recipient->notify(new SocialActivityNotification('friend_request', $sender, 'New request'));
     $this->actingAs($recipient)->getJson(route('notifications.counts'))->assertExactJson([
         'messages' => 1,
         'latest' => DirectMessage::query()->sole()->id,
         'notifications' => 2,
+        'profileVisits' => 0,
     ]);
     $this->get(route('messages.show', $sender))->assertOk();
-    $this->getJson(route('notifications.counts'))->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 2]);
+    $this->getJson(route('notifications.counts'))->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 2, 'profileVisits' => 0]);
     $this->patch(route('notifications.read'))->assertRedirect();
-    $this->getJson(route('notifications.counts'))->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 0]);
+    $this->getJson(route('notifications.counts'))->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 0, 'profileVisits' => 0]);
     $message = DirectMessage::query()->sole();
     expect($message->read_at)->not->toBeNull();
     $this->actingAs($sender)->get(route('messages.show', $recipient))->assertInertia(fn (Assert $page) => $page
@@ -828,8 +829,38 @@ it('shares visits by default for a new account', function () {
     expect($owner->notifications()->sole()->data['activity'])->toBe('profile_visit');
 });
 
+it('counts new profile visits and clears only those notifications when visitors are opened', function () {
+    $this->patchJson(route('notifications.profile-visits.read'))->assertUnauthorized();
+    [$owner, $viewer, $anotherVisitor] = User::factory()->count(3)->create();
+    $owner->refresh();
+    $profile = route('profiles.show', $owner->username);
+
+    $this->actingAs($viewer)->get($profile)->assertOk();
+    $this->actingAs($anotherVisitor)->get($profile)->assertOk();
+    $owner->notify(new SocialActivityNotification('friend_request', $viewer, 'A separate notification'));
+
+    $this->actingAs($owner)->getJson(route('notifications.counts'))
+        ->assertJsonPath('profileVisits', 2)
+        ->assertJsonPath('notifications', 3);
+
+    $this->from($profile)->patch(route('notifications.profile-visits.read'))->assertRedirect($profile);
+    $this->getJson(route('notifications.counts'))
+        ->assertJsonPath('profileVisits', 0)
+        ->assertJsonPath('notifications', 1);
+    expect($owner->unreadNotifications()->sole()->data['activity'])->toBe('friend_request');
+    $this->assertDatabaseCount('profile_visits', 2);
+
+    $this->travel(6)->minutes();
+    $this->actingAs($viewer)->get($profile)->assertOk();
+    $this->actingAs($owner)->getJson(route('notifications.counts'))->assertJsonPath('profileVisits', 1);
+    $owner->update(['show_profile_visits' => false]);
+    $this->actingAs($owner->fresh())->getJson(route('notifications.counts'))->assertJsonPath('profileVisits', 0);
+    $this->actingAs($anotherVisitor)->patch(route('notifications.profile-visits.read'))->assertRedirect();
+    expect($owner->unreadNotifications()->where('data->activity', 'profile_visit')->count())->toBe(1);
+});
+
 it('respects disabled visit sharing and skips background previews', function () {
-    $owner = User::factory()->create();
+    $owner = User::factory()->create(['show_profile_visits' => true]);
     $viewer = User::factory()->create(['share_profile_visits_from' => null]);
     $profile = route('profiles.show', $owner->username);
     $setting = route('profile-settings.visit-sharing');
@@ -858,7 +889,7 @@ it('respects disabled visit sharing and skips background previews', function () 
         ->where('notifications.0.data.actor_id', $viewer->id)
         ->where('notifications.0.data.message', $viewer->name.' visited your profile.')
         ->where('notifications.0.data.url', route('profiles.show', $viewer->username)));
-    $this->getJson(route('notifications.counts'))->assertOk()->assertJsonPath('notifications', 1);
+    $this->getJson(route('notifications.counts'))->assertOk()->assertJsonPath('notifications', 1)->assertJsonPath('profileVisits', 1);
     expect($viewer->notifications()->count())->toBe(0);
 
     $this->actingAs($viewer->fresh())->patch($setting, ['share_profile_visits' => false])->assertSessionHasNoErrors();
@@ -866,6 +897,7 @@ it('respects disabled visit sharing and skips background previews', function () 
     $this->actingAs($viewer->fresh())->get($profile)->assertOk();
     $getVisitors()->assertInertia(fn (Assert $page) => $page->has('visitors', 0));
     expect($owner->notifications()->count())->toBe(1);
+    $this->getJson(route('notifications.counts'))->assertJsonPath('profileVisits', 0);
 });
 
 it('groups quick repeat profile visits and respects the profile owner’s privacy', function () {

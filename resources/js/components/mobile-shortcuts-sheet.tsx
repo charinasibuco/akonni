@@ -14,11 +14,13 @@ export default function MobileShortcutsSheet({
     items,
     variant = 'bar',
     triggerLabel,
+    active = false,
 }: {
     title: string;
     items: Shortcut[];
     variant?: 'bar' | 'tab';
     triggerLabel?: string;
+    active?: boolean;
 }) {
     const sheet = useRef<HTMLDialogElement>(null);
     const heading = useId();
@@ -27,17 +29,12 @@ export default function MobileShortcutsSheet({
     }
 
     return (
-        <div
-            className={
-                variant === 'tab'
-                    ? 'contents'
-                    : 'mobile-shortcuts'
-            }
-        >
+        <div className={variant === 'tab' ? 'contents' : 'mobile-shortcuts'}>
             {variant === 'tab' ? (
                 <button
                     type="button"
                     aria-haspopup="dialog"
+                    aria-current={active ? 'location' : undefined}
                     onClick={() => sheet.current?.showModal()}
                 >
                     {triggerLabel ?? 'Extras'}

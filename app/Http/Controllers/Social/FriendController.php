@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Models\UserBlock;
 use App\Notifications\SocialActivityNotification;
 use App\Services\FriendDirectory;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +43,7 @@ class FriendController extends Controller
 
         $friendIds = $directory->friendIds($viewer);
         $findFriends = $request->boolean('find_friends');
-        $matches = $this->excludeOfficialAccount($directory->visibleUsers($viewer, $friendIds))
+        $matches = $directory->excludeOfficialAccount($directory->visibleUsers($viewer, $friendIds))
             ->where('id', '<>', $viewer->id)
             ->when($request->boolean('friends_only'), fn ($query) => $query->whereIn('id', $friendIds))
             ->when($findFriends, fn ($query) => $query
@@ -67,7 +66,7 @@ class FriendController extends Controller
         ], 200, ['Cache-Control' => 'private, no-store']);
     }
 
-    public function index(Request $request): Response
+    public function index(Request $request, FriendDirectory $directory): Response
     {
         $user = $request->user();
         $friendships = Friendship::query()
@@ -123,7 +122,7 @@ class FriendController extends Controller
             ->where('blocked_id', $user->id)
             ->pluck('blocker_id');
 
-        $suggestions = $this->excludeOfficialAccount(User::query())
+        $suggestions = $directory->excludeOfficialAccount(User::query())
             ->where('id', '<>', $user->id)
             ->whereNotIn('id', $friendIds->merge($outgoing->pluck('id'))->merge($incoming->pluck('id'))->merge($blockedIds)->merge($blockedByIds)->unique())
             ->inRandomOrder()
@@ -140,19 +139,6 @@ class FriendController extends Controller
             'outgoingRequests' => $outgoing,
             'suggestions' => $suggestions,
         ]);
-    }
-
-    /**
-     * @param  Builder<User>  $users
-     * @return Builder<User>
-     */
-    private function excludeOfficialAccount(Builder $users): Builder
-    {
-        $accountId = (int) config('daily-dose.account_id');
-
-        return $accountId
-            ? $users->where('id', '<>', $accountId)
-            : $users->whereRaw('lower(username) <> ?', ['akonni']);
     }
 
     public function store(Request $request, User $user): RedirectResponse

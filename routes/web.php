@@ -112,6 +112,7 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('throttle:30,1')
         ->name('profiles.theme-love');
 
+    Route::get('/friend-notes', [TestimonialController::class, 'create'])->name('testimonials.create');
     Route::post('/testimonials/{user}', [TestimonialController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('testimonials.store');
@@ -159,6 +160,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/counts', [NotificationController::class, 'counts'])->name('notifications.counts');
     Route::patch('/notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');
+    Route::patch('/notifications/profile-visits/read', [NotificationController::class, 'markProfileVisitsRead'])->name('notifications.profile-visits.read');
 
     Route::post('/content-reports', [ReportController::class, 'store'])
         ->middleware('throttle:10,1')

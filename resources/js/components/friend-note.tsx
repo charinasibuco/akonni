@@ -27,6 +27,7 @@ import { reactions, reactionTypes, type Reaction } from '@/lib/reactions';
 import {
     comment as commentOnNote,
     react as reactToNote,
+    store as storeFriendNote,
 } from '@/routes/testimonials';
 import { isDesktopSubmitKey } from '@/lib/text-input';
 import { Person, Submit } from '@/pages/social/ui';
@@ -168,26 +169,37 @@ export function NotebookBinding({ count = 9 }: { count?: number }) {
 export function FriendNoteComposer({
     profileId,
     profileName,
+    defaultPrompt = null,
     onSent,
 }: {
-    profileId: number;
-    profileName: string;
+    profileId?: number;
+    profileName?: string;
+    defaultPrompt?: FriendNotePromptKey | null;
     onSent?: () => void;
 }) {
     const isMobile = useIsMobile();
     const field = useRef<HTMLTextAreaElement>(null);
+    const initialPrompt = findFriendNotePrompt(defaultPrompt);
+    const initialBody = initialPrompt
+        ? `${initialPrompt.starter.trimEnd()}\n`
+        : '';
     const {
         body,
         setBody,
         selectedPrompt,
         pickPrompt: selectPrompt,
         reset,
-    } = usePromptDraft();
+    } = usePromptDraft(initialBody, initialPrompt?.key ?? null);
     const [showMore, setShowMore] = useState(false);
     const [image, setImage] = useState<File | null>(null);
     const [imagePending, setImagePending] = useState(false);
 
     const activePrompt = findFriendNotePrompt(selectedPrompt);
+    const hasNoteText =
+        body.trim() !== '' && body.trim() !== activePrompt?.starter.trim();
+    const canSend = Boolean(
+        profileId && (hasNoteText || image) && !imagePending,
+    );
     const visiblePrompts = showMore
         ? friendNotePrompts
         : friendNotePrompts.filter((prompt) => prompt.featured);
@@ -209,7 +221,14 @@ export function FriendNoteComposer({
                         Friend Note
                     </h2>
                     <p className="myvibe-muted text-xs">
-                        Pinned on {profileName}&rsquo;s profile after approval
+                        {profileName ? (
+                            <>
+                                Pinned on {profileName}&rsquo;s profile after
+                                approval
+                            </>
+                        ) : (
+                            'Choose or search for a friend to send your note.'
+                        )}
                     </p>
                 </div>
             </div>
@@ -252,17 +271,17 @@ export function FriendNoteComposer({
             </div>
 
             <Form
-                action={`/testimonials/${profileId}`}
+                action={profileId ? storeFriendNote(profileId) : undefined}
                 method="post"
                 transform={(data) => ({
                     ...data,
                     ...(selectedPrompt ? { prompt: selectedPrompt } : {}),
                     ...(image ? { image } : {}),
                 })}
-                onBefore={() => !imagePending}
+                onBefore={() => canSend}
                 options={{ preserveScroll: true }}
                 onSuccess={() => {
-                    reset();
+                    reset(initialBody, initialPrompt?.key ?? null);
                     setImage(null);
                     onSent?.();
                 }}
@@ -281,20 +300,19 @@ export function FriendNoteComposer({
                             rows={4}
                             required={!image}
                             onKeyDown={(event) => {
-                                if (!isDesktopSubmitKey(event, isMobile))
+                                if (
+                                    !profileId ||
+                                    !isDesktopSubmitKey(event, isMobile)
+                                )
                                     return;
                                 event.preventDefault();
-                                if (
-                                    !processing &&
-                                    !imagePending &&
-                                    !event.repeat
-                                ) {
+                                if (!processing && canSend && !event.repeat) {
                                     event.currentTarget.form?.requestSubmit();
                                 }
                             }}
                             placeholder={
                                 activePrompt?.placeholder ??
-                                `Pick a prompt above or write a note for ${profileName}…`
+                                `Pick a prompt above or write a note for ${profileName ?? 'your friend'}…`
                             }
                             style={
                                 activePrompt?.background ??
@@ -308,7 +326,9 @@ export function FriendNoteComposer({
                                 onChange={setImage}
                                 onPreparing={setImagePending}
                             />
-                            <Submit>Send note</Submit>
+                            <Submit disabled={!canSend || processing}>
+                                Send note
+                            </Submit>
                         </div>
                         {(errors.body || errors.image || errors.prompt) && (
                             <p role="alert" className="text-sm">

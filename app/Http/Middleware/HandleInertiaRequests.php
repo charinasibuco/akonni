@@ -69,6 +69,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
                 'avatarUrl' => $user?->avatarUrl(),
                 'sharesProfileVisits' => $user?->share_profile_visits_from !== null,
+                'showsProfileVisits' => $user?->show_profile_visits ?? false,
             ],
             'profilePanel' => fn () => $section && $user ? [
                 'section' => $section,

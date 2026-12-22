@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Social;
 
 use App\Http\Controllers\Controller;
 use App\Models\DirectMessage;
+use App\Models\ProfileVisit;
 use App\Models\User;
 use App\Services\FriendDirectory;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,6 +30,9 @@ class NotificationController extends Controller
             'messages' => (int) $inbox->total,
             'latest' => (int) $inbox->latest,
             'notifications' => $user->unreadNotifications()->count(),
+            'profileVisits' => $user->show_profile_visits
+                ? $this->unreadProfileVisits($user)->count()
+                : 0,
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -59,5 +64,22 @@ class NotificationController extends Controller
         $request->user()->unreadNotifications()->update(['read_at' => now()]);
 
         return back();
+    }
+
+    public function markProfileVisitsRead(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if ($user->show_profile_visits) {
+            $this->unreadProfileVisits($user)->update(['read_at' => now()]);
+        }
+
+        return back();
+    }
+
+    private function unreadProfileVisits(User $user): MorphMany
+    {
+        return $user->unreadNotifications()
+            ->where('data->activity', 'profile_visit')
+            ->whereIn('data->actor_id', ProfileVisit::visibleFor($user)->select('visitor_user_id'));
     }
 }

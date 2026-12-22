@@ -10,6 +10,38 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
+it('lists only eligible friends on the dedicated Friend Note composer and sends notes from it', function () {
+    [$author, $friend, $pending, $blocked, $stranger, $official] = User::factory()->count(6)->create();
+    config(['daily-dose.account_id' => $official->id]);
+
+    Friendship::factory()->create(['requester_id' => $friend->id, 'addressee_id' => $author->id, 'status' => 'accepted']);
+    Friendship::factory()->create(['requester_id' => $author->id, 'addressee_id' => $pending->id]);
+    Friendship::factory()->create(['requester_id' => $author->id, 'addressee_id' => $blocked->id, 'status' => 'accepted']);
+    Friendship::factory()->create(['requester_id' => $author->id, 'addressee_id' => $official->id, 'status' => 'accepted']);
+    UserBlock::factory()->create(['blocker_id' => $blocked->id, 'blocked_id' => $author->id]);
+
+    $this->actingAs($author)->get(route('testimonials.create'))
+        ->assertInertia(fn (Assert $page) => $page->component('social/friend-notes')
+            ->has('friends', 1)
+            ->where('friends.0.id', $friend->id)
+            ->where('friends.0.name', $friend->name)
+            ->where('friends.0.username', $friend->username));
+
+    $this->actingAs($author)->from(route('testimonials.create'))
+        ->post(route('testimonials.store', $friend), ['body' => 'A favourite memory', 'prompt' => 'core_memory'])
+        ->assertRedirect(route('testimonials.create'));
+
+    $this->assertDatabaseHas('testimonials', [
+        'author_id' => $author->id,
+        'profile_user_id' => $friend->id,
+        'body' => 'A favourite memory',
+        'prompt' => 'core_memory',
+        'status' => 'pending',
+    ]);
+
+    $this->actingAs($author)->post(route('testimonials.store', $stranger), ['body' => 'A note'])->assertForbidden();
+});
+
 it('allows visitors to toggle love on an active profile theme and notifies the owner', function () {
     [$owner, $visitor] = User::factory()->count(2)->create();
     $theme = ProfileTheme::factory()->create([

@@ -7,6 +7,7 @@ type Inbox = {
     messages: number;
     notifications: number;
     latest: number;
+    profileVisits: number;
 };
 
 function chime(context: AudioContext) {

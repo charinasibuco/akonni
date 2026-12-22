@@ -308,6 +308,26 @@ export function getProfileThemeStyle(
     const darkCover =
         theme.appearance === 'dark' ||
         (theme.appearance !== 'light' && surface < 0.179);
+    const darkWelcomeArt =
+        darkCover ||
+        (typeof theme.background_image === 'string' &&
+            /\/(rock-rebel|skull-rebel|gothic-rose|emo-glow)\.webp$/.test(
+                theme.background_image,
+            ));
+    const [primaryRed, primaryGreen, primaryBlue] = channels(primary);
+    const defaultWelcomeArt =
+        !theme.preset_slug &&
+        accent.toLowerCase() === '#7354b8' &&
+        ['#514a88', '#7354b8'].includes(primary.toLowerCase());
+    const colorfulWelcomeArt =
+        primaryRed > primaryGreen + 16 && primaryBlue > primaryGreen + 12;
+    const welcomeArt = darkWelcomeArt
+        ? { image: 'actions-dark', opacity: '0.35' }
+        : defaultWelcomeArt
+          ? { image: 'actions-default', opacity: '0.72' }
+          : colorfulWelcomeArt
+            ? { image: 'actions', opacity: '0.8' }
+            : { image: 'actions-neutral', opacity: '0.42' };
     const tint = mixNeutral(panel, darkCover ? 0 : 255, 0.25);
     // Test against the brightest or darkest possible photo behind the gradient.
     const strength = darkCover ? 0.84 : 0.8;
@@ -432,6 +452,10 @@ export function getProfileThemeStyle(
         '--logo-face': contrastingInk(luminance(smiley)),
         '--myvibe-accent-color': accent,
         '--myvibe-primary-color': primary,
+        '--myvibe-welcome-art-image': `url('/images/welcome/${welcomeArt.image}.webp')`,
+        '--myvibe-welcome-art-opacity': welcomeArt.opacity,
+        '--myvibe-welcome-sky-opacity':
+            darkWelcomeArt || defaultWelcomeArt ? '0.28' : '0.54',
         '--myvibe-link-color': link,
         '--myvibe-button-background': buttonBackground,
         '--myvibe-button-text': buttonText,

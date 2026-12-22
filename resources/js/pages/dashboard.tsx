@@ -4,7 +4,9 @@ import PostActions from '@/components/post-actions';
 import { DailyDoseMessage, type DailyDose } from '@/components/daily-dose';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
 import { index as albumsIndex } from '@/routes/albums';
+import { create as createFriendNote } from '@/routes/testimonials';
 import { index as musicIndex } from '@/routes/music';
+import { index as messagesIndex } from '@/routes/messages';
 import { index as notificationsIndex } from '@/routes/notifications';
 import { edit as customize } from '@/routes/profile-themes';
 import { show } from '@/routes/profiles';
@@ -12,6 +14,7 @@ import { getFeedPostThemeStyle } from '@/lib/profile-theme';
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     Bell,
+    ChevronRight,
     Eye,
     Heart,
     Images,
@@ -136,9 +139,7 @@ function FeedPost({
                                 ref={soundtrackTrigger}
                                 type="button"
                                 className="myvibe-secondary feed-soundtrack-toggle grid size-9 shrink-0 place-items-center rounded-lg"
-                                aria-label={
-                                    `${playing ? 'Stop' : 'Play'} ${post.author.name}’s soundtrack`
-                                }
+                                aria-label={`${playing ? 'Stop' : 'Play'} ${post.author.name}’s soundtrack`}
                                 aria-pressed={playing}
                                 title={
                                     muted
@@ -177,9 +178,7 @@ function FeedPost({
                                         compact
                                         label={`${post.author.name}'s soundtrack`}
                                         startOnMount
-                                        onPlaybackChange={
-                                            setSoundtrackPlaying
-                                        }
+                                        onPlaybackChange={setSoundtrackPlaying}
                                     />
                                 </div>
                             )}
@@ -222,7 +221,6 @@ export default function Dashboard({
     onlineFriendCount = onlineFriends.length,
     friendCount = 0,
     unreadNotifications = 0,
-    hasCustomizedProfile = false,
 }: {
     pendingInvitations?: DashboardInvitation[];
     activity?: Activity[];
@@ -231,7 +229,6 @@ export default function Dashboard({
     onlineFriendCount?: number;
     friendCount?: number;
     unreadNotifications?: number;
-    hasCustomizedProfile?: boolean;
 }) {
     const [showInvitations, setShowInvitations] = useState(
         pendingInvitations.length > 0,
@@ -246,6 +243,49 @@ export default function Dashboard({
     }, [muted]);
 
     const username = (auth.user as { username?: string }).username;
+    const [now, setNow] = useState(() => new Date());
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(new Date()), 60_000);
+        return () => window.clearInterval(timer);
+    }, []);
+    const hour = now.getHours();
+    const timeOfDay =
+        hour < 5
+            ? 'night'
+            : hour < 11
+              ? 'morning'
+              : hour < 17
+                ? 'afternoon'
+                : hour < 20
+                  ? 'evening'
+                  : 'night';
+    const greetings = {
+        morning: [
+            'A fresh morning for you',
+            'Make this lovely day yours',
+            'Here comes a little sunshine',
+        ],
+        afternoon: [
+            'Make this afternoon yours',
+            'A little time for your world',
+            'There is magic in the little moments',
+        ],
+        evening: [
+            'Set the mood for this evening',
+            'Time to unwind',
+            'Make room for a little joy',
+        ],
+        night: [
+            'The night is yours',
+            'A quiet moment under the stars',
+            'Let your world glow tonight',
+        ],
+    };
+    const dailyIndex = Math.floor(
+        Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000,
+    );
+    const greeting =
+        greetings[timeOfDay][dailyIndex % greetings[timeOfDay].length];
     return (
         <>
             <Head title="Home" />
@@ -256,40 +296,100 @@ export default function Dashboard({
             />
             <div className="akonni-home myvibe-social-content space-y-6">
                 <section className="myvibe-panel myvibe-dashboard-heading rounded-[2rem] p-4 shadow-sm sm:p-7">
-                    <p className="myvibe-muted text-xs font-bold tracking-widest">
-                        WELCOME BACK TO YOUR SPACE
-                    </p>
-                    <h1 className="mt-2 text-3xl font-black sm:text-4xl">
-                        Hey, {auth.user.name.split(' ')[0]}.
-                    </h1>
-                    <p className="myvibe-muted mt-2 hidden max-w-xl sm:block">
-                        Catch up with your people, leave a shoutout, and make
-                        your profile feel like you.
-                    </p>
-                    <div className="mt-5 flex flex-wrap gap-3">
-                        <Link
-                            className="myvibe-primary rounded-full bg-[#ffcf70] px-5 py-2.5 text-sm font-bold text-[#302653]"
-                            href="/friends"
-                        >
-                            Find friends
-                        </Link>
-                        <Link
-                            className="myvibe-secondary dashboard-profile-link rounded-full border px-5 py-2.5 text-sm font-bold"
-                            href={`/members/${username}`}
-                        >
-                            {hasCustomizedProfile
-                                ? 'View your profile'
-                                : 'Build your profile'}
-                        </Link>
+                    <div
+                        className="welcome-sky relative grid min-h-40 grid-cols-[minmax(0,1fr)_auto] items-center overflow-hidden rounded-2xl px-4 py-4 sm:min-h-48 sm:px-7"
+                        data-time={timeOfDay}
+                    >
+                        <div className="relative z-10 min-w-0 py-2">
+                            <h1 className="max-w-lg text-xl leading-tight font-black sm:text-4xl">
+                                {greeting}, {auth.user.name.split(' ')[0]}.
+                            </h1>
+                            <p className="mt-2 max-w-md text-sm leading-relaxed sm:text-base">
+                                A little music, a little love, a moment to make
+                                your own.
+                            </p>
+                        </div>
+                        <span
+                            className="welcome-illustration welcome-sky-art"
+                            data-art={timeOfDay}
+                            aria-hidden="true"
+                        />
                     </div>
+                    <nav
+                        aria-label="Things to do today"
+                        className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+                    >
+                        <a
+                            href="#home-share"
+                            className="welcome-action welcome-action-primary col-span-full flex min-h-20 items-center gap-3 rounded-xl px-3 py-1.5 sm:px-5"
+                        >
+                            <span
+                                className="welcome-illustration welcome-art size-[4.5rem] shrink-0 sm:size-20"
+                                data-art="share"
+                                aria-hidden="true"
+                            />
+                            <span className="font-bold sm:text-lg">
+                                Share your vibe today
+                            </span>
+                            <ChevronRight
+                                className="ml-auto size-5 shrink-0"
+                                aria-hidden="true"
+                            />
+                        </a>
+                        {[
+                            {
+                                label: 'Customize your profile',
+                                href: customize.url(),
+                                art: 'palette',
+                            },
+                            {
+                                label: 'Add a soundtrack',
+                                href: musicIndex.url(),
+                                art: 'headphones',
+                            },
+                            {
+                                label: 'Write a Friend Note',
+                                href: createFriendNote.url(),
+                                art: 'notebook',
+                            },
+                            {
+                                label: 'Message a friend',
+                                href: messagesIndex.url(),
+                                art: 'message',
+                            },
+                        ].map(({ label, href, art }) => (
+                            <Link
+                                key={label}
+                                href={href}
+                                className="welcome-action flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-center text-sm leading-tight font-bold sm:min-h-32"
+                            >
+                                <span
+                                    className="welcome-illustration welcome-art size-16 shrink-0 sm:size-20"
+                                    data-art={art}
+                                    aria-hidden="true"
+                                />
+                                <span>{label}</span>
+                            </Link>
+                        ))}
+                    </nav>
                     {dailyDosePost?.dailyDose && (
                         <section
                             aria-labelledby="daily-dose-heading"
                             className="myvibe-inset mt-5 w-full rounded-2xl p-4 wrap-anywhere"
                         >
-                            <h2 id="daily-dose-heading" className="font-bold">
-                                Daily Dose by Akonni
-                            </h2>
+                            <div className="flex items-center gap-2.5">
+                                <span
+                                    className="welcome-illustration welcome-art size-12 shrink-0"
+                                    data-art="daily-dose"
+                                    aria-hidden="true"
+                                />
+                                <h2
+                                    id="daily-dose-heading"
+                                    className="font-bold"
+                                >
+                                    Daily Dose by Akonni
+                                </h2>
+                            </div>
                             <DailyDoseMessage
                                 dose={dailyDosePost.dailyDose}
                                 body={dailyDosePost.body}
@@ -305,7 +405,7 @@ export default function Dashboard({
                 </section>
                 <div className="grid items-start gap-6 lg:grid-cols-[1.5fr_.8fr]">
                     <div className="space-y-5">
-                        <Card title="Share with your circle">
+                        <Card id="home-share" title="Share with your circle">
                             <PostForm />
                         </Card>
                         <MobileShortcutsSheet

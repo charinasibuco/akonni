@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\NotificationController::index
- * @see app/Http/Controllers/Social/NotificationController.php:34
+ * @see app/Http/Controllers/Social/NotificationController.php:39
  * @route '/notifications'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\NotificationController::index
- * @see app/Http/Controllers/Social/NotificationController.php:34
+ * @see app/Http/Controllers/Social/NotificationController.php:39
  * @route '/notifications'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\NotificationController::index
- * @see app/Http/Controllers/Social/NotificationController.php:34
+ * @see app/Http/Controllers/Social/NotificationController.php:39
  * @route '/notifications'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Social\NotificationController::index
- * @see app/Http/Controllers/Social/NotificationController.php:34
+ * @see app/Http/Controllers/Social/NotificationController.php:39
  * @route '/notifications'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Social\NotificationController::index
- * @see app/Http/Controllers/Social/NotificationController.php:34
+ * @see app/Http/Controllers/Social/NotificationController.php:39
  * @route '/notifications'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Social\NotificationController::index
- * @see app/Http/Controllers/Social/NotificationController.php:34
+ * @see app/Http/Controllers/Social/NotificationController.php:39
  * @route '/notifications'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Social\NotificationController::index
- * @see app/Http/Controllers/Social/NotificationController.php:34
+ * @see app/Http/Controllers/Social/NotificationController.php:39
  * @route '/notifications'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -79,7 +79,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\Social\NotificationController::counts
- * @see app/Http/Controllers/Social/NotificationController.php:17
+ * @see app/Http/Controllers/Social/NotificationController.php:19
  * @route '/notifications/counts'
  */
 export const counts = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -94,7 +94,7 @@ counts.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\NotificationController::counts
- * @see app/Http/Controllers/Social/NotificationController.php:17
+ * @see app/Http/Controllers/Social/NotificationController.php:19
  * @route '/notifications/counts'
  */
 counts.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ counts.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\NotificationController::counts
- * @see app/Http/Controllers/Social/NotificationController.php:17
+ * @see app/Http/Controllers/Social/NotificationController.php:19
  * @route '/notifications/counts'
  */
 counts.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -112,7 +112,7 @@ counts.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Social\NotificationController::counts
- * @see app/Http/Controllers/Social/NotificationController.php:17
+ * @see app/Http/Controllers/Social/NotificationController.php:19
  * @route '/notifications/counts'
  */
 counts.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -122,7 +122,7 @@ counts.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Social\NotificationController::counts
- * @see app/Http/Controllers/Social/NotificationController.php:17
+ * @see app/Http/Controllers/Social/NotificationController.php:19
  * @route '/notifications/counts'
  */
     const countsForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -132,7 +132,7 @@ counts.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Social\NotificationController::counts
- * @see app/Http/Controllers/Social/NotificationController.php:17
+ * @see app/Http/Controllers/Social/NotificationController.php:19
  * @route '/notifications/counts'
  */
         countsForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -141,7 +141,7 @@ counts.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Social\NotificationController::counts
- * @see app/Http/Controllers/Social/NotificationController.php:17
+ * @see app/Http/Controllers/Social/NotificationController.php:19
  * @route '/notifications/counts'
  */
         countsForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -157,7 +157,7 @@ counts.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     counts.form = countsForm
 /**
 * @see \App\Http\Controllers\Social\NotificationController::markAllRead
- * @see app/Http/Controllers/Social/NotificationController.php:57
+ * @see app/Http/Controllers/Social/NotificationController.php:62
  * @route '/notifications/read'
  */
 export const markAllRead = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -172,7 +172,7 @@ markAllRead.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\NotificationController::markAllRead
- * @see app/Http/Controllers/Social/NotificationController.php:57
+ * @see app/Http/Controllers/Social/NotificationController.php:62
  * @route '/notifications/read'
  */
 markAllRead.url = (options?: RouteQueryOptions) => {
@@ -181,7 +181,7 @@ markAllRead.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\NotificationController::markAllRead
- * @see app/Http/Controllers/Social/NotificationController.php:57
+ * @see app/Http/Controllers/Social/NotificationController.php:62
  * @route '/notifications/read'
  */
 markAllRead.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -191,7 +191,7 @@ markAllRead.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => (
 
     /**
 * @see \App\Http\Controllers\Social\NotificationController::markAllRead
- * @see app/Http/Controllers/Social/NotificationController.php:57
+ * @see app/Http/Controllers/Social/NotificationController.php:62
  * @route '/notifications/read'
  */
     const markAllReadForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -206,7 +206,7 @@ markAllRead.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => (
 
             /**
 * @see \App\Http\Controllers\Social\NotificationController::markAllRead
- * @see app/Http/Controllers/Social/NotificationController.php:57
+ * @see app/Http/Controllers/Social/NotificationController.php:62
  * @route '/notifications/read'
  */
         markAllReadForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -220,6 +220,71 @@ markAllRead.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => (
         })
     
     markAllRead.form = markAllReadForm
-const NotificationController = { index, counts, markAllRead }
+/**
+* @see \App\Http\Controllers\Social\NotificationController::markProfileVisitsRead
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/profile-visits/read'
+ */
+export const markProfileVisitsRead = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+    url: markProfileVisitsRead.url(options),
+    method: 'patch',
+})
+
+markProfileVisitsRead.definition = {
+    methods: ["patch"],
+    url: '/notifications/profile-visits/read',
+} satisfies RouteDefinition<["patch"]>
+
+/**
+* @see \App\Http\Controllers\Social\NotificationController::markProfileVisitsRead
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/profile-visits/read'
+ */
+markProfileVisitsRead.url = (options?: RouteQueryOptions) => {
+    return markProfileVisitsRead.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Social\NotificationController::markProfileVisitsRead
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/profile-visits/read'
+ */
+markProfileVisitsRead.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+    url: markProfileVisitsRead.url(options),
+    method: 'patch',
+})
+
+    /**
+* @see \App\Http\Controllers\Social\NotificationController::markProfileVisitsRead
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/profile-visits/read'
+ */
+    const markProfileVisitsReadForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: markProfileVisitsRead.url({
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'PATCH',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\NotificationController::markProfileVisitsRead
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/profile-visits/read'
+ */
+        markProfileVisitsReadForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: markProfileVisitsRead.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'PATCH',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    markProfileVisitsRead.form = markProfileVisitsReadForm
+const NotificationController = { index, counts, markAllRead, markProfileVisitsRead }
 
 export default NotificationController

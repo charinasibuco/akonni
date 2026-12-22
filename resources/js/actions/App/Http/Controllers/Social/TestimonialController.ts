@@ -1,7 +1,85 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
+* @see \App\Http\Controllers\Social\TestimonialController::create
+ * @see app/Http/Controllers/Social/TestimonialController.php:21
+ * @route '/friend-notes'
+ */
+export const create = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: create.url(options),
+    method: 'get',
+})
+
+create.definition = {
+    methods: ["get","head"],
+    url: '/friend-notes',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Social\TestimonialController::create
+ * @see app/Http/Controllers/Social/TestimonialController.php:21
+ * @route '/friend-notes'
+ */
+create.url = (options?: RouteQueryOptions) => {
+    return create.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Social\TestimonialController::create
+ * @see app/Http/Controllers/Social/TestimonialController.php:21
+ * @route '/friend-notes'
+ */
+create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: create.url(options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\Social\TestimonialController::create
+ * @see app/Http/Controllers/Social/TestimonialController.php:21
+ * @route '/friend-notes'
+ */
+create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: create.url(options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\Social\TestimonialController::create
+ * @see app/Http/Controllers/Social/TestimonialController.php:21
+ * @route '/friend-notes'
+ */
+    const createForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: create.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\TestimonialController::create
+ * @see app/Http/Controllers/Social/TestimonialController.php:21
+ * @route '/friend-notes'
+ */
+        createForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: create.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Social\TestimonialController::create
+ * @see app/Http/Controllers/Social/TestimonialController.php:21
+ * @route '/friend-notes'
+ */
+        createForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: create.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    create.form = createForm
+/**
 * @see \App\Http\Controllers\Social\TestimonialController::store
- * @see app/Http/Controllers/Social/TestimonialController.php:18
+ * @see app/Http/Controllers/Social/TestimonialController.php:42
  * @route '/testimonials/{user}'
  */
 export const store = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -16,7 +94,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::store
- * @see app/Http/Controllers/Social/TestimonialController.php:18
+ * @see app/Http/Controllers/Social/TestimonialController.php:42
  * @route '/testimonials/{user}'
  */
 store.url = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -49,7 +127,7 @@ store.url = (args: { user: number | { id: number } } | [user: number | { id: num
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::store
- * @see app/Http/Controllers/Social/TestimonialController.php:18
+ * @see app/Http/Controllers/Social/TestimonialController.php:42
  * @route '/testimonials/{user}'
  */
 store.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -59,7 +137,7 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
 
     /**
 * @see \App\Http\Controllers\Social\TestimonialController::store
- * @see app/Http/Controllers/Social/TestimonialController.php:18
+ * @see app/Http/Controllers/Social/TestimonialController.php:42
  * @route '/testimonials/{user}'
  */
     const storeForm = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -69,7 +147,7 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
 
             /**
 * @see \App\Http\Controllers\Social\TestimonialController::store
- * @see app/Http/Controllers/Social/TestimonialController.php:18
+ * @see app/Http/Controllers/Social/TestimonialController.php:42
  * @route '/testimonials/{user}'
  */
         storeForm.post = (args: { user: number | { id: number } } | [user: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -80,7 +158,7 @@ store.post = (args: { user: number | { id: number } } | [user: number | { id: nu
     store.form = storeForm
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::update
- * @see app/Http/Controllers/Social/TestimonialController.php:46
+ * @see app/Http/Controllers/Social/TestimonialController.php:70
  * @route '/testimonials/{testimonial}'
  */
 export const update = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -95,7 +173,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::update
- * @see app/Http/Controllers/Social/TestimonialController.php:46
+ * @see app/Http/Controllers/Social/TestimonialController.php:70
  * @route '/testimonials/{testimonial}'
  */
 update.url = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -128,7 +206,7 @@ update.url = (args: { testimonial: number | { id: number } } | [testimonial: num
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::update
- * @see app/Http/Controllers/Social/TestimonialController.php:46
+ * @see app/Http/Controllers/Social/TestimonialController.php:70
  * @route '/testimonials/{testimonial}'
  */
 update.patch = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -138,7 +216,7 @@ update.patch = (args: { testimonial: number | { id: number } } | [testimonial: n
 
     /**
 * @see \App\Http\Controllers\Social\TestimonialController::update
- * @see app/Http/Controllers/Social/TestimonialController.php:46
+ * @see app/Http/Controllers/Social/TestimonialController.php:70
  * @route '/testimonials/{testimonial}'
  */
     const updateForm = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -153,7 +231,7 @@ update.patch = (args: { testimonial: number | { id: number } } | [testimonial: n
 
             /**
 * @see \App\Http\Controllers\Social\TestimonialController::update
- * @see app/Http/Controllers/Social/TestimonialController.php:46
+ * @see app/Http/Controllers/Social/TestimonialController.php:70
  * @route '/testimonials/{testimonial}'
  */
         updateForm.patch = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -169,7 +247,7 @@ update.patch = (args: { testimonial: number | { id: number } } | [testimonial: n
     update.form = updateForm
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::react
- * @see app/Http/Controllers/Social/TestimonialController.php:106
+ * @see app/Http/Controllers/Social/TestimonialController.php:130
  * @route '/testimonials/{testimonial}/reaction'
  */
 export const react = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -184,7 +262,7 @@ react.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::react
- * @see app/Http/Controllers/Social/TestimonialController.php:106
+ * @see app/Http/Controllers/Social/TestimonialController.php:130
  * @route '/testimonials/{testimonial}/reaction'
  */
 react.url = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -217,7 +295,7 @@ react.url = (args: { testimonial: number | { id: number } } | [testimonial: numb
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::react
- * @see app/Http/Controllers/Social/TestimonialController.php:106
+ * @see app/Http/Controllers/Social/TestimonialController.php:130
  * @route '/testimonials/{testimonial}/reaction'
  */
 react.post = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -227,7 +305,7 @@ react.post = (args: { testimonial: number | { id: number } } | [testimonial: num
 
     /**
 * @see \App\Http\Controllers\Social\TestimonialController::react
- * @see app/Http/Controllers/Social/TestimonialController.php:106
+ * @see app/Http/Controllers/Social/TestimonialController.php:130
  * @route '/testimonials/{testimonial}/reaction'
  */
     const reactForm = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -237,7 +315,7 @@ react.post = (args: { testimonial: number | { id: number } } | [testimonial: num
 
             /**
 * @see \App\Http\Controllers\Social\TestimonialController::react
- * @see app/Http/Controllers/Social/TestimonialController.php:106
+ * @see app/Http/Controllers/Social/TestimonialController.php:130
  * @route '/testimonials/{testimonial}/reaction'
  */
         reactForm.post = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -248,7 +326,7 @@ react.post = (args: { testimonial: number | { id: number } } | [testimonial: num
     react.form = reactForm
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::comment
- * @see app/Http/Controllers/Social/TestimonialController.php:135
+ * @see app/Http/Controllers/Social/TestimonialController.php:159
  * @route '/testimonials/{testimonial}/comments'
  */
 export const comment = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -263,7 +341,7 @@ comment.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::comment
- * @see app/Http/Controllers/Social/TestimonialController.php:135
+ * @see app/Http/Controllers/Social/TestimonialController.php:159
  * @route '/testimonials/{testimonial}/comments'
  */
 comment.url = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -296,7 +374,7 @@ comment.url = (args: { testimonial: number | { id: number } } | [testimonial: nu
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::comment
- * @see app/Http/Controllers/Social/TestimonialController.php:135
+ * @see app/Http/Controllers/Social/TestimonialController.php:159
  * @route '/testimonials/{testimonial}/comments'
  */
 comment.post = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -306,7 +384,7 @@ comment.post = (args: { testimonial: number | { id: number } } | [testimonial: n
 
     /**
 * @see \App\Http\Controllers\Social\TestimonialController::comment
- * @see app/Http/Controllers/Social/TestimonialController.php:135
+ * @see app/Http/Controllers/Social/TestimonialController.php:159
  * @route '/testimonials/{testimonial}/comments'
  */
     const commentForm = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -316,7 +394,7 @@ comment.post = (args: { testimonial: number | { id: number } } | [testimonial: n
 
             /**
 * @see \App\Http\Controllers\Social\TestimonialController::comment
- * @see app/Http/Controllers/Social/TestimonialController.php:135
+ * @see app/Http/Controllers/Social/TestimonialController.php:159
  * @route '/testimonials/{testimonial}/comments'
  */
         commentForm.post = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -327,7 +405,7 @@ comment.post = (args: { testimonial: number | { id: number } } | [testimonial: n
     comment.form = commentForm
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::destroy
- * @see app/Http/Controllers/Social/TestimonialController.php:167
+ * @see app/Http/Controllers/Social/TestimonialController.php:191
  * @route '/testimonials/{testimonial}'
  */
 export const destroy = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -342,7 +420,7 @@ destroy.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::destroy
- * @see app/Http/Controllers/Social/TestimonialController.php:167
+ * @see app/Http/Controllers/Social/TestimonialController.php:191
  * @route '/testimonials/{testimonial}'
  */
 destroy.url = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -375,7 +453,7 @@ destroy.url = (args: { testimonial: number | { id: number } } | [testimonial: nu
 
 /**
 * @see \App\Http\Controllers\Social\TestimonialController::destroy
- * @see app/Http/Controllers/Social/TestimonialController.php:167
+ * @see app/Http/Controllers/Social/TestimonialController.php:191
  * @route '/testimonials/{testimonial}'
  */
 destroy.delete = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'delete'> => ({
@@ -385,7 +463,7 @@ destroy.delete = (args: { testimonial: number | { id: number } } | [testimonial:
 
     /**
 * @see \App\Http\Controllers\Social\TestimonialController::destroy
- * @see app/Http/Controllers/Social/TestimonialController.php:167
+ * @see app/Http/Controllers/Social/TestimonialController.php:191
  * @route '/testimonials/{testimonial}'
  */
     const destroyForm = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -400,7 +478,7 @@ destroy.delete = (args: { testimonial: number | { id: number } } | [testimonial:
 
             /**
 * @see \App\Http\Controllers\Social\TestimonialController::destroy
- * @see app/Http/Controllers/Social/TestimonialController.php:167
+ * @see app/Http/Controllers/Social/TestimonialController.php:191
  * @route '/testimonials/{testimonial}'
  */
         destroyForm.delete = (args: { testimonial: number | { id: number } } | [testimonial: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -414,6 +492,6 @@ destroy.delete = (args: { testimonial: number | { id: number } } | [testimonial:
         })
     
     destroy.form = destroyForm
-const TestimonialController = { store, update, react, comment, destroy }
+const TestimonialController = { create, store, update, react, comment, destroy }
 
 export default TestimonialController

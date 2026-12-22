@@ -7,14 +7,38 @@ use App\Models\Testimonial;
 use App\Models\User;
 use App\Notifications\SocialActivityNotification;
 use App\Services\DiscussionImage;
+use App\Services\FriendDirectory;
 use App\Services\ProfileAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class TestimonialController extends Controller
 {
+    public function create(Request $request, FriendDirectory $directory): Response
+    {
+        $viewer = $request->user();
+        $friendIds = $directory->friendIds($viewer);
+
+        $friends = $directory->excludeOfficialAccount(User::query())
+            ->whereIn('id', $friendIds)
+            ->where('id', '<>', $viewer->id)
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name', 'username', 'avatar_path'])
+            ->map(fn (User $friend): array => [
+                'id' => $friend->id,
+                'name' => $friend->name,
+                'username' => $friend->username,
+                'avatarUrl' => $friend->avatarUrl(),
+            ]);
+
+        return Inertia::render('social/friend-notes', ['friends' => $friends]);
+    }
+
     public function store(Request $request, User $user, ProfileAccess $access): RedirectResponse
     {
         $validated = $request->validate([

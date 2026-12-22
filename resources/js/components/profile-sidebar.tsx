@@ -25,6 +25,7 @@ import {
     X,
 } from 'lucide-react';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
+import { profileSectionFromHash } from '@/lib/profile-sections';
 
 import { index as albums } from '@/routes/albums';
 import { index as friends, store as addFriend } from '@/routes/friends';
@@ -149,6 +150,8 @@ export default function ProfileSidebar({
     visitorActions,
     themeReaction,
     extras,
+    canViewProfileVisitors = false,
+    profileVisitCount = 0,
 }: {
     profile: ProfilePanel;
     isOwner: boolean;
@@ -169,6 +172,8 @@ export default function ProfileSidebar({
         soundtrackTitle?: string | null;
         hasMusic: boolean;
     } | null;
+    canViewProfileVisitors?: boolean;
+    profileVisitCount?: number;
 }) {
     const { onlineFriends } = profile;
     const [activeSection, setActiveSection] = useState('profile-top');
@@ -228,6 +233,15 @@ export default function ProfileSidebar({
                       icon: Settings,
                       route: edit(),
                   },
+                  ...(canViewProfileVisitors
+                      ? [
+                            {
+                                id: 'profile-visitors',
+                                label: 'Profile visitors',
+                                icon: Eye,
+                            },
+                        ]
+                      : []),
                   {
                       id: 'customize',
                       label: 'Customize Profile',
@@ -252,11 +266,20 @@ export default function ProfileSidebar({
         return () => window.removeEventListener('hashchange', syncSection);
     }, [profile.id, profile.section]);
 
-    const mobileSections = [
-        'profile-top',
-        'profile-friends',
-        'profile-media',
-    ];
+    const activeContent = profileSectionFromHash(activeSection);
+    const extrasActive =
+        ['music', 'bulletins', 'visitors', 'options'].includes(activeContent) ||
+        (isOwner && activeContent === 'friends');
+    const visitBadge =
+        profileVisitCount > 0 ? (
+            <span className="myvibe-unread" aria-hidden="true">
+                {profileVisitCount > 99 ? '99+' : profileVisitCount}
+            </span>
+        ) : null;
+    const visitLabel =
+        profileVisitCount > 0
+            ? `Who viewed my profile, ${profileVisitCount} new visits`
+            : 'Who viewed my profile';
 
     function renderSection(
         { id, label, icon: Icon, route }: (typeof sections)[number],
@@ -265,6 +288,7 @@ export default function ProfileSidebar({
         const content = (
             <>
                 {showIcon && <Icon size={19} aria-hidden="true" />} {label}
+                {id === 'profile-visitors' && visitBadge}
             </>
         );
         const hash = '#' + id;
@@ -278,6 +302,9 @@ export default function ProfileSidebar({
                             (id === 'profile-top' ? '' : hash)
                     }
                     aria-current={profile.section === id ? 'page' : undefined}
+                    aria-label={
+                        id === 'profile-visitors' ? visitLabel : undefined
+                    }
                 >
                     {content}
                 </Link>
@@ -291,10 +318,15 @@ export default function ProfileSidebar({
                     activeSection === id ||
                     (!showIcon &&
                         id === 'profile-top' &&
-                        !mobileSections.includes(activeSection))
+                        (activeContent === 'updates' ||
+                            activeContent === 'notes')) ||
+                    (!showIcon &&
+                        id === 'profile-media' &&
+                        activeContent === 'photos')
                         ? 'location'
                         : undefined
                 }
+                aria-label={id === 'profile-visitors' ? visitLabel : undefined}
             >
                 {content}
             </a>
@@ -328,14 +360,38 @@ export default function ProfileSidebar({
                     <ProfileStatus profile={profile} />
                     <p className="myvibe-muted">@{profile.username}</p>
                     {isOwner && (
-                        <Link
-                            href={customize()}
-                            className="myvibe-primary akonni-customize-profile"
-                            aria-label="Customize profile"
-                            title="Customize profile"
-                        >
-                            <Palette size={21} aria-hidden="true" />
-                        </Link>
+                        <div className="akonni-profile-identity-actions">
+                            <Link
+                                href={customize()}
+                                className="myvibe-primary akonni-customize-profile"
+                                aria-label="Customize profile"
+                                title="Customize profile"
+                            >
+                                <Palette size={21} aria-hidden="true" />
+                            </Link>
+                            {canViewProfileVisitors &&
+                                (profile.section ? (
+                                    <Link
+                                        href={`${show.url(profile.username)}#profile-visitors`}
+                                        className="myvibe-secondary akonni-profile-visitors"
+                                        aria-label={visitLabel}
+                                        title="Who viewed my profile"
+                                    >
+                                        <Eye size={21} aria-hidden="true" />
+                                        {visitBadge}
+                                    </Link>
+                                ) : (
+                                    <a
+                                        href="#profile-visitors"
+                                        className="myvibe-secondary akonni-profile-visitors"
+                                        aria-label={visitLabel}
+                                        title="Who viewed my profile"
+                                    >
+                                        <Eye size={21} aria-hidden="true" />
+                                        {visitBadge}
+                                    </a>
+                                ))}
+                        </div>
                     )}
                 </div>
                 {visitorActions && (
@@ -463,7 +519,11 @@ export default function ProfileSidebar({
                 >
                     {sections
                         .filter(({ id }) =>
-                            ['profile-top', 'profile-friends', 'profile-media'].includes(id),
+                            [
+                                'profile-top',
+                                'profile-friends',
+                                'profile-media',
+                            ].includes(id),
                         )
                         .map((section) => renderSection(section, false))}
                     {extras && (
@@ -471,6 +531,7 @@ export default function ProfileSidebar({
                             variant="tab"
                             triggerLabel="Extras"
                             title="Profile extras"
+                            active={extrasActive}
                             items={[
                                 ...(isOwner || extras.bulletinsCount
                                     ? [
@@ -502,7 +563,7 @@ export default function ProfileSidebar({
                                     href: '#profile-friends',
                                     icon: Users,
                                 },
-                                ...(isOwner
+                                ...(isOwner && canViewProfileVisitors
                                     ? [
                                           {
                                               label: 'Recent visitors',
@@ -511,12 +572,12 @@ export default function ProfileSidebar({
                                           },
                                       ]
                                     : []),
-                                ...(profile.hasTestimonials
+                                ...(!isOwner
                                     ? [
                                           {
-                                              label: 'Friend Notes',
-                                              href: '#profile-testimonials',
-                                              icon: MessageSquareQuote,
+                                              label: 'Profile options',
+                                              href: '#profile-options',
+                                              icon: Settings,
                                           },
                                       ]
                                     : []),

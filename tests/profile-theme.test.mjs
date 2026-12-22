@@ -20,6 +20,58 @@ const presets = ['a', 'b', 'c'].flatMap((batch) =>
     ),
 );
 
+void test('welcome illustrations follow default, dark, pink and neutral profile palettes', () => {
+    const themes = [
+        [{}, 'actions-default'],
+        [
+            {
+                panel: '#FFFFFF',
+                primary: '#7354b8',
+                accent: '#7354b8',
+                preset_slug: null,
+            },
+            'actions-default',
+        ],
+        [
+            {
+                panel: '#222222',
+                primary: '#B91C1C',
+                appearance: 'dark',
+                background_image: '/images/themes/rock-rebel.webp',
+            },
+            'actions-dark',
+        ],
+        [
+            { panel: '#FFFFFF', primary: '#B91C63', appearance: 'light' },
+            'actions',
+        ],
+        [
+            { panel: '#F1FAFF', primary: '#246CA0', appearance: 'light' },
+            'actions-neutral',
+        ],
+        [
+            { panel: '#222222', primary: '#246CA0', appearance: 'dark' },
+            'actions-dark',
+        ],
+    ];
+
+    for (const [theme, artwork] of themes) {
+        const style = getProfileThemeStyle(theme);
+        assert.equal(
+            style['--myvibe-welcome-art-image'],
+            `url('/images/welcome/${artwork}.webp')`,
+        );
+        assert.ok(
+            existsSync(
+                new URL(
+                    `../public/images/welcome/${artwork}.webp`,
+                    import.meta.url,
+                ),
+            ),
+        );
+    }
+});
+
 void test('every supplied preset uses its own wallpaper and visual tokens', () => {
     assert.deepEqual(
         presets.map(({ slug }) => slug).sort((a, b) => a.localeCompare(b)),

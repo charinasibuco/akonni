@@ -4,7 +4,7 @@ import ProfileBulletins, {
 import { PostPhotos, type GalleryPhoto } from '@/components/post-photos';
 import MentionText from '@/components/mention-text';
 import PostActions from '@/components/post-actions';
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { ImagePlus, Music2 } from 'lucide-react';
 import type { ProfileIdentity } from '@/components/profile-sidebar';
@@ -27,6 +27,12 @@ import { DailyDoseMessage, type DailyDose } from '@/components/daily-dose';
 import { index as albums } from '@/routes/albums';
 import { index as friends } from '@/routes/friends';
 import { index as music } from '@/routes/music';
+import { read as readProfileVisits } from '@/routes/notifications/profile-visits';
+import { useIsMobile } from '@/hooks/use-mobile';
+import {
+    profileSectionFromHash,
+    type ProfileSection,
+} from '@/lib/profile-sections';
 import { Card, Person, PostForm, Submit } from '@/pages/social/ui';
 
 type ProfileData = ProfileIdentity & {
@@ -101,6 +107,11 @@ export default function Profile({
         username: string;
     }[];
 }) {
+    const page = usePage();
+    const mobile = useIsMobile() && !previewing;
+    const [sectionHash, setSectionHash] = useState(() =>
+        typeof window === 'undefined' ? '' : window.location.hash,
+    );
     const [addingPhoto, setAddingPhoto] = useState(false);
     const [activeTab, setActiveTab] = useState<'updates' | 'notes'>(() =>
         typeof window !== 'undefined' &&
@@ -108,6 +119,19 @@ export default function Profile({
             ? 'notes'
             : 'updates',
     );
+    const selectedSection = profileSectionFromHash(sectionHash);
+    const showActivity =
+        !mobile || selectedSection === 'updates' || selectedSection === 'notes';
+    const showExtra = (section: ProfileSection) =>
+        !mobile || selectedSection === section;
+
+    function selectActivityTab(tab: 'updates' | 'notes') {
+        setActiveTab(tab);
+        if (mobile) {
+            window.location.hash =
+                tab === 'notes' ? 'profile-testimonials' : 'profile-updates';
+        }
+    }
     const visibleNotesCount = isOwner
         ? approvedTestimonialsCount + pendingTestimonialsCount
         : approvedTestimonialsCount;
@@ -122,18 +146,77 @@ export default function Profile({
     }, [focusedPostId]);
     useEffect(() => {
         function syncTabFromHash() {
-            if (window.location.hash === '#profile-testimonials') {
+            const hash = window.location.hash;
+            setSectionHash(hash);
+            if (hash === '#profile-testimonials') {
                 setActiveTab('notes');
             } else if (
-                window.location.hash === '#profile-updates' ||
-                window.location.hash === '#profile-top'
+                hash === '#profile-updates' ||
+                hash === '#profile-top' ||
+                hash === '#profile-composer' ||
+                hash.startsWith('#post-')
             ) {
                 setActiveTab('updates');
             }
         }
+        syncTabFromHash();
         window.addEventListener('hashchange', syncTabFromHash);
         return () => window.removeEventListener('hashchange', syncTabFromHash);
-    }, []);
+    }, [profile.id, page.url]);
+    useEffect(() => {
+        if (!mobile || !sectionHash || sectionHash === '#profile-top') return;
+        const target =
+            sectionHash === '#profile-testimonials' ||
+            sectionHash === '#profile-updates'
+                ? 'profile-updates'
+                : sectionHash.slice(1);
+        const frame = requestAnimationFrame(() => {
+            document.getElementById(target)?.scrollIntoView({ block: 'start' });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [mobile, sectionHash, selectedSection]);
+    useEffect(() => {
+        if (
+            !isOwner ||
+            previewing ||
+            !page.props.auth.showsProfileVisits ||
+            selectedSection !== 'visitors'
+        )
+            return;
+        function markVisitsRead() {
+            router.patch(
+                readProfileVisits.url(),
+                {},
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    preserveUrl: true,
+                    only: ['visitors'],
+                },
+            );
+        }
+        function refreshVisitors(event: MouseEvent) {
+            if (
+                event.target instanceof Element &&
+                event.target.closest('a[href="#profile-visitors"]') &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.shiftKey &&
+                !event.altKey
+            ) {
+                markVisitsRead();
+            }
+        }
+        markVisitsRead();
+        document.addEventListener('click', refreshVisitors);
+        return () => document.removeEventListener('click', refreshVisitors);
+    }, [
+        isOwner,
+        previewing,
+        profile.id,
+        page.props.auth.showsProfileVisits,
+        selectedSection,
+    ]);
     const song = profile.soundtrack;
     const soundtrackKey = song
         ? `${profile.id}:${song.playlistId}:${song.trackId ?? 'playlist'}`
@@ -188,33 +271,56 @@ export default function Profile({
                     />
                 </header>
                 <div className="myvibe-profile-body">
-                    <div className="myvibe-profile-activity">
-                        <div id="profile-updates" className="space-y-5">
+                    <div
+                        className={`myvibe-profile-activity ${showActivity ? '' : 'hidden!'}`}
+                    >
+                        <div
+                            id="profile-updates"
+                            className="grid min-w-0 gap-5"
+                        >
                             {isOwner && (
-                                <Card
-                                    id="profile-composer"
-                                    title="Share an update"
+                                <div
+                                    className={
+                                        mobile && activeTab !== 'updates'
+                                            ? 'hidden!'
+                                            : 'min-w-0'
+                                    }
                                 >
-                                    <PostForm />
-                                </Card>
+                                    <Card
+                                        id="profile-composer"
+                                        title="Share an update"
+                                    >
+                                        <PostForm />
+                                    </Card>
+                                </div>
                             )}
                             {canLeaveTestimonial && (
-                                <FriendNoteComposer
-                                    profileId={profile.id}
-                                    profileName={profile.name}
-                                    onSent={() => setActiveTab('notes')}
-                                />
+                                <div
+                                    className={
+                                        mobile && activeTab !== 'notes'
+                                            ? 'hidden!'
+                                            : 'min-w-0'
+                                    }
+                                >
+                                    <FriendNoteComposer
+                                        profileId={profile.id}
+                                        profileName={profile.name}
+                                        onSent={() =>
+                                            selectActivityTab('notes')
+                                        }
+                                    />
+                                </div>
                             )}
                             <div
                                 role="tablist"
                                 aria-label="Profile activity sections"
-                                className="myvibe-panel flex w-fit flex-wrap items-center gap-1 rounded-full border border-current/15 p-1"
+                                className={`myvibe-panel flex max-w-full flex-wrap items-center gap-1 rounded-full border border-current/15 p-1! ${mobile ? 'order-first w-full justify-evenly' : 'w-fit'}`}
                             >
                                 <button
                                     type="button"
                                     role="tab"
                                     aria-selected={activeTab === 'updates'}
-                                    onClick={() => setActiveTab('updates')}
+                                    onClick={() => selectActivityTab('updates')}
                                     className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                                         activeTab === 'updates'
                                             ? 'myvibe-primary'
@@ -227,7 +333,7 @@ export default function Profile({
                                     type="button"
                                     role="tab"
                                     aria-selected={activeTab === 'notes'}
-                                    onClick={() => setActiveTab('notes')}
+                                    onClick={() => selectActivityTab('notes')}
                                     className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                                         activeTab === 'notes'
                                             ? 'myvibe-primary'
@@ -246,65 +352,74 @@ export default function Profile({
                                         )}
                                 </button>
                             </div>
-                            {activeTab === 'updates' && !profile.posts.length && (
-                                <Card title="Updates">
-                                    <p className="myvibe-muted">
-                                        No posts to show yet.
-                                    </p>
-                                </Card>
-                            )}
+                            {activeTab === 'updates' &&
+                                !profile.posts.length && (
+                                    <Card title="Updates">
+                                        <p className="myvibe-muted">
+                                            No posts to show yet.
+                                        </p>
+                                    </Card>
+                                )}
                             {activeTab === 'updates' &&
                                 profile.posts.map((p) => (
-                                <Card
-                                    key={`p${p.id}`}
-                                    id={`post-${p.id}`}
-                                    title={
-                                        p.dailyDose
-                                            ? 'Daily Dose by Akonni'
-                                            : p.kind === 'shoutout'
-                                              ? 'Wall Note'
-                                              : 'Update'
-                                    }
-                                    action={
-                                        p.canManage && <PostActions post={p} />
-                                    }
-                                >
-                                    <p className="myvibe-muted mb-3 text-xs">
-                                        <Person {...p.author} /> ·{' '}
-                                        {p.visibility}{' '}
-                                        {p.createdAt && (
-                                            <>
-                                                ·{' '}
-                                                <time dateTime={p.createdAt}>
-                                                    {new Date(
-                                                        p.createdAt,
-                                                    ).toLocaleString()}
-                                                </time>
-                                            </>
-                                        )}
-                                    </p>
-                                    {p.dailyDose ? (
-                                        <DailyDoseMessage
-                                            dose={p.dailyDose}
-                                            body={p.body}
-                                        />
-                                    ) : (
-                                        <p className="whitespace-pre-wrap">
-                                            <MentionText text={p.body} />
+                                    <Card
+                                        key={`p${p.id}`}
+                                        id={`post-${p.id}`}
+                                        title={
+                                            p.dailyDose
+                                                ? 'Daily Dose by Akonni'
+                                                : p.kind === 'shoutout'
+                                                  ? 'Wall Note'
+                                                  : 'Update'
+                                        }
+                                        action={
+                                            p.canManage && (
+                                                <PostActions post={p} />
+                                            )
+                                        }
+                                    >
+                                        <p className="myvibe-muted mb-3 text-xs">
+                                            <Person {...p.author} /> ·{' '}
+                                            {p.visibility}{' '}
+                                            {p.createdAt && (
+                                                <>
+                                                    ·{' '}
+                                                    <time
+                                                        dateTime={p.createdAt}
+                                                    >
+                                                        {new Date(
+                                                            p.createdAt,
+                                                        ).toLocaleString()}
+                                                    </time>
+                                                </>
+                                            )}
                                         </p>
-                                    )}
-                                    <PostPhotos
-                                        photos={p.photos}
-                                        urls={p.imageUrls}
-                                    />
-                                    <PostDiscussion
-                                        key={p.focused ? 'focused' : 'regular'}
-                                        postId={p.id}
-                                        initial={p.discussion}
-                                        initiallyExpanded={p.focused}
-                                    />
-                                </Card>
-                            ))}
+                                        {p.dailyDose ? (
+                                            <DailyDoseMessage
+                                                dose={p.dailyDose}
+                                                body={p.body}
+                                            />
+                                        ) : (
+                                            <p className="whitespace-pre-wrap">
+                                                <MentionText text={p.body} />
+                                            </p>
+                                        )}
+                                        <PostPhotos
+                                            photos={p.photos}
+                                            urls={p.imageUrls}
+                                        />
+                                        <PostDiscussion
+                                            key={
+                                                p.focused
+                                                    ? 'focused'
+                                                    : 'regular'
+                                            }
+                                            postId={p.id}
+                                            initial={p.discussion}
+                                            initiallyExpanded={p.focused}
+                                        />
+                                    </Card>
+                                ))}
                         </div>
                         {activeTab === 'notes' && (
                             <section
@@ -331,167 +446,205 @@ export default function Profile({
                             </section>
                         )}
                     </div>
-                    <aside className="myvibe-profile-details">
+                    <aside
+                        className={`myvibe-profile-details ${mobile && showActivity ? 'hidden!' : ''}`}
+                    >
                         {(song || isOwner) && (
-                            <Card
-                                id="profile-music"
-                                title="Profile soundtrack"
-                                action={
-                                    isOwner && (
-                                        <Link
-                                            className="flex items-center gap-1 text-sm font-bold"
-                                            href={music()}
-                                        >
-                                            <Music2 size={16} aria-hidden />
-                                            {song ? 'Edit music' : 'Add music'}
-                                        </Link>
-                                    )
+                            <div
+                                className={
+                                    showExtra('music') ? 'min-w-0' : 'hidden!'
                                 }
                             >
-                                {song && previewing ? (
-                                    <SoundtrackPlayer
-                                        key={
-                                            song.playlistId + '-' + song.trackId
-                                        }
-                                        song={song}
-                                        preview={previewing}
-                                    />
-                                ) : song ? (
-                                    <div className="grid gap-2">
-                                        <p className="font-bold">
-                                            {song.tracks[0]?.title}
-                                        </p>
-                                        <button
-                                            type="button"
-                                            className="myvibe-secondary w-fit rounded-full px-3 py-2 text-sm font-bold"
-                                            onClick={() =>
-                                                setSoundtrackExpanded(
-                                                    !soundtrackExpanded,
-                                                )
+                                <Card
+                                    id="profile-music"
+                                    title="Profile soundtrack"
+                                    action={
+                                        isOwner && (
+                                            <Link
+                                                className="flex items-center gap-1 text-sm font-bold"
+                                                href={music()}
+                                            >
+                                                <Music2 size={16} aria-hidden />
+                                                {song
+                                                    ? 'Edit music'
+                                                    : 'Add music'}
+                                            </Link>
+                                        )
+                                    }
+                                >
+                                    {song && previewing ? (
+                                        <SoundtrackPlayer
+                                            key={
+                                                song.playlistId +
+                                                '-' +
+                                                song.trackId
                                             }
-                                        >
-                                            {videoSoundtrack
-                                                ? soundtrackExpanded
-                                                    ? 'Minimize player'
-                                                    : 'Open soundtrack player'
-                                                : soundtrackExpanded
-                                                  ? 'Hide audio controls'
-                                                  : 'Show audio controls'}
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <p className="myvibe-muted text-sm">
-                                        Choose a song or playlist for your
-                                        profile.
-                                    </p>
-                                )}
-                            </Card>
-                        )}
-                        <div id="profile-media" className="space-y-4">
-                            <Card
-                                title="Photos"
-                                action={
-                                    isOwner &&
-                                    !addingPhoto && (
-                                        <button
-                                            className="myvibe-link flex items-center gap-1 text-sm font-bold"
-                                            onClick={() => setAddingPhoto(true)}
-                                        >
-                                            <ImagePlus size={16} aria-hidden />
-                                            Add photo
-                                        </button>
-                                    )
-                                }
-                            >
-                                {isOwner && addingPhoto && (
-                                    <ProfilePhotoUpload
-                                        albums={profile.albums}
-                                        close={() => setAddingPhoto(false)}
-                                    />
-                                )}
-                                {samplePhotos && (
-                                    <>
-                                        <div className="grid grid-cols-4 gap-2">
-                                            {[
-                                                'Daisy meadow',
-                                                'Cappuccino',
-                                                'Sunset at sea',
-                                                'Ginger kitten',
-                                            ].map((label, index) => (
-                                                <span
-                                                    key={label}
-                                                    role="img"
-                                                    aria-label={label}
-                                                    className="aspect-square rounded-(--myvibe-panel-radius) bg-size-[200%_200%]"
-                                                    style={{
-                                                        backgroundImage:
-                                                            "url('/images/profile-samples.webp')",
-                                                        backgroundPosition: [
-                                                            'left top',
-                                                            'right top',
-                                                            'left bottom',
-                                                            'right bottom',
-                                                        ][index],
-                                                    }}
-                                                />
-                                            ))}
+                                            song={song}
+                                            preview={previewing}
+                                        />
+                                    ) : song ? (
+                                        <div className="grid gap-2">
+                                            <p className="font-bold">
+                                                {song.tracks[0]?.title}
+                                            </p>
+                                            <button
+                                                type="button"
+                                                className="myvibe-secondary w-fit rounded-full px-3 py-2 text-sm font-bold"
+                                                onClick={() =>
+                                                    setSoundtrackExpanded(
+                                                        !soundtrackExpanded,
+                                                    )
+                                                }
+                                            >
+                                                {videoSoundtrack
+                                                    ? soundtrackExpanded
+                                                        ? 'Minimize player'
+                                                        : 'Open soundtrack player'
+                                                    : soundtrackExpanded
+                                                      ? 'Hide audio controls'
+                                                      : 'Show audio controls'}
+                                            </button>
                                         </div>
-                                        <p className="myvibe-muted mt-3 text-xs">
-                                            Sample photos · Only you can see
-                                            these
-                                        </p>
-                                    </>
-                                )}
-                                {!samplePhotos &&
-                                    profile.albums.length === 0 && (
+                                    ) : (
                                         <p className="myvibe-muted text-sm">
-                                            No photos to show yet.
+                                            Choose a song or playlist for your
+                                            profile.
                                         </p>
                                     )}
-                                {profile.albums.length > 0 && (
-                                    <div
-                                        id="profile-photos"
-                                        className="space-y-5"
-                                    >
-                                        {profile.albums.map((a) => (
-                                            <section key={a.id}>
-                                                <h3 className="font-bold">
-                                                    {a.name} · {a.photoCount}{' '}
-                                                    {a.photoCount === 1
-                                                        ? 'photo'
-                                                        : 'photos'}
-                                                </h3>
-                                                <p>{a.description}</p>
-                                                <div className="mt-3 grid grid-cols-3 gap-2">
-                                                    {a.photos.map((ph) => (
-                                                        <img
-                                                            key={ph.id}
-                                                            src={ph.url}
-                                                            alt={
-                                                                ph.caption ??
-                                                                'Photo'
-                                                            }
-                                                            className="aspect-square w-full rounded-xl bg-current/5 object-contain"
-                                                        />
-                                                    ))}
-                                                </div>
-                                            </section>
-                                        ))}
-                                    </div>
-                                )}
-                                {isOwner && (
-                                    <Link
-                                        className="mt-3 inline-block text-sm font-bold"
-                                        href={albums()}
-                                    >
-                                        Manage photos
-                                    </Link>
-                                )}
-                            </Card>
-                            <ProfileBulletins
-                                bulletins={profile.bulletins}
-                                canManage={isOwner}
-                            />
+                                </Card>
+                            </div>
+                        )}
+                        <div
+                            id="profile-media"
+                            className={`space-y-4 ${showExtra('photos') || showExtra('bulletins') || (showExtra('music') && playlists.length > 0) ? '' : 'hidden!'}`}
+                        >
+                            <div
+                                className={
+                                    showExtra('photos') ? 'min-w-0' : 'hidden!'
+                                }
+                            >
+                                <Card
+                                    title="Photos"
+                                    action={
+                                        isOwner &&
+                                        !addingPhoto && (
+                                            <button
+                                                className="myvibe-link flex items-center gap-1 text-sm font-bold"
+                                                onClick={() =>
+                                                    setAddingPhoto(true)
+                                                }
+                                            >
+                                                <ImagePlus
+                                                    size={16}
+                                                    aria-hidden
+                                                />
+                                                Add photo
+                                            </button>
+                                        )
+                                    }
+                                >
+                                    {isOwner && addingPhoto && (
+                                        <ProfilePhotoUpload
+                                            albums={profile.albums}
+                                            close={() => setAddingPhoto(false)}
+                                        />
+                                    )}
+                                    {samplePhotos && (
+                                        <>
+                                            <div className="grid grid-cols-4 gap-2">
+                                                {[
+                                                    'Daisy meadow',
+                                                    'Cappuccino',
+                                                    'Sunset at sea',
+                                                    'Ginger kitten',
+                                                ].map((label, index) => (
+                                                    <span
+                                                        key={label}
+                                                        role="img"
+                                                        aria-label={label}
+                                                        className="aspect-square rounded-(--myvibe-panel-radius) bg-size-[200%_200%]"
+                                                        style={{
+                                                            backgroundImage:
+                                                                "url('/images/profile-samples.webp')",
+                                                            backgroundPosition:
+                                                                [
+                                                                    'left top',
+                                                                    'right top',
+                                                                    'left bottom',
+                                                                    'right bottom',
+                                                                ][index],
+                                                        }}
+                                                    />
+                                                ))}
+                                            </div>
+                                            <p className="myvibe-muted mt-3 text-xs">
+                                                Sample photos · Only you can see
+                                                these
+                                            </p>
+                                        </>
+                                    )}
+                                    {!samplePhotos &&
+                                        profile.albums.length === 0 && (
+                                            <p className="myvibe-muted text-sm">
+                                                No photos to show yet.
+                                            </p>
+                                        )}
+                                    {profile.albums.length > 0 && (
+                                        <div
+                                            id="profile-photos"
+                                            className="space-y-5"
+                                        >
+                                            {profile.albums.map((a) => (
+                                                <section key={a.id}>
+                                                    <h3 className="font-bold">
+                                                        {a.name} ·{' '}
+                                                        {a.photoCount}{' '}
+                                                        {a.photoCount === 1
+                                                            ? 'photo'
+                                                            : 'photos'}
+                                                    </h3>
+                                                    <p>{a.description}</p>
+                                                    <div className="mt-3 grid grid-cols-3 gap-2">
+                                                        {a.photos.map((ph) => (
+                                                            <img
+                                                                key={ph.id}
+                                                                src={ph.url}
+                                                                alt={
+                                                                    ph.caption ??
+                                                                    'Photo'
+                                                                }
+                                                                className="aspect-square w-full rounded-xl bg-current/5 object-contain"
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                </section>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {isOwner && (
+                                        <Link
+                                            className="mt-3 inline-block text-sm font-bold"
+                                            href={albums()}
+                                        >
+                                            Manage photos
+                                        </Link>
+                                    )}
+                                </Card>
+                            </div>
+                            {(isOwner || profile.bulletins.length > 0) && (
+                                <div
+                                    className={
+                                        showExtra('bulletins')
+                                            ? 'min-w-0'
+                                            : 'hidden!'
+                                    }
+                                >
+                                    <ProfileBulletins
+                                        bulletins={profile.bulletins}
+                                        canManage={isOwner}
+                                    />
+                                </div>
+                            )}
                             {playlists.length > 0 && (
                                 <div
                                     id={
@@ -499,7 +652,7 @@ export default function Profile({
                                             ? undefined
                                             : 'profile-music'
                                     }
-                                    className="space-y-5"
+                                    className={`space-y-5 ${showExtra('music') ? '' : 'hidden!'}`}
                                 >
                                     {playlists.map((pl) => (
                                         <Card
@@ -529,7 +682,7 @@ export default function Profile({
                                     (album) => album.photos.length,
                                 ) && (
                                     <button
-                                        className="myvibe-link"
+                                        className={`myvibe-link ${showExtra('photos') ? '' : 'hidden!'}`}
                                         onClick={() =>
                                             setShowSamples(!showSamples)
                                         }
@@ -540,90 +693,116 @@ export default function Profile({
                                     </button>
                                 )}
                         </div>
-                        <Card id="profile-friends" title="Featured friends">
-                            {featuredFriends.length ? (
-                                <ul className="space-y-2">
-                                    {featuredFriends.map((friend) => (
-                                        <li key={friend.id}>
-                                            <Person {...friend} />
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : (
-                                <p className="myvibe-muted text-sm">
-                                    No featured friends yet.
-                                </p>
-                            )}
-                            {isOwner && (
-                                <Link
-                                    href={friends()}
-                                    className="myvibe-link mt-3 inline-block text-sm font-bold"
-                                >
-                                    Manage friends
-                                </Link>
-                            )}
-                        </Card>
-                        {isOwner && (
-                            <Card id="profile-visitors" title="Recent visitors">
-                                {visitors.length ? (
-                                    visitors.map((visitor, index) => (
-                                        <p
-                                            key={`${visitor.username}-${index}`}
-                                            className="text-sm"
-                                        >
-                                            <Person {...visitor} /> ·{' '}
-                                            {visitor.visitedAt}
-                                        </p>
-                                    ))
+                        <div
+                            className={
+                                showExtra('friends') ? 'min-w-0' : 'hidden!'
+                            }
+                        >
+                            <Card id="profile-friends" title="Featured friends">
+                                {featuredFriends.length ? (
+                                    <ul className="space-y-2">
+                                        {featuredFriends.map((friend) => (
+                                            <li key={friend.id}>
+                                                <Person {...friend} />
+                                            </li>
+                                        ))}
+                                    </ul>
                                 ) : (
                                     <p className="myvibe-muted text-sm">
-                                        No recent visitors to show.
+                                        No featured friends yet.
                                     </p>
                                 )}
+                                {isOwner && (
+                                    <Link
+                                        href={friends()}
+                                        className="myvibe-link mt-3 inline-block text-sm font-bold"
+                                    >
+                                        Manage friends
+                                    </Link>
+                                )}
                             </Card>
+                        </div>
+                        {isOwner && (
+                            <div
+                                className={
+                                    showExtra('visitors')
+                                        ? 'min-w-0'
+                                        : 'hidden!'
+                                }
+                            >
+                                <Card
+                                    id="profile-visitors"
+                                    title="Recent visitors"
+                                >
+                                    {visitors.length ? (
+                                        visitors.map((visitor, index) => (
+                                            <p
+                                                key={`${visitor.username}-${index}`}
+                                                className="text-sm"
+                                            >
+                                                <Person {...visitor} /> ·{' '}
+                                                {visitor.visitedAt}
+                                            </p>
+                                        ))
+                                    ) : (
+                                        <p className="myvibe-muted text-sm">
+                                            No recent visitors to show.
+                                        </p>
+                                    )}
+                                </Card>
+                            </div>
                         )}
                         {!isOwner && (
-                            <Card title="Profile options">
-                                <Form
-                                    action="/content-reports"
-                                    method="post"
-                                    className="grid gap-2"
+                            <div
+                                className={
+                                    showExtra('options') ? 'min-w-0' : 'hidden!'
+                                }
+                            >
+                                <Card
+                                    id="profile-options"
+                                    title="Profile options"
                                 >
-                                    <input
-                                        type="hidden"
-                                        name="target_type"
-                                        value="profile"
-                                    />
-                                    <input
-                                        type="hidden"
-                                        name="target_id"
-                                        value={profile.id}
-                                    />
-                                    <select
-                                        name="reason"
-                                        className="rounded-xl border p-2"
+                                    <Form
+                                        action="/content-reports"
+                                        method="post"
+                                        className="grid gap-2"
                                     >
-                                        <option value="harassment">
-                                            Harassment
-                                        </option>
-                                        <option value="spam">Spam</option>
-                                        <option value="impersonation">
-                                            Impersonation
-                                        </option>
-                                        <option value="other">Other</option>
-                                    </select>
-                                    <Submit>Report profile</Submit>
-                                </Form>
-                                <Form
-                                    action={`/users/${profile.id}/block`}
-                                    method="post"
-                                    className="mt-3"
-                                >
-                                    <button className="text-sm font-bold text-rose-700">
-                                        Block member
-                                    </button>
-                                </Form>
-                            </Card>
+                                        <input
+                                            type="hidden"
+                                            name="target_type"
+                                            value="profile"
+                                        />
+                                        <input
+                                            type="hidden"
+                                            name="target_id"
+                                            value={profile.id}
+                                        />
+                                        <select
+                                            name="reason"
+                                            className="rounded-xl border p-2"
+                                        >
+                                            <option value="harassment">
+                                                Harassment
+                                            </option>
+                                            <option value="spam">Spam</option>
+                                            <option value="impersonation">
+                                                Impersonation
+                                            </option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                        <Submit>Report profile</Submit>
+                                    </Form>
+                                    <Form
+                                        action={`/users/${profile.id}/block`}
+                                        method="post"
+                                        className="mt-3"
+                                    >
+                                        <button className="text-sm font-bold text-rose-700">
+                                            Block member
+                                        </button>
+                                    </Form>
+                                </Card>
+                            </div>
                         )}
                     </aside>
                 </div>

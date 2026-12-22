@@ -11,6 +11,19 @@ use Illuminate\Support\Collection;
 class FriendDirectory
 {
     /**
+     * @param  Builder<User>  $users
+     * @return Builder<User>
+     */
+    public function excludeOfficialAccount(Builder $users): Builder
+    {
+        $accountId = (int) config('daily-dose.account_id');
+
+        return $accountId
+            ? $users->where('id', '<>', $accountId)
+            : $users->whereRaw('lower(username) <> ?', ['akonni']);
+    }
+
+    /**
      * @param  Collection<int, int>  $friendIds
      * @return Builder<User>
      */

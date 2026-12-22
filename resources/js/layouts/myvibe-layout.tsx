@@ -171,6 +171,27 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
         <div
             style={theme}
             className={`${mobileNavigation ? 'akonni-mobile-layout ' : ''}${previewing ? 'akonni-preview-layout ' : ''}min-h-screen bg-[#f7f5ff] text-[#20213d]${selected ? ' myvibe-site-theme' : ''}${panel ? ' myvibe-profile-layout' : ''}${isEditorPage ? ' myvibe-editor-layout' : ''}`}
+            onClickCapture={(event) => {
+                const link =
+                    event.target instanceof Element
+                        ? event.target.closest<HTMLAnchorElement>(
+                              'a[href^="#"]',
+                          )
+                        : null;
+                if (!link?.hash || link.hash !== window.location.hash) return;
+                const section = document.getElementById(link.hash.slice(1));
+                if (
+                    !section ||
+                    getComputedStyle(section).animationName !==
+                        'myvibe-section-jump'
+                )
+                    return;
+
+                const animation = section.style.animation;
+                section.style.animation = 'none';
+                void section.offsetHeight;
+                section.style.animation = animation;
+            }}
         >
             <a
                 inert={previewing}
@@ -350,6 +371,14 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                             : undefined
                                     }
                                     isOwner={isProfilePage ? !!isOwner : true}
+                                    canViewProfileVisitors={
+                                        !previewing &&
+                                        auth.showsProfileVisits === true &&
+                                        (!isProfilePage || !!isOwner)
+                                    }
+                                    profileVisitCount={
+                                        inbox?.profileVisits ?? 0
+                                    }
                                     visitorActions={
                                         isProfilePage && !isOwner
                                             ? {

@@ -13,6 +13,7 @@ export type User = {
 export type Auth = {
     avatarUrl?: string | null;
     sharesProfileVisits?: boolean;
+    showsProfileVisits?: boolean;
     user: User;
 };
 
