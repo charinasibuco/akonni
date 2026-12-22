@@ -1,7 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
+
+export type YouTubeResumePosition = RefObject<{
+    id: string;
+    seconds: number;
+} | null>;
 
 type YouTubePlayer = {
     getPlayerState: () => number;
+    getCurrentTime: () => number;
     destroy: () => void;
 };
 
@@ -11,7 +17,10 @@ type YouTubeApi = {
         options: {
             events: {
                 onReady: (event: { target: YouTubePlayer }) => void;
-                onStateChange: (event: { data: number }) => void;
+                onStateChange: (event: {
+                    data: number;
+                    target: YouTubePlayer;
+                }) => void;
                 onAutoplayBlocked: () => void;
                 onError: () => void;
             };
@@ -68,14 +77,16 @@ export default function YouTubeSoundtrackFrame({
     id,
     title,
     onPlaybackChange,
+    resumePosition,
 }: {
     id: string;
     title: string;
     onPlaybackChange: (playing: boolean) => void;
+    resumePosition?: YouTubeResumePosition;
 }) {
     const host = useRef<HTMLDivElement>(null);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const container = host.current;
         if (!container) return;
         const iframe = document.createElement('iframe');
@@ -91,24 +102,66 @@ export default function YouTubeSoundtrackFrame({
             enablejsapi: '1',
             origin: window.location.origin,
         });
+        const saved = resumePosition?.current;
+        if (saved?.id === id && saved.seconds >= 1) {
+            parameters.set('start', String(Math.floor(saved.seconds)));
+        }
         iframe.src =
             'https://www.youtube-nocookie.com/embed/' + id + '?' + parameters;
         container.appendChild(iframe);
 
         let active = true;
         let player: YouTubePlayer | undefined;
+        let started = false;
         function playback(playing: boolean) {
             if (active) onPlaybackChange(playing);
         }
+
+        function remember(target: YouTubePlayer, state: number) {
+            if (!resumePosition) return;
+            if (state === 0) {
+                resumePosition.current = { id, seconds: 0 };
+                return;
+            }
+            if (state === 1) started = true;
+            const seconds = target.getCurrentTime();
+            if (
+                Number.isFinite(seconds) &&
+                seconds >= 0 &&
+                (started || seconds > 0)
+            ) {
+                resumePosition.current = { id, seconds };
+            }
+        }
+
+        function rememberCurrentPosition() {
+            try {
+                if (player) remember(player, player.getPlayerState());
+            } catch {
+                // Keep the last known position if the player is unavailable.
+            }
+        }
+
+        const progressTimer = resumePosition
+            ? window.setInterval(rememberCurrentPosition, 1000)
+            : undefined;
 
         void loadYouTubeApi()
             .then((api) => {
                 if (!active) return;
                 player = new api.Player(iframe, {
                     events: {
-                        onReady: ({ target }) =>
-                            playback(target.getPlayerState() === 1),
-                        onStateChange: ({ data }) => playback(data === 1),
+                        onReady: ({ target }) => {
+                            if (!active) return;
+                            const state = target.getPlayerState();
+                            remember(target, state);
+                            playback(state === 1);
+                        },
+                        onStateChange: ({ data, target }) => {
+                            if (!active) return;
+                            remember(target, data);
+                            playback(data === 1);
+                        },
                         onAutoplayBlocked: () => playback(false),
                         onError: () => playback(false),
                     },
@@ -120,6 +173,8 @@ export default function YouTubeSoundtrackFrame({
 
         return () => {
             active = false;
+            window.clearInterval(progressTimer);
+            rememberCurrentPosition();
             try {
                 player?.destroy();
             } catch {
@@ -129,7 +184,7 @@ export default function YouTubeSoundtrackFrame({
                 onPlaybackChange(false);
             }
         };
-    }, [id, title, onPlaybackChange]);
+    }, [id, title, onPlaybackChange, resumePosition]);
 
     return <div ref={host} className="size-full min-h-[200px] min-w-0" />;
 }

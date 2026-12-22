@@ -53,6 +53,14 @@ export const wallpaperSlugs = [
     'electric-confetti',
 ] as const;
 
+export function mobileWallpaperUrl(source: unknown): string | undefined {
+    const slug = wallpaperSlugs.find(
+        (item) => source === `/images/themes/${item}.webp`,
+    );
+
+    return slug ? `/images/themes/${slug}-mobile.webp` : undefined;
+}
+
 export const motionEffects = {
     none: 'None',
     'drifting-snow': 'Drifting snow',
@@ -283,13 +291,10 @@ export function getProfileThemeStyle(
                 /^[a-f0-9-]{36}$/.test(
                     photo.slice(window.location.origin.length + 6),
                 )));
-    const wallpaper =
-        typeof theme.background_image === 'string' &&
-        wallpaperSlugs.some(
-            (slug) => theme.background_image === `/images/themes/${slug}.webp`,
-        )
-            ? `url("${theme.background_image}")`
-            : 'none';
+    const mobileWallpaper = mobileWallpaperUrl(theme.background_image);
+    const wallpaper = mobileWallpaper
+        ? `url("${theme.background_image}")`
+        : 'none';
     const accent = color(theme.accent, '#7354b8');
     const text = color(theme.text, '#26213f');
     const panel = color(theme.panel, '#ffffff');
@@ -440,6 +445,11 @@ export function getProfileThemeStyle(
         '--myvibe-text-color': text,
         '--myvibe-heading-font': headingFont,
         '--myvibe-wallpaper': validPhoto ? `url("${photo}")` : wallpaper,
+        '--myvibe-phone-wallpaper': validPhoto
+            ? `url("${photo}")`
+            : mobileWallpaper
+              ? `url("${mobileWallpaper}")`
+              : 'none',
         '--theme-artwork': wallpaper,
         '--wallpaper-position': validPhoto
             ? `${theme.wallpaper_x ?? 50}% ${theme.wallpaper_y ?? 50}%`

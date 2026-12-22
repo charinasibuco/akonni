@@ -3,7 +3,9 @@ import { useMessageSound } from '@/hooks/use-message-sound';
 import { ChevronDown, Disc3, ExternalLink, Pause, Play } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import YouTubeSoundtrackFrame from '@/components/youtube-soundtrack-frame';
+import YouTubeSoundtrackFrame, {
+    type YouTubeResumePosition,
+} from '@/components/youtube-soundtrack-frame';
 
 export type Track = {
     id: number;
@@ -29,6 +31,7 @@ export function YouTubePlayer({
     startOpened = false,
     compact = false,
     onPlaybackChange,
+    resumePosition,
 }: {
     id: string;
     title: string;
@@ -36,6 +39,7 @@ export function YouTubePlayer({
     startOpened?: boolean;
     compact?: boolean;
     onPlaybackChange?: (playing: boolean) => void;
+    resumePosition?: YouTubeResumePosition;
 }) {
     const [opened, setOpened] = useState(startOpened);
     const slot = useRef<HTMLDivElement>(null);
@@ -128,6 +132,7 @@ export function YouTubePlayer({
                         id={id}
                         title={title}
                         onPlaybackChange={onPlaybackChange}
+                        resumePosition={resumePosition}
                     />
                 ) : opened ? (
                     <iframe
@@ -212,6 +217,7 @@ export default function SoundtrackPlayer({
     compact = false,
     onPlaybackChange,
     recordOnly = false,
+    resumePosition,
 }: {
     song: Soundtrack;
     preview: boolean;
@@ -219,6 +225,7 @@ export default function SoundtrackPlayer({
     compact?: boolean;
     onPlaybackChange?: (playing: boolean) => void;
     recordOnly?: boolean;
+    resumePosition?: YouTubeResumePosition;
 }) {
     const viewer = usePage().props.auth.user;
     const { muted: soundOff, toggleSound } = useMessageSound(viewer?.id);
@@ -319,6 +326,7 @@ export default function SoundtrackPlayer({
                         startOpened={startOnMount && !preview}
                         compact={compact}
                         onPlaybackChange={onPlaybackChange}
+                        resumePosition={resumePosition}
                     />
                 )
             ) : (
@@ -457,6 +465,7 @@ export function ProfileSoundtrackDock({
 }) {
     const [host, setHost] = useState<HTMLElement | null>(null);
     const [playing, setPlaying] = useState(false);
+    const resumePosition = useRef<{ id: string; seconds: number } | null>(null);
 
     useEffect(() => {
         setHost(document.getElementById('profile-soundtrack-dock'));
@@ -515,12 +524,12 @@ export function ProfileSoundtrackDock({
                         className="myvibe-secondary grid size-8 shrink-0 place-items-center rounded-full"
                         aria-label={
                             video
-                                ? 'Minimize soundtrack and stop playback'
+                                ? 'Minimize and pause soundtrack'
                                 : 'Hide audio controls'
                         }
                         title={
                             video
-                                ? 'Minimize and stop playback'
+                                ? 'Minimize and pause playback'
                                 : 'Hide audio controls'
                         }
                         onClick={() => {
@@ -562,6 +571,7 @@ export function ProfileSoundtrackDock({
                     startOnMount={manuallyOpened}
                     onPlaybackChange={setPlaying}
                     recordOnly={!video && !expanded}
+                    resumePosition={resumePosition}
                 />
             )}
         </aside>,

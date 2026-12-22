@@ -1,4 +1,4 @@
-import { Maximize, Eye } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Maximize, Eye } from 'lucide-react';
 import { useProfileMotion } from '@/hooks/use-profile-motion';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
@@ -7,7 +7,10 @@ import { PhotoUploadFeedback } from '@/components/photo-upload-feedback';
 import { preparePhoto } from '@/lib/prepare-photo';
 import ProfileThemeControls from '@/components/profile-theme-controls';
 import ProfileThemePreview from '@/components/profile-theme-preview';
-import type { ProfileThemeStyles } from '@/lib/profile-theme';
+import {
+    mobileWallpaperUrl,
+    type ProfileThemeStyles,
+} from '@/lib/profile-theme';
 import {
     themeStylesFrom,
     type DatabaseThemePreset,
@@ -73,6 +76,7 @@ export default function Customize({
     const [draft, setDraft] = useState<Draft>(initial);
     const [baseline, setBaseline] = useState<Draft>(initial);
     const [tab, setTab] = useState<Tab>(activeTheme ? 'saved' : 'templates');
+    const [controlsOpen, setControlsOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const wallpaper = usePhotoPreparation();
     const [wallpaperUpload, setWallpaperUpload] = useState<{
@@ -143,19 +147,20 @@ export default function Customize({
 
     const selectedTemplate =
         draft.id === null ? draft.styles.preset_slug : null;
+    const selectedSaved = themes.find((theme) => theme.id === draft.id);
     const canReset =
         dirty ||
         selectedTemplate !== null ||
         draft.id !== (activeTheme?.id ?? null);
 
-    function choose(next: Draft, nextTab: 'templates' | 'saved', edit = false) {
+    function choose(next: Draft, nextTab: 'templates' | 'saved') {
         if (dirty && !window.confirm('Discard your unsaved changes?')) {
             return;
         }
         wallpaper.reset();
         setDraft(next);
         setBaseline(next);
-        setTab(edit ? 'customize' : nextTab);
+        setTab(nextTab);
         setMessage('');
     }
 
@@ -163,14 +168,13 @@ export default function Customize({
         return (page.props.themes ?? []) as Theme[];
     }
 
-    function selectSaved(theme: Theme) {
-        choose(savedDraft(theme), 'saved', true);
-    }
-
     function save(activate: boolean) {
         if (wallpaper.pending) return;
         const options = {
-            onError: () => setTab('customize'),
+            onError: () => {
+                setTab('customize');
+                setControlsOpen(true);
+            },
             preserveScroll: true,
             preserveState: true,
             onStart: () => {
@@ -354,9 +358,9 @@ export default function Customize({
                     <section
                         className="myvibe-editor-card myvibe-editor-controls"
                         aria-label="Theme controls"
+                        data-controls-open={controlsOpen}
                     >
                         <div className="myvibe-editor-control-heading">
-                            <h2>Customize your look</h2>
                             <div
                                 className="myvibe-editor-tabs"
                                 role="tablist"
@@ -387,6 +391,7 @@ export default function Customize({
                                                         tabIds.length
                                                 ];
                                     setTab(next);
+                                    setControlsOpen(true);
                                     event.currentTarget
                                         .querySelector<HTMLButtonElement>(
                                             `#${next}-tab`,
@@ -403,14 +408,39 @@ export default function Customize({
                                         aria-controls="theme-library"
                                         aria-selected={tab === id}
                                         tabIndex={tab === id ? 0 : -1}
-                                        onClick={() => setTab(id)}
+                                        onClick={() => {
+                                            setTab(id);
+                                            setControlsOpen(true);
+                                        }}
                                     >
                                         {tabs[id]}
                                     </button>
                                 ))}
                             </div>
+                            <button
+                                type="button"
+                                className="myvibe-editor-button myvibe-editor-toggle"
+                                aria-label={
+                                    controlsOpen
+                                        ? 'Hide theme options'
+                                        : 'Show theme options'
+                                }
+                                aria-expanded={controlsOpen}
+                                aria-controls="theme-library"
+                                onClick={() => setControlsOpen(!controlsOpen)}
+                            >
+                                {controlsOpen ? (
+                                    <ChevronDown size={20} aria-hidden="true" />
+                                ) : (
+                                    <ChevronUp size={20} aria-hidden="true" />
+                                )}
+                            </button>
                         </div>
-                        <div key={tab} className="myvibe-editor-control-scroll">
+                        <div
+                            key={tab}
+                            className="myvibe-editor-control-scroll"
+                            data-tab={tab}
+                        >
                             <div
                                 id="theme-library"
                                 role="tabpanel"
@@ -419,8 +449,8 @@ export default function Customize({
                             >
                                 {tab === 'customize' ? (
                                     <div className="myvibe-editor-settings">
-                                        <label>
-                                            Theme name
+                                        <label className="myvibe-theme-name-field">
+                                            <span>Theme name</span>
                                             <input
                                                 value={draft.name}
                                                 maxLength={80}
@@ -463,7 +493,7 @@ export default function Customize({
                                                 {presets.length} designs
                                             </span>
                                         </div>
-                                        <div className="myvibe-theme-grid akonni-template-strip">
+                                        <div className="myvibe-theme-grid">
                                             {presets.map((preset) => (
                                                 <button
                                                     type="button"
@@ -482,16 +512,27 @@ export default function Customize({
                                                         )
                                                     }
                                                 >
-                                                    <img
-                                                        src={String(
-                                                            preset.styles
-                                                                .background_image ??
-                                                                `/${preset.preview_image}`,
-                                                        )}
-                                                        alt=""
-                                                        loading="lazy"
-                                                    />
-                                                    <span>{preset.name}</span>
+                                                    <picture className="myvibe-theme-thumbnail">
+                                                        <source
+                                                            media="(max-width: 767px)"
+                                                            srcSet={mobileWallpaperUrl(
+                                                                preset.styles
+                                                                    .background_image,
+                                                            )}
+                                                        />
+                                                        <img
+                                                            src={String(
+                                                                preset.styles
+                                                                    .background_image ??
+                                                                    `/${preset.preview_image}`,
+                                                            )}
+                                                            alt=""
+                                                            loading="lazy"
+                                                        />
+                                                    </picture>
+                                                    <span className="myvibe-theme-name">
+                                                        {preset.name}
+                                                    </span>
                                                 </button>
                                             ))}
                                         </div>
@@ -520,19 +561,23 @@ export default function Customize({
                                                 </button>
                                             </div>
                                         ) : (
-                                            <div className="myvibe-theme-grid">
-                                                {themes.map((theme) => (
-                                                    <article
-                                                        key={theme.id}
-                                                        className="myvibe-saved-tile"
-                                                        data-selected={
-                                                            draft.id ===
-                                                            theme.id
-                                                        }
-                                                    >
+                                            <>
+                                                <div className="myvibe-theme-grid">
+                                                    {themes.map((theme) => (
                                                         <button
                                                             type="button"
-                                                            className="myvibe-saved-image"
+                                                            key={theme.id}
+                                                            className="myvibe-theme-tile"
+                                                            aria-pressed={
+                                                                draft.id ===
+                                                                theme.id
+                                                            }
+                                                            aria-label={`Preview ${theme.name}${theme.is_active ? ', active on your profile' : ''}`}
+                                                            title={
+                                                                theme.is_active
+                                                                    ? `${theme.name} (Active)`
+                                                                    : theme.name
+                                                            }
                                                             onClick={() =>
                                                                 choose(
                                                                     savedDraft(
@@ -541,26 +586,40 @@ export default function Customize({
                                                                     'saved',
                                                                 )
                                                             }
-                                                            aria-label={`Preview ${theme.name}`}
                                                         >
                                                             {(theme.styles
                                                                 .wallpaper_url ??
                                                             theme.styles
                                                                 .background_image) ? (
-                                                                <img
-                                                                    src={String(
-                                                                        theme
-                                                                            .styles
-                                                                            .wallpaper_url ??
+                                                                <picture className="myvibe-theme-thumbnail">
+                                                                    {!theme
+                                                                        .styles
+                                                                        .wallpaper_url && (
+                                                                        <source
+                                                                            media="(max-width: 767px)"
+                                                                            srcSet={mobileWallpaperUrl(
+                                                                                theme
+                                                                                    .styles
+                                                                                    .background_image,
+                                                                            )}
+                                                                        />
+                                                                    )}
+                                                                    <img
+                                                                        src={String(
                                                                             theme
                                                                                 .styles
-                                                                                .background_image,
-                                                                    )}
-                                                                    alt=""
-                                                                    loading="lazy"
-                                                                />
+                                                                                .wallpaper_url ??
+                                                                                theme
+                                                                                    .styles
+                                                                                    .background_image,
+                                                                        )}
+                                                                        alt=""
+                                                                        loading="lazy"
+                                                                    />
+                                                                </picture>
                                                             ) : (
                                                                 <span
+                                                                    className="myvibe-theme-thumbnail"
                                                                     style={{
                                                                         backgroundColor:
                                                                             String(
@@ -572,102 +631,95 @@ export default function Customize({
                                                                     }}
                                                                 />
                                                             )}
-                                                        </button>
-                                                        <div className="myvibe-saved-details">
-                                                            <strong>
-                                                                {theme.name}
-                                                            </strong>
                                                             {theme.is_active && (
-                                                                <span className="myvibe-active-badge">
-                                                                    Active on
-                                                                    your profile
+                                                                <span
+                                                                    className="myvibe-active-badge"
+                                                                    aria-hidden="true"
+                                                                >
+                                                                    <Check
+                                                                        size={
+                                                                            11
+                                                                        }
+                                                                    />
                                                                 </span>
                                                             )}
-                                                            <div className="myvibe-saved-actions">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        choose(
-                                                                            savedDraft(
-                                                                                theme,
-                                                                            ),
-                                                                            'saved',
-                                                                        )
-                                                                    }
+                                                            <span className="myvibe-theme-name">
+                                                                {theme.name}
+                                                            </span>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                                {selectedSaved && (
+                                                    <div
+                                                        className="myvibe-saved-actions"
+                                                        aria-label={`Actions for ${selectedSaved.name}`}
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setTab(
+                                                                    'customize',
+                                                                )
+                                                            }
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={
+                                                                busy ||
+                                                                selectedSaved.is_active
+                                                            }
+                                                            onClick={() =>
+                                                                activateTheme(
+                                                                    selectedSaved,
+                                                                )
+                                                            }
+                                                        >
+                                                            Activate
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={busy}
+                                                            onClick={() =>
+                                                                deleteTheme(
+                                                                    selectedSaved,
+                                                                )
+                                                            }
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                        {selectedSaved.is_public &&
+                                                            selectedSaved.share_code && (
+                                                                <Link
+                                                                    href={`/themes/${selectedSaved.share_code}`}
                                                                 >
-                                                                    Preview
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        selectSaved(
-                                                                            theme,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    Edit
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    disabled={
-                                                                        busy ||
-                                                                        theme.is_active
-                                                                    }
-                                                                    onClick={() =>
-                                                                        activateTheme(
-                                                                            theme,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    Activate
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    disabled={
-                                                                        busy
-                                                                    }
-                                                                    onClick={() =>
-                                                                        deleteTheme(
-                                                                            theme,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    Delete
-                                                                </button>
-                                                            </div>
-                                                            {theme.is_public &&
-                                                                theme.share_code && (
-                                                                    <Link
-                                                                        href={`/themes/${theme.share_code}`}
-                                                                    >
-                                                                        Shared
-                                                                        theme
-                                                                    </Link>
-                                                                )}
-                                                            {!theme.is_public && (
-                                                                <button
-                                                                    type="button"
-                                                                    className="myvibe-share-action"
-                                                                    onClick={() =>
-                                                                        router.post(
-                                                                            share.url(
-                                                                                theme.id,
-                                                                            ),
-                                                                            {},
-                                                                            {
-                                                                                preserveScroll: true,
-                                                                                preserveState: true,
-                                                                            },
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    Share theme
-                                                                </button>
+                                                                    Shared theme
+                                                                </Link>
                                                             )}
-                                                        </div>
-                                                    </article>
-                                                ))}
-                                            </div>
+                                                        {!selectedSaved.is_public && (
+                                                            <button
+                                                                type="button"
+                                                                disabled={busy}
+                                                                onClick={() =>
+                                                                    router.post(
+                                                                        share.url(
+                                                                            selectedSaved.id,
+                                                                        ),
+                                                                        {},
+                                                                        {
+                                                                            preserveScroll: true,
+                                                                            preserveState: true,
+                                                                        },
+                                                                    )
+                                                                }
+                                                            >
+                                                                Share theme
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </>
                                         )}
                                     </>
                                 )}
