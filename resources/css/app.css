@@ -147,7 +147,7 @@
 }
 
 .myvibe-theme-scope {
-    color: var(--myvibe-text-color);
+    color: var(--myvibe-discussion-text, var(--myvibe-text-color, #26213f));
     color-scheme: var(--myvibe-color-scheme, light);
     accent-color: var(--myvibe-primary-color);
 }
@@ -403,7 +403,7 @@
         var(--myvibe-panel-border);
     border-radius: var(--myvibe-panel-radius);
     box-shadow: var(--myvibe-panel-shadow);
-    color: var(--myvibe-text-color);
+    color: var(--myvibe-discussion-text, var(--myvibe-text-color, #26213f));
 }
 
 .myvibe-theme-scope .myvibe-profile-heading,

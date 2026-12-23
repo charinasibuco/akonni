@@ -210,7 +210,12 @@ export function FriendNoteComposer({
     }
 
     return (
-        <section className="myvibe-panel relative mt-3 rounded-2xl border border-current/15 bg-(--myvibe-panel-color,white) px-4 pb-4 shadow-sm sm:px-5 sm:pb-5">
+        <section
+            className="myvibe-panel relative mt-3 rounded-2xl border border-current/15 bg-(--myvibe-panel-color,white) px-4 pb-4 shadow-sm sm:px-5 sm:pb-5"
+            style={{
+                color: 'var(--myvibe-discussion-text, var(--myvibe-text-color, #26213f))',
+            }}
+        >
             <NotebookBinding count={10} />
             <div className="mb-3 flex items-center gap-2">
                 <span className="myvibe-badge grid size-8 shrink-0 place-items-center rounded-lg">
@@ -390,7 +395,10 @@ export function FriendNoteCard({
 
     return (
         <article
-            style={prompt?.background ?? defaultNotebookBackground}
+            style={{
+                ...(prompt?.background ?? defaultNotebookBackground),
+                color: 'var(--myvibe-discussion-text, var(--myvibe-text-color, #26213f))',
+            }}
             className="relative mt-2 rounded-2xl border border-current/15 bg-(--myvibe-panel-color,white) px-3.5 pb-3.5 shadow-sm"
         >
             <NotebookBinding count={7} />
