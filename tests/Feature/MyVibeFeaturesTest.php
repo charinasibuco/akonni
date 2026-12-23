@@ -387,7 +387,7 @@ it('notifies the other conversation participant when a new message reaction is a
     expect($sender->notifications()->count())->toBe(1);
 
     $this->actingAs($sender)->getJson(route('notifications.counts'))
-        ->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 1]);
+        ->assertExactJson(['messages' => 0, 'latest' => 0, 'notifications' => 1, 'profileVisits' => 0]);
     $this->get(route('notifications.index'))->assertInertia(fn (Assert $page) => $page
         ->where('notifications.0.data.activity', 'message_reaction')
         ->where('notifications.0.data.url', route('messages.show', $recipient)));

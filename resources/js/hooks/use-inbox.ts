@@ -70,6 +70,7 @@ export function useInbox(
         let stopped = false;
         let failures = 0;
         let nextAttempt = 0;
+        let refreshOnVisible = false;
 
         function schedule(delay: number) {
             window.clearTimeout(timer);
@@ -166,7 +167,12 @@ export function useInbox(
                 }
             } finally {
                 if (controller?.signal === signal) controller = null;
-                schedule(Math.max(60_000, nextAttempt - Date.now()));
+                if (refreshOnVisible && !document.hidden) {
+                    refreshOnVisible = false;
+                    void refresh();
+                } else {
+                    schedule(Math.max(60_000, nextAttempt - Date.now()));
+                }
             }
         }
 
@@ -175,6 +181,7 @@ export function useInbox(
                 window.clearTimeout(timer);
                 controller?.abort();
             } else {
+                refreshOnVisible = controller !== null;
                 void refresh();
             }
         }
