@@ -1,12 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="vibe" x1="8" x2="56" y1="8" y2="56" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#168ff5" />
-      <stop offset="1" stop-color="#a21ac5" />
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="19" fill="url(#vibe)" />
-  <circle cx="29" cy="24" r="8" fill="#fff" />
-  <path d="M12 48c1-10 7-16 17-16s16 6 17 16c-5 4-11 6-17 6s-12-2-17-6Z" fill="#fff" />
-  <circle cx="50" cy="15" r="8" fill="#d832cf" stroke="#fff" stroke-width="3" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="42 100 565 565">
+    <path fill="#373260" d="M365 239C237 96 53 239 55 363Q56 440 112 488L84 545Q70 588 119 569L181 528Q261 549 328 499C271 462 204 409 204 352C204 294 266 274 304 313Z" />
+    <path fill="#b53779" d="M304 313C380 145 576 194 592 349Q601 442 515 508L534 551Q545 594 496 566L448 538Q375 558 309 511C366 472 442 413 442 351C442 290 359 270 324 340Q316 324 304 313Z" />
 </svg>

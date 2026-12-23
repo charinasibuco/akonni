@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import LoadingIndicator from '@/components/loading-indicator';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -35,12 +36,14 @@ void createInertiaApp({
         return (
             <TooltipProvider delayDuration={0}>
                 {app}
+                <LoadingIndicator />
                 <Toaster />
             </TooltipProvider>
         );
     },
     progress: {
-        color: '#4B5563',
+        color: '#6954af',
+        delay: 100,
     },
 });
 

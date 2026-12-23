@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Heart, Music2, Sparkles, UserRoundPlus } from 'lucide-react';
+import { Heart, Sparkles, UserRound, UserRoundPlus } from 'lucide-react';
 import AkonNiLogo from '@/components/myvibe-logo';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
@@ -16,7 +16,7 @@ export default function AuthSimpleLayout({
     description,
     registration,
 }: AuthLayoutProps) {
-    const Icon = registration ? UserRoundPlus : Music2;
+    const Icon = registration ? UserRoundPlus : UserRound;
     return (
         <div className="relative min-h-screen overflow-hidden bg-[#f7f5ff] text-[#292550]">
             <div className="pointer-events-none absolute -top-32 -left-32 size-96 rounded-full bg-[#c4b8ff]/35 blur-3xl" />

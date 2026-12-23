@@ -976,6 +976,12 @@ export default function PostDiscussion({
                     {signedIn ? 'Comment' : 'Comments'}
                 </button>
             </div>
+            <p
+                role="status"
+                className={busy ? 'myvibe-muted mt-2 text-xs' : 'sr-only'}
+            >
+                {busy ? 'Updating discussion…' : ''}
+            </p>
             {error && (
                 <p role="alert" className="mt-2">
                     {error}

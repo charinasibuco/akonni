@@ -512,9 +512,17 @@ export default function Dashboard({
                         <Card id="home-online-friends" title="Online friends">
                             {onlineFriends.length ? (
                                 onlineFriends.slice(0, 12).map((f) => (
-                                    <p key={f.id} className="py-1">
-                                        <span className="mr-2 inline-block size-2 rounded-full bg-emerald-500" />
-                                        <Person {...f} />
+                                    <p
+                                        key={f.id}
+                                        className="flex min-w-0 items-center gap-2 py-1"
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            className="size-2 shrink-0 rounded-full bg-emerald-500"
+                                        />
+                                        <span className="min-w-0 flex-1">
+                                            <Person {...f} />
+                                        </span>
                                     </p>
                                 ))
                             ) : (

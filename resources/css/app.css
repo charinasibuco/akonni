@@ -152,6 +152,15 @@
     accent-color: var(--myvibe-primary-color);
 }
 
+:is(a, button)[data-loading] {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+:where(a[href], button:not(:disabled)):active {
+    opacity: 0.75;
+}
+
 .myvibe-themed-profile {
     position: relative;
     isolation: isolate;

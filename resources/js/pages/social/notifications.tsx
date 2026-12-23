@@ -28,6 +28,7 @@ export default function Notifications({
     unreadCount: number;
 }) {
     const { submit, processing } = useHttp();
+    const [openingId, setOpeningId] = useState<string | null>(null);
     const [readIds, setReadIds] = useState<string[]>([]);
     const [viewError, setViewError] = useState(false);
     const unread =
@@ -50,6 +51,7 @@ export default function Notifications({
         if (processing) return;
 
         setViewError(false);
+        setOpeningId(notice.id);
         try {
             await submit(readOne(notice.id));
             setReadIds((previous) => [...previous, notice.id]);
@@ -57,6 +59,8 @@ export default function Notifications({
             if (openHere) router.visit(notice.data.url);
         } catch {
             setViewError(true);
+        } finally {
+            setOpeningId(null);
         }
     }
 
@@ -68,7 +72,13 @@ export default function Notifications({
                     method="patch"
                     className="mb-4"
                 >
-                    <Submit>Mark all as read</Submit>
+                    {({ processing }) => (
+                        <Submit disabled={processing}>
+                            {processing
+                                ? 'Marking as read…'
+                                : 'Mark all as read'}
+                        </Submit>
+                    )}
                 </Form>
                 {viewError && (
                     <p role="alert" className="mb-3 text-sm text-red-600">
@@ -127,6 +137,7 @@ export default function Notifications({
                                         <Link
                                             className="text-sm font-bold text-violet-700"
                                             href={n.data.url}
+                                            aria-busy={openingId === n.id}
                                             onClick={(event) =>
                                                 void viewNotification(event, n)
                                             }
@@ -138,7 +149,9 @@ export default function Notifications({
                                                     );
                                             }}
                                         >
-                                            View
+                                            {openingId === n.id
+                                                ? 'Opening…'
+                                                : 'View'}
                                         </Link>
                                     )}
                                 </div>
