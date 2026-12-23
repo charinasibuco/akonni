@@ -39,6 +39,7 @@ export default function MobileShortcutsSheet({
             {variant === 'tab' ? (
                 <button
                     type="button"
+                    className="akonni-profile-more"
                     aria-haspopup="dialog"
                     aria-current={active ? 'location' : undefined}
                     onClick={() => sheet.current?.showModal()}

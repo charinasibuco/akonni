@@ -641,6 +641,7 @@
     flex: 1;
     padding-inline: 0.25rem;
     font-size: clamp(0.7rem, 3.45vw, 0.82rem);
+    color: var(--myvibe-text-color, #26213f);
 }
 
 .myvibe-editor-tabs button[aria-selected='true'] {
@@ -2179,10 +2180,10 @@ html:has(.myvibe-site-header) {
 
 .post-discussion,
 .friend-note-discussion {
-    --discussion-border: var(--myvibe-panel-border, var(--color-border));
-    --discussion-surface: var(--myvibe-panel-color, var(--color-card));
-    --discussion-text: var(--myvibe-discussion-text, var(--color-card-foreground, #26213f));
-    --discussion-link: var(--myvibe-discussion-link, var(--color-card-foreground, #26213f));
+    --discussion-border: var(--myvibe-panel-border, #e0e7ff);
+    --discussion-surface: var(--myvibe-panel-color, #ffffff);
+    --discussion-text: var(--myvibe-discussion-text, #26213f);
+    --discussion-link: var(--myvibe-discussion-link, #514a88);
     --discussion-muted: var(--myvibe-discussion-muted, var(--discussion-text));
     --discussion-secondary-background: var(--myvibe-secondary-background, var(--discussion-surface));
     --discussion-secondary-text: var(--myvibe-discussion-secondary-text, var(--discussion-text));
@@ -3121,14 +3122,21 @@ html:has(.myvibe-site-header) {
     }
 
     .akonni-profile-tabs > a,
-    .akonni-profile-tabs > button {
+    .akonni-profile-tabs .akonni-profile-more {
         display: flex;
         min-height: 2.75rem;
         gap: 0.2rem;
         align-items: center;
         justify-content: center;
+        color: var(--myvibe-link-color);
         font-size: 0.86rem;
         font-weight: 650;
+    }
+
+    .akonni-profile-tabs .akonni-profile-more {
+        width: 100%;
+        min-width: 0;
+        white-space: nowrap;
     }
 
     .akonni-profile-tabs :is(a, button)[aria-current] {
