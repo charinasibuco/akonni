@@ -3,14 +3,19 @@ import MentionText from '@/components/mention-text';
 import PostActions from '@/components/post-actions';
 import { DailyDoseMessage, type DailyDose } from '@/components/daily-dose';
 import MobileShortcutsSheet from '@/components/mobile-shortcuts-sheet';
+import ProfileFriends, { type Presence } from '@/components/profile-friends';
 import { index as albumsIndex } from '@/routes/albums';
+import { index as friendsIndex } from '@/routes/friends';
 import { create as createFriendNote } from '@/routes/testimonials';
 import { index as musicIndex } from '@/routes/music';
 import { index as messagesIndex } from '@/routes/messages';
 import { index as notificationsIndex } from '@/routes/notifications';
 import { edit as customize } from '@/routes/profile-themes';
 import { show } from '@/routes/profiles';
-import { getFeedPostThemeStyle } from '@/lib/profile-theme';
+import {
+    getFeedPostThemeStyle,
+    getProfileThemeStyle,
+} from '@/lib/profile-theme';
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     Bell,
@@ -206,18 +211,13 @@ function FeedPost({
     );
 }
 
-type Online = {
-    id: number;
-    name: string;
-    username: string;
-    avatarUrl: string | null;
-    profileUrl: string;
-};
 export default function Dashboard({
     pendingInvitations = [],
     activity = [],
     dailyDosePostId = null,
     onlineFriends = [],
+    recentFriends = [],
+    presenceTime = Math.floor(Date.now() / 1000),
     onlineFriendCount = onlineFriends.length,
     friendCount = 0,
     unreadNotifications = 0,
@@ -225,7 +225,9 @@ export default function Dashboard({
     pendingInvitations?: DashboardInvitation[];
     activity?: Activity[];
     dailyDosePostId?: number | null;
-    onlineFriends?: Online[];
+    onlineFriends?: Presence['onlineFriends'];
+    recentFriends?: Presence['recentFriends'];
+    presenceTime?: number;
     onlineFriendCount?: number;
     friendCount?: number;
     unreadNotifications?: number;
@@ -233,7 +235,7 @@ export default function Dashboard({
     const [showInvitations, setShowInvitations] = useState(
         pendingInvitations.length > 0,
     );
-    const { auth } = usePage().props;
+    const { auth, activeTheme } = usePage().props;
     const [playingPost, setPlayingPost] = useState<number | null>(null);
     const { muted } = useMessageSound(auth.user.id);
     const dailyDosePost = activity.find((post) => post.id === dailyDosePostId);
@@ -488,7 +490,7 @@ export default function Dashboard({
                             )}
                         </Card>
                     </div>
-                    <aside className="space-y-5">
+                    <aside className="dashboard-details space-y-5">
                         <Card title="Your AkonNi">
                             <p className="flex items-center gap-2">
                                 <Users className="size-4" /> {friendCount}{' '}
@@ -509,7 +511,7 @@ export default function Dashboard({
                         </Card>
                         <Card id="home-online-friends" title="Online friends">
                             {onlineFriends.length ? (
-                                onlineFriends.map((f) => (
+                                onlineFriends.slice(0, 12).map((f) => (
                                     <p key={f.id} className="py-1">
                                         <span className="mr-2 inline-block size-2 rounded-full bg-emerald-500" />
                                         <Person {...f} />
@@ -520,15 +522,14 @@ export default function Dashboard({
                                     No friends online just now.
                                 </p>
                             )}
-                            {username &&
-                                onlineFriendCount > onlineFriends.length && (
-                                    <Link
-                                        className="myvibe-link mt-2 inline-flex text-sm font-bold"
-                                        href={show(username)}
-                                    >
-                                        See all in Profile
-                                    </Link>
-                                )}
+                            {onlineFriendCount > 12 && (
+                                <Link
+                                    className="myvibe-link mt-2 inline-flex text-sm font-bold"
+                                    href={friendsIndex()}
+                                >
+                                    View all friends
+                                </Link>
+                            )}
                         </Card>
                         <Card title="Your notifications">
                             <p className="flex items-center gap-2">
@@ -576,6 +577,16 @@ export default function Dashboard({
                             </p>
                         </Card>
                     </aside>
+                </div>
+                <div
+                    className="myvibe-theme-scope home-presence"
+                    style={getProfileThemeStyle(activeTheme?.styles ?? {})}
+                >
+                    <ProfileFriends
+                        key={auth.user.id}
+                        initial={{ onlineFriends, recentFriends, presenceTime }}
+                        preview={false}
+                    />
                 </div>
             </div>
         </>

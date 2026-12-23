@@ -42,6 +42,7 @@ class DashboardController extends Controller
         $user->forceFill(['last_active_at' => now()])->save();
 
         $friendIds = $discussions->friendIds();
+        $presence = $friends->presence($friendIds);
         $feedUserIds = $friendIds->concat([$user->id])->unique()->values();
 
         $visiblePosts = $discussions->posts()
@@ -106,8 +107,8 @@ class DashboardController extends Controller
                 || $user->profileThemes()->where('is_active', true)->exists(),
             'activity' => $activity,
             'dailyDosePostId' => $latestDose?->id,
-            'onlineFriends' => $friends->online($friendIds),
-            'onlineFriendCount' => $friends->onlineCount($friendIds),
+            ...$presence,
+            'onlineFriendCount' => $presence['onlineFriends']->count(),
             'friendCount' => $friendIds->count(),
             'unreadNotifications' => $user->unreadNotifications()->count(),
         ]);

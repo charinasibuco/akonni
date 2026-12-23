@@ -47,8 +47,31 @@ test('dashboard counts and lists only friends, never the signed-in member', func
             ->component('dashboard')
             ->where('friendCount', 1)
             ->has('onlineFriends', 1)
-            ->where('onlineFriends.0.username', $friend->username),
+            ->where('onlineFriends.0.username', $friend->username)
+            ->where('onlineFriendCount', 1)
+            ->has('recentFriends', 0)
+            ->has('presenceTime'),
         );
+});
+
+test('dashboard includes recently online friends for the floating presence panel when no one is online', function () {
+    $member = User::factory()->create();
+    $recent = User::factory()->create(['show_online_status' => true, 'last_active_at' => now()->subMinutes(12)]);
+    $hidden = User::factory()->create(['show_online_status' => false, 'last_active_at' => now()]);
+    User::factory()->create(['show_online_status' => true, 'last_active_at' => now()]);
+
+    foreach ([$recent, $hidden] as $friend) {
+        Friendship::factory()->create(['requester_id' => $member->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
+    }
+
+    $this->actingAs($member)->get(route('dashboard', $member->currentTeam->slug))
+        ->assertInertia(fn (Assert $page) => $page->component('dashboard')
+            ->has('onlineFriends', 0)
+            ->where('onlineFriendCount', 0)
+            ->has('recentFriends', 1)
+            ->where('recentFriends.0.id', $recent->id)
+            ->has('recentFriends.0.lastActiveAt')
+            ->has('presenceTime'));
 });
 
 test('dashboard includes pending invitations for the authenticated user', function () {

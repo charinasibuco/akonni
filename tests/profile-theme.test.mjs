@@ -282,6 +282,37 @@ void test('preset text and buttons remain readable on their surfaces', () => {
     }
 });
 
+void test('discussion text and controls remain readable even when a custom theme uses matching foreground and background colors', () => {
+    for (const surface of ['#ffffff', '#181818']) {
+        const style = getProfileThemeStyle({
+            panel: surface,
+            text: surface,
+            link: surface,
+            muted_text: surface,
+            secondary_background: surface,
+            secondary_text: surface,
+            button_background: surface,
+            button_text: surface,
+            input_background: surface,
+            input_text: surface,
+        });
+
+        for (const token of [
+            'text',
+            'link',
+            'muted',
+            'secondary-text',
+            'primary-text',
+            'input-text',
+        ]) {
+            assert.ok(
+                contrast(style[`--myvibe-discussion-${token}`], surface) >= 4.5,
+                token,
+            );
+        }
+    }
+});
+
 void test('the logo follows the selected theme and responds to draft changes', () => {
     const saved = {
         panel: '#ffffff',

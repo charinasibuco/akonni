@@ -2177,11 +2177,65 @@ html:has(.myvibe-site-header) {
     overflow-wrap: anywhere;
 }
 
-.post-discussion {
+.post-discussion,
+.friend-note-discussion {
     --discussion-border: var(--myvibe-panel-border, var(--color-border));
     --discussion-surface: var(--myvibe-panel-color, var(--color-card));
-    --discussion-link: var(--myvibe-link-color, var(--color-primary));
+    --discussion-text: var(--myvibe-discussion-text, var(--color-card-foreground, #26213f));
+    --discussion-link: var(--myvibe-discussion-link, var(--color-card-foreground, #26213f));
+    --discussion-muted: var(--myvibe-discussion-muted, var(--discussion-text));
+    --discussion-secondary-background: var(--myvibe-secondary-background, var(--discussion-surface));
+    --discussion-secondary-text: var(--myvibe-discussion-secondary-text, var(--discussion-text));
+    --discussion-input-background: var(--myvibe-input-background, var(--discussion-surface));
+    --discussion-input-text: var(--myvibe-discussion-input-text, var(--discussion-text));
+    background-color: var(--discussion-surface, white);
+    color: var(--discussion-text);
+    border-radius: var(--myvibe-panel-radius, 1rem);
+    padding: 0.4rem;
+}
+
+.post-discussion {
     border-top: 1px solid var(--discussion-border);
+}
+
+:is(.post-discussion, .friend-note-discussion) :is(.myvibe-icon, .myvibe-link, a) {
+    color: var(--discussion-link);
+}
+
+:is(.post-discussion, .friend-note-discussion) :is(.myvibe-muted, label) {
+    color: var(--discussion-muted);
+}
+
+:is(.post-discussion, .friend-note-discussion) .myvibe-secondary {
+    background: var(--discussion-secondary-background);
+    color: var(--discussion-secondary-text);
+    border-color: var(--myvibe-secondary-border, var(--discussion-border));
+}
+
+:is(.post-discussion, .friend-note-discussion) .myvibe-secondary .myvibe-icon {
+    color: inherit;
+}
+
+:is(.post-discussion, .friend-note-discussion) .myvibe-primary {
+    background: var(--myvibe-button-background, #514a88);
+    color: var(--myvibe-discussion-primary-text, white);
+}
+
+.myvibe-theme-scope :is(.post-discussion, .friend-note-discussion) .myvibe-primary:hover:not(:disabled) {
+    background: var(--myvibe-button-background, #514a88);
+    filter: brightness(0.95);
+}
+
+:is(.myvibe-theme-scope, :root) :is(.post-discussion, .friend-note-discussion) :is(
+    input:not([type='hidden']):not([type='range']):not([type='checkbox']), textarea, select
+) {
+    background-color: var(--discussion-input-background);
+    color: var(--discussion-input-text);
+}
+
+:is(.post-discussion, .friend-note-discussion) :is(input, textarea)::placeholder {
+    color: var(--discussion-input-text);
+    opacity: 1;
 }
 
 .post-discussion button {
@@ -2250,10 +2304,11 @@ html:has(.myvibe-site-header) {
     color: var(--discussion-link);
 }
 
-.discussion-actions > button:hover,
+.post-discussion .discussion-actions > button.myvibe-secondary,
+.post-discussion .discussion-actions > button:hover,
 .discussion-picker button[aria-pressed='true'] {
-    background: var(--myvibe-secondary-background, var(--color-muted));
-    color: var(--myvibe-secondary-text, var(--color-foreground));
+    background: var(--discussion-secondary-background);
+    color: var(--discussion-secondary-text);
     box-shadow: inset 0 0 0 1px var(--myvibe-secondary-border, var(--discussion-border));
 }
 
@@ -2263,7 +2318,7 @@ html:has(.myvibe-site-header) {
     margin: 0;
     width: min(20rem, 100vw - 1rem);
     padding: 0.3rem;
-    color: var(--myvibe-text-color, var(--color-foreground));
+    color: var(--discussion-text);
     background: var(--discussion-surface);
     border-radius: 1rem;
     border: 1px solid var(--discussion-border);
@@ -2320,7 +2375,7 @@ html:has(.myvibe-site-header) {
 
 .reaction-members-dialog {
     background: var(--discussion-surface);
-    color: var(--myvibe-text-color, var(--color-foreground));
+    color: var(--discussion-text);
     border: 1px solid var(--discussion-border);
     border-radius: var(--myvibe-panel-radius, 1rem);
 }
@@ -2335,11 +2390,13 @@ html:has(.myvibe-site-header) {
     --reaction-dark: #187e6b;
 }
 
-.discussion-bubble {
+.discussion-bubble,
+.friend-note-discussion .myvibe-inset {
     padding: 0.65rem 0.85rem;
     border-radius: var(--myvibe-panel-radius, 1rem);
-    color: var(--myvibe-text-color, var(--color-card-foreground));
-    background: color-mix(in srgb, var(--myvibe-accent-color, var(--color-muted)) 8%, var(--discussion-surface));
+    color: var(--discussion-text);
+    background: var(--discussion-surface);
+    border: 1px solid var(--discussion-border);
 }
 
 .discussion-links {
@@ -2385,6 +2442,18 @@ html:has(.myvibe-site-header) {
     min-width: 0;
     font-size: 0.875rem;
     z-index: 4;
+}
+
+@media (min-width: 1024px) {
+    .akonni-home:has(.presence-card) .dashboard-details {
+        padding-bottom: min(25rem, 65vh);
+    }
+}
+
+@media (max-width: 1023px) {
+    .akonni-home:has(.home-presence) {
+        padding-bottom: 4rem;
+    }
 }
 
 .presence-card,

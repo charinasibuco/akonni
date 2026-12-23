@@ -556,138 +556,161 @@ export function FriendNoteCard({
                             “{note.body}”
                         </p>
                     )}
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1">
-                        {isOwner ? (
+                    {(isOwner ||
+                        note.reaction ||
+                        note.canComment ||
+                        note.comments.length > 0) && (
+                        <div className="friend-note-discussion mt-2.5">
                             <div className="flex flex-wrap items-center gap-1">
-                                {reactionTypes.map((type) => {
-                                    const { label, icon: Icon } =
-                                        reactions[type];
-                                    const active = note.reaction === type;
-                                    return (
-                                        <Form
-                                            key={type}
-                                            action={reactToNote(note.id)}
-                                            options={{ preserveScroll: true }}
-                                        >
-                                            <input
-                                                type="hidden"
-                                                name="reaction"
-                                                value={type}
-                                            />
-                                            <button
-                                                type="submit"
-                                                aria-label={label}
-                                                aria-pressed={active}
-                                                title={label}
-                                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold transition ${
-                                                    active
-                                                        ? 'myvibe-primary border-transparent'
-                                                        : 'myvibe-secondary border-current/15 opacity-80 hover:opacity-100'
-                                                }`}
-                                            >
+                                {isOwner ? (
+                                    <div className="flex flex-wrap items-center gap-1">
+                                        {reactionTypes.map((type) => {
+                                            const { label, icon: Icon } =
+                                                reactions[type];
+                                            const active =
+                                                note.reaction === type;
+                                            return (
+                                                <Form
+                                                    key={type}
+                                                    action={reactToNote(
+                                                        note.id,
+                                                    )}
+                                                    options={{
+                                                        preserveScroll: true,
+                                                    }}
+                                                >
+                                                    <input
+                                                        type="hidden"
+                                                        name="reaction"
+                                                        value={type}
+                                                    />
+                                                    <button
+                                                        type="submit"
+                                                        aria-label={label}
+                                                        aria-pressed={active}
+                                                        title={label}
+                                                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold transition ${
+                                                            active
+                                                                ? 'myvibe-primary border-transparent'
+                                                                : 'myvibe-secondary border-current/15'
+                                                        }`}
+                                                    >
+                                                        <Icon
+                                                            size={13}
+                                                            aria-hidden="true"
+                                                        />
+                                                        <span className="sr-only sm:not-sr-only">
+                                                            {label}
+                                                        </span>
+                                                    </button>
+                                                </Form>
+                                            );
+                                        })}
+                                    </div>
+                                ) : (
+                                    note.reaction &&
+                                    reactions[note.reaction] &&
+                                    (() => {
+                                        const { label, icon: Icon } =
+                                            reactions[note.reaction];
+                                        return (
+                                            <p className="myvibe-inset inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold">
                                                 <Icon
                                                     size={13}
                                                     aria-hidden="true"
                                                 />
-                                                <span className="sr-only sm:not-sr-only">
-                                                    {label}
-                                                </span>
-                                            </button>
-                                        </Form>
-                                    );
-                                })}
+                                                {label}
+                                            </p>
+                                        );
+                                    })()
+                                )}
+                                {(note.canComment ||
+                                    note.comments.length > 0) && (
+                                    <button
+                                        type="button"
+                                        aria-expanded={commentsOpen}
+                                        onClick={() =>
+                                            setCommentsOpen((open) => !open)
+                                        }
+                                        className="myvibe-secondary inline-flex items-center gap-1 rounded-full border border-current/15 px-2.5 py-1 text-xs font-semibold"
+                                    >
+                                        <MessageCircle
+                                            size={14}
+                                            aria-hidden="true"
+                                        />
+                                        Comment
+                                        {note.comments.length > 0 &&
+                                            ` (${note.comments.length})`}
+                                    </button>
+                                )}
                             </div>
-                        ) : (
-                            note.reaction &&
-                            reactions[note.reaction] &&
-                            (() => {
-                                const { label, icon: Icon } =
-                                    reactions[note.reaction];
-                                return (
-                                    <p className="myvibe-inset inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold">
-                                        <Icon size={13} aria-hidden="true" />
-                                        {label}
-                                    </p>
-                                );
-                            })()
-                        )}
-                        {(note.canComment || note.comments.length > 0) && (
-                            <button
-                                type="button"
-                                aria-expanded={commentsOpen}
-                                onClick={() => setCommentsOpen((open) => !open)}
-                                className="myvibe-secondary inline-flex items-center gap-1 rounded-full border border-current/15 px-2.5 py-1 text-xs font-semibold"
-                            >
-                                <MessageCircle size={14} aria-hidden="true" />
-                                Comment
-                                {note.comments.length > 0 &&
-                                    ` (${note.comments.length})`}
-                            </button>
-                        )}
-                    </div>
-                    {commentsOpen && (
-                        <div className="mt-3 grid gap-2 border-t border-current/10 pt-3">
-                            {note.comments.map((comment) => (
-                                <div
-                                    key={comment.id}
-                                    className="myvibe-inset min-w-0 rounded-xl px-3 py-2 text-sm"
-                                >
-                                    <Person {...comment.author} />
-                                    <p className="mt-1 wrap-anywhere whitespace-pre-wrap">
-                                        <MentionText text={comment.body} />
-                                    </p>
-                                    <p className="myvibe-muted mt-1 text-xs">
-                                        {comment.createdAt}
-                                    </p>
-                                </div>
-                            ))}
-                            {note.canComment && (
-                                <Form
-                                    action={commentOnNote(note.id)}
-                                    options={{ preserveScroll: true }}
-                                    resetOnSuccess
-                                    className="grid gap-2"
-                                >
-                                    {({ processing, errors }) => (
-                                        <>
-                                            <textarea
-                                                name="body"
-                                                aria-label="Write a comment"
-                                                placeholder="Write a comment…"
-                                                rows={2}
-                                                maxLength={1000}
-                                                required
-                                                onKeyDown={(event) => {
-                                                    if (
-                                                        !isDesktopSubmitKey(
-                                                            event,
-                                                            isMobile,
-                                                        )
-                                                    )
-                                                        return;
-                                                    event.preventDefault();
-                                                    if (
-                                                        !processing &&
-                                                        !event.repeat
-                                                    )
-                                                        event.currentTarget.form?.requestSubmit();
-                                                }}
-                                                className="w-full resize-none rounded-xl border border-current/20 p-2.5 text-sm"
-                                            />
-                                            {errors.body && (
-                                                <p
-                                                    role="alert"
-                                                    className="text-xs"
-                                                >
-                                                    {errors.body}
-                                                </p>
+                            {commentsOpen && (
+                                <div className="mt-3 grid gap-2 border-t border-current/10 pt-3">
+                                    {note.comments.map((comment) => (
+                                        <div
+                                            key={comment.id}
+                                            className="myvibe-inset min-w-0 rounded-xl px-3 py-2 text-sm"
+                                        >
+                                            <Person {...comment.author} />
+                                            <p className="mt-1 wrap-anywhere whitespace-pre-wrap">
+                                                <MentionText
+                                                    text={comment.body}
+                                                />
+                                            </p>
+                                            <p className="myvibe-muted mt-1 text-xs">
+                                                {comment.createdAt}
+                                            </p>
+                                        </div>
+                                    ))}
+                                    {note.canComment && (
+                                        <Form
+                                            action={commentOnNote(note.id)}
+                                            options={{ preserveScroll: true }}
+                                            resetOnSuccess
+                                            className="grid gap-2"
+                                        >
+                                            {({ processing, errors }) => (
+                                                <>
+                                                    <textarea
+                                                        name="body"
+                                                        aria-label="Write a comment"
+                                                        placeholder="Write a comment…"
+                                                        rows={2}
+                                                        maxLength={1000}
+                                                        required
+                                                        onKeyDown={(event) => {
+                                                            if (
+                                                                !isDesktopSubmitKey(
+                                                                    event,
+                                                                    isMobile,
+                                                                )
+                                                            )
+                                                                return;
+                                                            event.preventDefault();
+                                                            if (
+                                                                !processing &&
+                                                                !event.repeat
+                                                            )
+                                                                event.currentTarget.form?.requestSubmit();
+                                                        }}
+                                                        className="w-full resize-none rounded-xl border border-current/20 p-2.5 text-sm"
+                                                    />
+                                                    {errors.body && (
+                                                        <p
+                                                            role="alert"
+                                                            className="text-xs"
+                                                        >
+                                                            {errors.body}
+                                                        </p>
+                                                    )}
+                                                    <div className="flex justify-end">
+                                                        <Submit>Comment</Submit>
+                                                    </div>
+                                                </>
                                             )}
-                                            <div className="flex justify-end">
-                                                <Submit>Comment</Submit>
-                                            </div>
-                                        </>
+                                        </Form>
                                     )}
-                                </Form>
+                                </div>
                             )}
                         </div>
                     )}

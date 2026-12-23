@@ -304,6 +304,11 @@ export function getProfileThemeStyle(
     const buttonText = color(theme.button_text, '#ffffff');
     const link = color(theme.link, primary);
     const surface = luminance(panel);
+    const mutedText = color(theme.muted_text, text);
+    const secondaryBackground = color(theme.secondary_background, panel);
+    const secondaryText = color(theme.secondary_text, text);
+    const inputBackground = color(theme.input_background, panel);
+    const inputText = color(theme.input_text, text);
     const smiley = readableColor(buttonBackground, surface);
     const darkCover =
         theme.appearance === 'dark' ||
@@ -467,6 +472,24 @@ export function getProfileThemeStyle(
         '--myvibe-panel-border-width': `${panelBorderWidth}px`,
         '--myvibe-panel-border-style': borderStyle,
         '--myvibe-text-color': text,
+        '--myvibe-discussion-text': readableColor(text, surface, 4.5),
+        '--myvibe-discussion-link': readableColor(link, surface, 4.5),
+        '--myvibe-discussion-muted': readableColor(mutedText, surface, 4.5),
+        '--myvibe-discussion-secondary-text': readableColor(
+            secondaryText,
+            luminance(secondaryBackground),
+            4.5,
+        ),
+        '--myvibe-discussion-primary-text': readableColor(
+            buttonText,
+            luminance(buttonBackground),
+            4.5,
+        ),
+        '--myvibe-discussion-input-text': readableColor(
+            inputText,
+            luminance(inputBackground),
+            4.5,
+        ),
         '--myvibe-heading-font': headingFont,
         '--myvibe-wallpaper': validPhoto ? `url("${photo}")` : wallpaper,
         '--myvibe-phone-wallpaper': validPhoto
@@ -492,16 +515,13 @@ export function getProfileThemeStyle(
                 ? 'url("/images/themes/dreamy-cloud.webp")'
                 : wallpaper,
         '--myvibe-color-scheme': theme.appearance === 'dark' ? 'dark' : 'light',
-        '--myvibe-muted-color': color(theme.muted_text, text),
+        '--myvibe-muted-color': mutedText,
         '--myvibe-button-hover': color(theme.primary_hover, buttonBackground),
-        '--myvibe-input-background': color(theme.input_background, panel),
-        '--myvibe-input-text': color(theme.input_text, text),
+        '--myvibe-input-background': inputBackground,
+        '--myvibe-input-text': inputText,
         '--myvibe-focus-ring': color(theme.focus_ring, primary),
-        '--myvibe-secondary-background': color(
-            theme.secondary_background,
-            panel,
-        ),
-        '--myvibe-secondary-text': color(theme.secondary_text, text),
+        '--myvibe-secondary-background': secondaryBackground,
+        '--myvibe-secondary-text': secondaryText,
         '--myvibe-secondary-border': color(theme.secondary_border, panelBorder),
         '--myvibe-button-radius': `${buttonRadius}px`,
         '--myvibe-button-weight': buttonWeight,
