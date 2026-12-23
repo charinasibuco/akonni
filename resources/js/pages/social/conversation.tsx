@@ -170,11 +170,15 @@ export default function Conversation({
         );
     }
 
-    usePoll(15000, () => ({
-        only: ['threads', 'messages'],
-        onBefore: () =>
-            selectedId === null && editing === null && !photo.pending,
-    }));
+    usePoll(
+        15000,
+        () => ({
+            only: ['threads', 'messages'],
+            onBefore: () =>
+                selectedId === null && editing === null && !photo.pending,
+        }),
+        { background: 'pause', mode: 'rest' },
+    );
     const [attachment, setAttachment] = useState<{
         file: File;
         type: AttachmentType;

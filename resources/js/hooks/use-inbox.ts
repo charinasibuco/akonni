@@ -37,6 +37,8 @@ export function useInbox(
     const latest = useRef<{ userId: number; id: number } | null>(null);
     const audio = useRef<AudioContext | null>(null);
     const { muted } = useMessageSound(userId);
+    const current = useRef({ page, displayedUnread, muted });
+    current.current = { page, displayedUnread, muted };
 
     useEffect(() => {
         if (!userId || !window.AudioContext) return;
@@ -62,57 +64,135 @@ export function useInbox(
 
     useEffect(() => {
         if (!userId) return;
-        const controller = new AbortController();
-        let pending = false;
+        const activeUserId = userId;
+        let controller: AbortController | null = null;
+        let timer: number | undefined;
+        let stopped = false;
+        let failures = 0;
+        let nextAttempt = 0;
+
+        function schedule(delay: number) {
+            window.clearTimeout(timer);
+            if (!stopped && !document.hidden) {
+                timer = window.setTimeout(refresh, delay);
+            }
+        }
+
         async function refresh() {
-            if (!userId || pending) return;
-            pending = true;
+            if (
+                stopped ||
+                document.hidden ||
+                controller ||
+                Date.now() < nextAttempt
+            )
+                return;
+            controller = new AbortController();
+            const signal = controller.signal;
             try {
                 const response = await fetch(counts.url(), {
-                    signal: controller.signal,
+                    signal,
                     headers: { Accept: 'application/json' },
                     cache: 'no-store',
                 });
-                if (!response.ok) return;
+                if (
+                    [401, 403].includes(response.status) ||
+                    (response.redirected &&
+                        new URL(response.url).pathname === '/login')
+                ) {
+                    stopped = true;
+                    window.clearTimeout(timer);
+                    return;
+                }
+                if (!response.ok) {
+                    failures++;
+                    const backoff = Math.min(
+                        60_000 * 2 ** Math.min(failures - 1, 5),
+                        30 * 60_000,
+                    );
+                    const retryAfter = response.headers.get('Retry-After');
+                    const seconds =
+                        retryAfter === null ? NaN : Number(retryAfter);
+                    const date =
+                        retryAfter === null ? NaN : Date.parse(retryAfter);
+                    const retryDelay =
+                        response.status === 429
+                            ? Number.isFinite(seconds)
+                                ? seconds * 1000
+                                : date - Date.now()
+                            : NaN;
+                    nextAttempt =
+                        Date.now() +
+                        Math.max(
+                            backoff,
+                            Number.isFinite(retryDelay) ? retryDelay : 0,
+                        );
+                    return;
+                }
                 const inbox: Inbox = await response.json();
-                if (controller.signal.aborted) return;
+                if (signal.aborted || stopped) return;
+                failures = 0;
+                nextAttempt = 0;
                 const previous = latest.current;
-                latest.current = { userId, id: inbox.latest };
-                setSnapshot({ ...inbox, userId });
+                const unread = current.current.displayedUnread;
+                latest.current = { userId: activeUserId, id: inbox.latest };
+                setSnapshot({ ...inbox, userId: activeUserId });
                 if (
                     !document.hidden &&
-                    displayedUnread !== undefined &&
-                    displayedUnread !== inbox.messages
+                    unread !== undefined &&
+                    unread !== inbox.messages
                 ) {
                     router.reload({
                         only: ['threads', 'messages', 'contact', 'friends'],
                     });
                 }
                 if (
-                    previous?.userId === userId &&
+                    previous !== null &&
+                    previous.userId === activeUserId &&
                     inbox.latest > previous.id &&
-                    !muted &&
+                    !current.current.muted &&
                     audio.current?.state === 'running'
                 ) {
                     chime(audio.current);
                 }
             } catch {
-                // Keep the last known counts until the next successful refresh.
+                if (!signal.aborted) {
+                    failures++;
+                    nextAttempt =
+                        Date.now() +
+                        Math.min(
+                            60_000 * 2 ** Math.min(failures - 1, 5),
+                            30 * 60_000,
+                        );
+                }
             } finally {
-                pending = false;
+                if (controller?.signal === signal) controller = null;
+                schedule(Math.max(60_000, nextAttempt - Date.now()));
             }
         }
+
+        function onVisibilityChange() {
+            if (document.hidden) {
+                window.clearTimeout(timer);
+                controller?.abort();
+            } else {
+                void refresh();
+            }
+        }
+
         void refresh();
-        const timer = window.setInterval(refresh, 10000);
-        window.addEventListener('focus', refresh);
+        document.addEventListener('visibilitychange', onVisibilityChange);
         window.addEventListener('akonni:inbox-refresh', refresh);
         return () => {
-            controller.abort();
-            window.clearInterval(timer);
-            window.removeEventListener('focus', refresh);
+            stopped = true;
+            controller?.abort();
+            window.clearTimeout(timer);
+            document.removeEventListener(
+                'visibilitychange',
+                onVisibilityChange,
+            );
             window.removeEventListener('akonni:inbox-refresh', refresh);
         };
-    }, [userId, page, muted, displayedUnread]);
+    }, [userId]);
 
     return {
         inbox: snapshot?.userId === userId ? snapshot : undefined,
