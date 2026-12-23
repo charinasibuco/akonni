@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 import profileVisits from './profile-visits'
 /**
 * @see \App\Http\Controllers\Social\NotificationController::index
@@ -221,10 +221,95 @@ read.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
         })
     
     read.form = readForm
+/**
+* @see \App\Http\Controllers\Social\NotificationController::readOne
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/{notification}/read'
+ */
+export const readOne = (args: { notification: string | number } | [notification: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+    url: readOne.url(args, options),
+    method: 'patch',
+})
+
+readOne.definition = {
+    methods: ["patch"],
+    url: '/notifications/{notification}/read',
+} satisfies RouteDefinition<["patch"]>
+
+/**
+* @see \App\Http\Controllers\Social\NotificationController::readOne
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/{notification}/read'
+ */
+readOne.url = (args: { notification: string | number } | [notification: string | number ] | string | number, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { notification: args }
+    }
+
+    
+    if (Array.isArray(args)) {
+        args = {
+                    notification: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        notification: args.notification,
+                }
+
+    return readOne.definition.url
+            .replace('{notification}', parsedArgs.notification.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Social\NotificationController::readOne
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/{notification}/read'
+ */
+readOne.patch = (args: { notification: string | number } | [notification: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+    url: readOne.url(args, options),
+    method: 'patch',
+})
+
+    /**
+* @see \App\Http\Controllers\Social\NotificationController::readOne
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/{notification}/read'
+ */
+    const readOneForm = (args: { notification: string | number } | [notification: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: readOne.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'PATCH',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\NotificationController::readOne
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/{notification}/read'
+ */
+        readOneForm.patch = (args: { notification: string | number } | [notification: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: readOne.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'PATCH',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    readOne.form = readOneForm
 const notifications = {
     index: Object.assign(index, index),
 counts: Object.assign(counts, counts),
 read: Object.assign(read, read),
+readOne: Object.assign(readOne, readOne),
 profileVisits: Object.assign(profileVisits, profileVisits),
 }
 

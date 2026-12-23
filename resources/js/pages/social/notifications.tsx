@@ -1,7 +1,9 @@
 import MemberAvatar from '@/components/member-avatar';
-import { Form, Link } from '@inertiajs/react';
+import { Form, Link, router, useHttp } from '@inertiajs/react';
 import { Hand } from 'lucide-react';
+import { useState, type MouseEvent } from 'react';
 import FriendRequestActions from '@/components/friend-request-actions';
+import { readOne } from '@/routes/notifications';
 import { poke } from '@/routes/profiles';
 import { Card, SocialPage, Submit } from './ui';
 type Notice = {
@@ -25,9 +27,42 @@ export default function Notifications({
     notifications: Notice[];
     unreadCount: number;
 }) {
+    const { submit, processing } = useHttp();
+    const [readIds, setReadIds] = useState<string[]>([]);
+    const [viewError, setViewError] = useState(false);
+    const unread =
+        unreadCount -
+        notifications.filter(
+            (notice) => !notice.readAt && readIds.includes(notice.id),
+        ).length;
+
+    async function viewNotification(event: MouseEvent, notice: Notice) {
+        if (notice.readAt || readIds.includes(notice.id) || !notice.data.url)
+            return;
+
+        const openHere =
+            event.button === 0 &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.shiftKey &&
+            !event.altKey;
+        if (openHere) event.preventDefault();
+        if (processing) return;
+
+        setViewError(false);
+        try {
+            await submit(readOne(notice.id));
+            setReadIds((previous) => [...previous, notice.id]);
+            window.dispatchEvent(new Event('akonni:inbox-refresh'));
+            if (openHere) router.visit(notice.data.url);
+        } catch {
+            setViewError(true);
+        }
+    }
+
     return (
         <SocialPage title="Notifications">
-            <Card title={`${unreadCount} unread`}>
+            <Card title={`${Math.max(0, unread)} unread`}>
                 <Form
                     action="/notifications/read"
                     method="patch"
@@ -35,12 +70,17 @@ export default function Notifications({
                 >
                     <Submit>Mark all as read</Submit>
                 </Form>
+                {viewError && (
+                    <p role="alert" className="mb-3 text-sm text-red-600">
+                        Couldn’t open this notification. Please try again.
+                    </p>
+                )}
                 {notifications.length ? (
                     <ul className="divide-y">
                         {notifications.map((n) => (
                             <li
                                 key={n.id}
-                                className={`py-4 ${n.readAt ? 'opacity-60' : ''}`}
+                                className={`py-4 ${n.readAt || readIds.includes(n.id) ? 'opacity-60' : ''}`}
                             >
                                 <p className="flex items-center gap-2">
                                     {n.data.actor_name && (
@@ -87,6 +127,16 @@ export default function Notifications({
                                         <Link
                                             className="text-sm font-bold text-violet-700"
                                             href={n.data.url}
+                                            onClick={(event) =>
+                                                void viewNotification(event, n)
+                                            }
+                                            onAuxClick={(event) => {
+                                                if (event.button === 1)
+                                                    void viewNotification(
+                                                        event,
+                                                        n,
+                                                    );
+                                            }}
                                         >
                                             View
                                         </Link>

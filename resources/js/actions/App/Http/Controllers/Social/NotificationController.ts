@@ -1,4 +1,4 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\NotificationController::index
  * @see app/Http/Controllers/Social/NotificationController.php:39
@@ -221,8 +221,92 @@ markAllRead.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => (
     
     markAllRead.form = markAllReadForm
 /**
-* @see \App\Http\Controllers\Social\NotificationController::markProfileVisitsRead
+* @see \App\Http\Controllers\Social\NotificationController::markRead
  * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/{notification}/read'
+ */
+export const markRead = (args: { notification: string | number } | [notification: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+    url: markRead.url(args, options),
+    method: 'patch',
+})
+
+markRead.definition = {
+    methods: ["patch"],
+    url: '/notifications/{notification}/read',
+} satisfies RouteDefinition<["patch"]>
+
+/**
+* @see \App\Http\Controllers\Social\NotificationController::markRead
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/{notification}/read'
+ */
+markRead.url = (args: { notification: string | number } | [notification: string | number ] | string | number, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { notification: args }
+    }
+
+    
+    if (Array.isArray(args)) {
+        args = {
+                    notification: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        notification: args.notification,
+                }
+
+    return markRead.definition.url
+            .replace('{notification}', parsedArgs.notification.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Social\NotificationController::markRead
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/{notification}/read'
+ */
+markRead.patch = (args: { notification: string | number } | [notification: string | number ] | string | number, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
+    url: markRead.url(args, options),
+    method: 'patch',
+})
+
+    /**
+* @see \App\Http\Controllers\Social\NotificationController::markRead
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/{notification}/read'
+ */
+    const markReadForm = (args: { notification: string | number } | [notification: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: markRead.url(args, {
+                    [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                        _method: 'PATCH',
+                        ...(options?.query ?? options?.mergeQuery ?? {}),
+                    }
+                }),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Social\NotificationController::markRead
+ * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @route '/notifications/{notification}/read'
+ */
+        markReadForm.patch = (args: { notification: string | number } | [notification: string | number ] | string | number, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: markRead.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'PATCH',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'post',
+        })
+    
+    markRead.form = markReadForm
+/**
+* @see \App\Http\Controllers\Social\NotificationController::markProfileVisitsRead
+ * @see app/Http/Controllers/Social/NotificationController.php:77
  * @route '/notifications/profile-visits/read'
  */
 export const markProfileVisitsRead = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -237,7 +321,7 @@ markProfileVisitsRead.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\NotificationController::markProfileVisitsRead
- * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @see app/Http/Controllers/Social/NotificationController.php:77
  * @route '/notifications/profile-visits/read'
  */
 markProfileVisitsRead.url = (options?: RouteQueryOptions) => {
@@ -246,7 +330,7 @@ markProfileVisitsRead.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\NotificationController::markProfileVisitsRead
- * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @see app/Http/Controllers/Social/NotificationController.php:77
  * @route '/notifications/profile-visits/read'
  */
 markProfileVisitsRead.patch = (options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -256,7 +340,7 @@ markProfileVisitsRead.patch = (options?: RouteQueryOptions): RouteDefinition<'pa
 
     /**
 * @see \App\Http\Controllers\Social\NotificationController::markProfileVisitsRead
- * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @see app/Http/Controllers/Social/NotificationController.php:77
  * @route '/notifications/profile-visits/read'
  */
     const markProfileVisitsReadForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -271,7 +355,7 @@ markProfileVisitsRead.patch = (options?: RouteQueryOptions): RouteDefinition<'pa
 
             /**
 * @see \App\Http\Controllers\Social\NotificationController::markProfileVisitsRead
- * @see app/Http/Controllers/Social/NotificationController.php:69
+ * @see app/Http/Controllers/Social/NotificationController.php:77
  * @route '/notifications/profile-visits/read'
  */
         markProfileVisitsReadForm.patch = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -285,6 +369,6 @@ markProfileVisitsRead.patch = (options?: RouteQueryOptions): RouteDefinition<'pa
         })
     
     markProfileVisitsRead.form = markProfileVisitsReadForm
-const NotificationController = { index, counts, markAllRead, markProfileVisitsRead }
+const NotificationController = { index, counts, markAllRead, markRead, markProfileVisitsRead }
 
 export default NotificationController

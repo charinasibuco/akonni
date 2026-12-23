@@ -236,6 +236,30 @@ it('counts only incoming unread messages and keeps notification reads separate',
         ->where('messages.0.isMine', true)->where('messages.0.readAt', $message->read_at->toISOString()));
 });
 
+it('marks only the selected notification as read when opened', function () {
+    [$recipient, $sender, $other] = User::factory()->count(3)->create();
+    $destination = route('profiles.show', $recipient->username).'#profile-testimonials';
+    $recipient->notify(new SocialActivityNotification('testimonial_comment', $sender, 'New comment', $destination));
+    $recipient->notify(new SocialActivityNotification('poke', $sender, 'New poke'));
+    $notice = $recipient->notifications()->where('data->activity', 'testimonial_comment')->sole();
+    $url = route('notifications.read-one', $notice->id);
+
+    $this->patchJson($url)->assertUnauthorized();
+    $this->actingAs($other)->patchJson($url)->assertNotFound();
+    $this->actingAs($recipient)->getJson(route('notifications.counts'))->assertJsonPath('notifications', 2);
+
+    $this->patchJson($url)->assertOk();
+    $notice->refresh();
+    expect($notice->read_at)->not->toBeNull()
+        ->and($notice->data['url'])->toBe($destination);
+    $this->getJson(route('notifications.counts'))->assertJsonPath('notifications', 1);
+    expect($recipient->unreadNotifications()->sole()->data['activity'])->toBe('poke');
+
+    $this->travel(1)->minute();
+    $this->patchJson($url)->assertOk()->assertJsonPath('readAt', $notice->read_at->toIso8601String());
+    $this->getJson(route('notifications.counts'))->assertJsonPath('notifications', 1);
+});
+
 it('keeps the inbox visible while reading one chat and only offers eligible friends', function () {
     $member = User::factory()->create();
     [$first, $second, $new, $blocked, $stranger] = User::factory()->count(5)->create();

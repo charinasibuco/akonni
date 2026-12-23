@@ -282,6 +282,76 @@ void test('preset text and buttons remain readable on their surfaces', () => {
     }
 });
 
+void test('default and low-contrast themes keep links and control labels readable', () => {
+    const themes = [
+        getProfileThemeStyle({}),
+        getProfileThemeStyle({
+            panel: '#ffffff',
+            text: '#ffffff',
+            muted_text: '#ffffff',
+            link: '#ffffff',
+            button_background: '#ffffff',
+            button_text: '#ffffff',
+            secondary_background: '#ffffff',
+            secondary_text: '#ffffff',
+            input_background: '#ffffff',
+            input_text: '#ffffff',
+        }),
+    ];
+
+    for (const style of themes) {
+        assert.ok(
+            contrast(
+                style['--myvibe-text-color'],
+                style['--myvibe-panel-color'],
+            ) >= 4.5,
+            'body text',
+        );
+        assert.ok(
+            contrast(
+                style['--myvibe-link-color'],
+                style['--myvibe-panel-color'],
+            ) >= 4.5,
+            'links',
+        );
+        assert.ok(
+            contrast(
+                style['--myvibe-muted-color'],
+                style['--myvibe-panel-color'],
+            ) >= 4.5,
+            'muted text',
+        );
+        assert.ok(
+            contrast(
+                style['--myvibe-button-text'],
+                style['--myvibe-button-background'],
+            ) >= 4.5,
+            'button labels',
+        );
+        assert.ok(
+            contrast(
+                style['--myvibe-button-text'],
+                style['--myvibe-button-hover'],
+            ) >= 4.5,
+            'button hover labels',
+        );
+        assert.ok(
+            contrast(
+                style['--myvibe-secondary-text'],
+                style['--myvibe-secondary-background'],
+            ) >= 4.5,
+            'secondary control labels',
+        );
+        assert.ok(
+            contrast(
+                style['--myvibe-input-text'],
+                style['--myvibe-input-background'],
+            ) >= 4.5,
+            'input text',
+        );
+    }
+});
+
 void test('discussion text and controls remain readable even when a custom theme uses matching foreground and background colors', () => {
     for (const surface of ['#ffffff', '#181818']) {
         const style = getProfileThemeStyle({

@@ -160,6 +160,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/counts', [NotificationController::class, 'counts'])->name('notifications.counts');
     Route::patch('/notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');
+    Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->whereUuid('notification')->name('notifications.read-one');
     Route::patch('/notifications/profile-visits/read', [NotificationController::class, 'markProfileVisitsRead'])->name('notifications.profile-visits.read');
 
     Route::post('/content-reports', [ReportController::class, 'store'])

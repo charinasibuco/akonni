@@ -1,5 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { ChevronRight, LayoutGrid, X, type LucideIcon } from 'lucide-react';
+import {
+    ChevronDown,
+    ChevronRight,
+    LayoutGrid,
+    X,
+    type LucideIcon,
+} from 'lucide-react';
 import { useId, useRef } from 'react';
 
 type Shortcut = {
@@ -37,7 +43,12 @@ export default function MobileShortcutsSheet({
                     aria-current={active ? 'location' : undefined}
                     onClick={() => sheet.current?.showModal()}
                 >
-                    {triggerLabel ?? 'Extras'}
+                    {triggerLabel ?? 'More'}
+                    <ChevronDown
+                        size={14}
+                        className="shrink-0"
+                        aria-hidden="true"
+                    />
                 </button>
             ) : (
                 <button

@@ -314,18 +314,27 @@ export default function Profile({
                             <div
                                 role="tablist"
                                 aria-label="Profile activity sections"
-                                className={`myvibe-panel flex max-w-full flex-wrap items-center gap-1 rounded-full border border-current/15 p-1! ${mobile ? 'order-first w-full justify-evenly' : 'w-fit'}`}
+                                data-active={activeTab}
+                                className={
+                                    mobile
+                                        ? 'profile-activity-switch order-first w-full'
+                                        : 'myvibe-panel flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full border border-current/15 p-1!'
+                                }
                             >
                                 <button
                                     type="button"
                                     role="tab"
                                     aria-selected={activeTab === 'updates'}
                                     onClick={() => selectActivityTab('updates')}
-                                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                                        activeTab === 'updates'
-                                            ? 'myvibe-primary'
-                                            : 'myvibe-muted hover:text-current'
-                                    }`}
+                                    className={
+                                        mobile
+                                            ? undefined
+                                            : `rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                                                  activeTab === 'updates'
+                                                      ? 'myvibe-primary'
+                                                      : 'myvibe-muted hover:text-current'
+                                              }`
+                                    }
                                 >
                                     Updates ({profile.posts.length})
                                 </button>
@@ -334,20 +343,27 @@ export default function Profile({
                                     role="tab"
                                     aria-selected={activeTab === 'notes'}
                                     onClick={() => selectActivityTab('notes')}
-                                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                                        activeTab === 'notes'
-                                            ? 'myvibe-primary'
-                                            : 'myvibe-muted hover:text-current'
-                                    }`}
+                                    className={
+                                        mobile
+                                            ? undefined
+                                            : `inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                                                  activeTab === 'notes'
+                                                      ? 'myvibe-primary'
+                                                      : 'myvibe-muted hover:text-current'
+                                              }`
+                                    }
                                 >
                                     <span>
                                         Friend Notes ({visibleNotesCount})
                                     </span>
                                     {isOwner &&
                                         pendingTestimonialsCount > 0 && (
-                                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-                                                {pendingTestimonialsCount}{' '}
-                                                pending
+                                            <span
+                                                className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800"
+                                                aria-label={`${pendingTestimonialsCount} pending`}
+                                            >
+                                                {pendingTestimonialsCount}
+                                                {mobile ? '' : ' pending'}
                                             </span>
                                         )}
                                 </button>

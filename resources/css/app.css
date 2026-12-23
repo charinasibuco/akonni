@@ -3137,6 +3137,60 @@ html:has(.myvibe-site-header) {
         font-weight: 800;
     }
 
+    .profile-activity-switch {
+        position: relative;
+        isolation: isolate;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 3px;
+        border: 1px solid var(--myvibe-panel-border, #dedbea);
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--myvibe-accent-color, #795fc0) 12%, var(--myvibe-panel-color, white));
+    }
+
+    .profile-activity-switch::before {
+        position: absolute;
+        z-index: -1;
+        inset-block: 3px;
+        left: 3px;
+        width: calc(50% - 3px);
+        border-radius: 999px;
+        background: var(--myvibe-button-background, #514a88);
+        transition: transform 180ms ease;
+        content: '';
+    }
+
+    .profile-activity-switch[data-active='notes']::before {
+        transform: translateX(100%);
+    }
+
+    .profile-activity-switch > button {
+        display: flex;
+        min-height: 2.5rem;
+        min-width: 0;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        padding: 0.35rem 0.25rem;
+        border-radius: 999px;
+        color: var(--myvibe-text-color, #292550);
+        text-align: center;
+        font-size: 0.75rem;
+        font-weight: 700;
+        transition: color 180ms ease;
+    }
+
+    .profile-activity-switch > button[aria-selected='true'] {
+        color: var(--myvibe-button-text, white);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .profile-activity-switch::before,
+        .profile-activity-switch > button {
+            transition: none;
+        }
+    }
+
     .myvibe-profile-identity:has(.akonni-profile-identity-actions) {
         position: relative;
         padding-inline-end: 3.25rem;

@@ -66,6 +66,14 @@ class NotificationController extends Controller
         return back();
     }
 
+    public function markRead(Request $request, string $notification): JsonResponse
+    {
+        $notice = $request->user()->notifications()->whereKey($notification)->firstOrFail();
+        $notice->markAsRead();
+
+        return response()->json(['readAt' => $notice->read_at->toIso8601String()]);
+    }
+
     public function markProfileVisitsRead(Request $request): RedirectResponse
     {
         $user = $request->user();

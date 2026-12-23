@@ -105,10 +105,12 @@ export function useInbox(
         void refresh();
         const timer = window.setInterval(refresh, 10000);
         window.addEventListener('focus', refresh);
+        window.addEventListener('akonni:inbox-refresh', refresh);
         return () => {
             controller.abort();
             window.clearInterval(timer);
             window.removeEventListener('focus', refresh);
+            window.removeEventListener('akonni:inbox-refresh', refresh);
         };
     }, [userId, page, muted, displayedUnread]);
 

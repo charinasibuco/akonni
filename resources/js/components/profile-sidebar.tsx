@@ -529,8 +529,8 @@ export default function ProfileSidebar({
                     {extras && (
                         <MobileShortcutsSheet
                             variant="tab"
-                            triggerLabel="Extras"
-                            title="Profile extras"
+                            triggerLabel="More"
+                            title="More profile sections"
                             active={extrasActive}
                             items={[
                                 ...(isOwner || extras.bulletinsCount

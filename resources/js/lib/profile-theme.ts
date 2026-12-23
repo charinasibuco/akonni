@@ -296,19 +296,40 @@ export function getProfileThemeStyle(
         ? `url("${theme.background_image}")`
         : 'none';
     const accent = color(theme.accent, '#7354b8');
-    const text = color(theme.text, '#26213f');
     const panel = color(theme.panel, '#ffffff');
+    const surface = luminance(panel);
+    const text = readableColor(color(theme.text, '#26213f'), surface, 4.5);
     const panelBorder = color(theme.panel_border, '#e0e7ff');
     const primary = color(theme.primary, '#514a88');
     const buttonBackground = color(theme.button_background, primary);
-    const buttonText = color(theme.button_text, '#ffffff');
-    const link = color(theme.link, primary);
-    const surface = luminance(panel);
-    const mutedText = color(theme.muted_text, text);
+    const buttonText = readableColor(
+        color(theme.button_text, '#ffffff'),
+        luminance(buttonBackground),
+        4.5,
+    );
+    const buttonHover = readableColor(
+        color(theme.primary_hover, buttonBackground),
+        luminance(buttonText),
+        4.5,
+    );
+    const link = readableColor(color(theme.link, primary), surface, 4.5);
+    const mutedText = readableColor(
+        color(theme.muted_text, text),
+        surface,
+        4.5,
+    );
     const secondaryBackground = color(theme.secondary_background, panel);
-    const secondaryText = color(theme.secondary_text, text);
+    const secondaryText = readableColor(
+        color(theme.secondary_text, text),
+        luminance(secondaryBackground),
+        4.5,
+    );
     const inputBackground = color(theme.input_background, panel);
-    const inputText = color(theme.input_text, text);
+    const inputText = readableColor(
+        color(theme.input_text, text),
+        luminance(inputBackground),
+        4.5,
+    );
     const smiley = readableColor(buttonBackground, surface);
     const darkCover =
         theme.appearance === 'dark' ||
@@ -516,7 +537,7 @@ export function getProfileThemeStyle(
                 : wallpaper,
         '--myvibe-color-scheme': theme.appearance === 'dark' ? 'dark' : 'light',
         '--myvibe-muted-color': mutedText,
-        '--myvibe-button-hover': color(theme.primary_hover, buttonBackground),
+        '--myvibe-button-hover': buttonHover,
         '--myvibe-input-background': inputBackground,
         '--myvibe-input-text': inputText,
         '--myvibe-focus-ring': color(theme.focus_ring, primary),
