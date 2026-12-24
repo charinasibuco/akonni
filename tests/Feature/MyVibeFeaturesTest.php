@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
-it('gives registered members a unique username and renders their public profile', function () {
+it('gives registered members a unique username and requires login to view their profile', function () {
     $first = User::create([
         'name' => 'Vibe Member',
         'email' => 'first-vibe@example.com',
@@ -34,14 +34,37 @@ it('gives registered members a unique username and renders their public profile'
     expect($first->username)->toBe('vibe-member')
         ->and($second->username)->toBe('vibe-member-1');
 
-    $response = $this->get('http://myvibe-social.test'.route('profiles.show', $first->username, false))
+    $url = route('profiles.show', $first->username);
+    $this->get($url)->assertRedirect(route('login'))->assertSessionHas('url.intended', $url);
+    $this->getJson($url)->assertUnauthorized();
+    $this->get(route('profiles.show', 'unknown-member'))->assertRedirect(route('login'));
+
+    $response = $this->actingAs($second)->get('http://myvibe-social.test'.route('profiles.show', $first->username, false))
         ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
         ->assertInertia(fn (Assert $page) => $page
             ->component('profiles/show')
             ->where('profile.username', 'vibe-member'),
         );
 
     expect(strlen('Link: '.$response->headers->get('Link')))->toBeLessThan(8192);
+});
+
+it('requires login for direct member media, discussions and shared theme links', function () {
+    $owner = User::factory()->create(['profile_is_private' => false]);
+    $post = SocialPost::factory()->create(['user_id' => $owner->id, 'visibility' => 'public']);
+
+    foreach ([
+        route('media.avatar', $owner->username),
+        route('media.cover', $owner->username),
+        route('media.post-image', $post),
+        route('posts.comments.index', $post),
+        route('posts.reactors', $post),
+        route('themes.show', 'shared-theme'),
+    ] as $url) {
+        $this->get($url)->assertRedirect(route('login'));
+        $this->getJson($url)->assertUnauthorized();
+    }
 });
 
 it('shows only visible active friends in the private sidebar of your own profile', function () {
@@ -100,7 +123,8 @@ it('hides private profiles from non-friends and blocked members', function () {
     $owner = User::factory()->create(['profile_is_private' => true]);
     $visitor = User::factory()->create();
 
-    $this->get(route('profiles.show', $owner->username))->assertNotFound();
+    $this->actingAs($visitor)->get(route('profiles.show', $owner->username))->assertNotFound();
+    $owner->update(['profile_is_private' => false]);
 
     $this->actingAs($visitor)
         ->post(route('blocks.store', $owner))

@@ -32,7 +32,7 @@ class FriendDirectory
         $id = $viewer?->id;
         $users = User::query();
         if (! $id) {
-            return $users->where('profile_is_private', false);
+            return $users->whereRaw('1 = 0');
         }
 
         return $users->where(fn ($query) => $query->where('profile_is_private', false)

@@ -33,12 +33,7 @@ export default function Login({
         <>
             <Head title="Log in" />
 
-            {teamInvitation && (
-                <TeamInvitationAlert
-                    invitation={teamInvitation}
-                    action="Log in"
-                />
-            )}
+            {teamInvitation && <TeamInvitationAlert action="Log in" />}
 
             <Form
                 {...store.form()}

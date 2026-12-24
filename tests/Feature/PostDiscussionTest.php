@@ -181,7 +181,7 @@ it('paginates large reaction lists without repeating members', function () {
         $post->reactions()->create(['user_id' => $member->id, 'type' => 'haha']);
     }
 
-    $first = $this->getJson(route('posts.reactors', [$post, 'type' => 'haha']))
+    $first = $this->actingAs($post->author)->getJson(route('posts.reactors', [$post, 'type' => 'haha']))
         ->assertOk()->assertJsonCount(20, 'items')->assertJsonPath('next', $members[19]->id);
     $this->getJson(route('posts.reactors', [$post, 'type' => 'haha', 'after' => $first->json('next')]))
         ->assertOk()->assertJsonCount(1, 'items')->assertJsonPath('items.0.id', $members[20]->id)->assertJsonPath('next', null);
@@ -305,7 +305,7 @@ it('pages older comments and replies without duplicates and cascades post deleti
     PostComment::factory()->count(6)->create([...$fields, 'parent_id' => $roots->last()->id]);
     PostReaction::factory()->create($fields);
     $url = route('posts.comments.index', $post);
-    $this->getJson($url)->assertOk()->assertJsonCount(5, 'items')->assertJsonPath('more', true)
+    $this->actingAs($post->author)->getJson($url)->assertOk()->assertJsonCount(5, 'items')->assertJsonPath('more', true)
         ->assertJsonCount(2, 'items.0.replies.items')->assertJsonPath('items.0.replies.more', true);
     $this->getJson($url.'?before='.$roots[1]->id)->assertOk()->assertJsonCount(1, 'items')
         ->assertJsonPath('items.0.id', $roots[0]->id)->assertJsonPath('more', false);

@@ -52,10 +52,7 @@ export default function Register({
                 {({ processing, errors, clearErrors }) => (
                     <>
                         {teamInvitation && (
-                            <TeamInvitationAlert
-                                invitation={teamInvitation}
-                                action="Register"
-                            />
+                            <TeamInvitationAlert action="Register" />
                         )}
 
                         <div className="grid gap-6">

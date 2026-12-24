@@ -136,7 +136,7 @@ class FortifyServiceProvider extends ServiceProvider
     /**
      * Get the pending team invitation context for auth pages.
      *
-     * @return array{code: string, teamName: string}|null
+     * @return array{code: string}|null
      */
     private function teamInvitation(Request $request): ?array
     {
@@ -147,13 +147,12 @@ class FortifyServiceProvider extends ServiceProvider
         }
 
         $invitation = TeamInvitation::query()
-            ->with('team')
             ->where('code', $invitationCode)
             ->whereNull('accepted_at')
             ->where(fn ($query) => $query
                 ->whereNull('expires_at')
                 ->orWhere('expires_at', '>=', now()))
-            ->first();
+            ->first(['code']);
 
         if (! $invitation) {
             return null;
@@ -161,7 +160,6 @@ class FortifyServiceProvider extends ServiceProvider
 
         return [
             'code' => $invitation->code,
-            'teamName' => $invitation->team->name,
         ];
     }
 }

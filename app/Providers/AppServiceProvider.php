@@ -15,7 +15,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // DevTools records page props and allows anonymous access in local environments.
+        config(['inertia.devtools.enabled' => false]);
     }
 
     /**

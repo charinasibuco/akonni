@@ -28,7 +28,7 @@ class RegistrationTest extends TestCase
             ->where('ageGateCountries.FR.latest_birth_date', '2011-07-14'));
     }
 
-    public function test_registration_screen_includes_team_invitation_context()
+    public function test_registration_screen_preserves_the_invitation_code_without_exposing_team_details()
     {
         $owner = User::factory()->create();
         $team = Team::factory()->create(['name' => 'Laravel Team']);
@@ -46,7 +46,7 @@ class RegistrationTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('auth/register')
             ->where('teamInvitation.code', $invitation->code)
-            ->where('teamInvitation.teamName', 'Laravel Team'),
+            ->missing('teamInvitation.teamName'),
         );
     }
 

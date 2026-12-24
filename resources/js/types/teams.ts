@@ -29,7 +29,6 @@ export type TeamInvitation = {
 
 export type TeamInvitationContext = {
     code: string;
-    teamName: string;
 };
 
 export type DashboardInvitation = {

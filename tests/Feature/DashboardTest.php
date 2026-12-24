@@ -24,7 +24,7 @@ test('authenticated users can visit the dashboard', function () {
         ->actingAs($user)
         ->get(route('dashboard'));
 
-    $response->assertOk();
+    $response->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 });
 
 test('dashboard counts and lists only friends, never the signed-in member', function () {

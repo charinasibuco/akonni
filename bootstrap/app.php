@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
+            'cache.headers:private;no_store',
             HandleAppearance::class,
             HandleInertiaRequests::class,
             // Keep the Link header below Apache FastCGI's response line limit.

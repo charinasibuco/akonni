@@ -1,13 +1,11 @@
 import { InfoIcon } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import type { TeamInvitationContext } from '@/types';
 
 type Props = {
-    invitation: TeamInvitationContext;
     action: 'Log in' | 'Register';
 };
 
-export default function TeamInvitationAlert({ invitation, action }: Props) {
+export default function TeamInvitationAlert({ action }: Props) {
     return (
         <Alert
             data-test="team-invitation-alert"
@@ -15,7 +13,7 @@ export default function TeamInvitationAlert({ invitation, action }: Props) {
         >
             <InfoIcon />
             <AlertDescription className="text-blue-900 dark:text-blue-100">
-                {action} to join the "{invitation.teamName}" team.
+                {action} to view your team invitation.
             </AlertDescription>
         </Alert>
     );

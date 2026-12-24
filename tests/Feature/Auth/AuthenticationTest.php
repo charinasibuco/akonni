@@ -18,7 +18,7 @@ test('login screen can be rendered', function () {
     $response->assertOk();
 });
 
-test('login screen includes team invitation context', function () {
+test('login screen preserves the invitation code without exposing team details', function () {
     $owner = User::factory()->create();
     $team = Team::factory()->create(['name' => 'Laravel Team']);
     $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
@@ -35,7 +35,7 @@ test('login screen includes team invitation context', function () {
     $response->assertInertia(fn (Assert $page) => $page
         ->component('auth/login')
         ->where('teamInvitation.code', $invitation->code)
-        ->where('teamInvitation.teamName', 'Laravel Team'),
+        ->missing('teamInvitation.teamName'),
     );
 });
 

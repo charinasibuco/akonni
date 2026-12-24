@@ -9,16 +9,20 @@ class ProfileAccess
 {
     public function canViewProfile(User $profile, ?User $viewer): bool
     {
-        if ($viewer?->is($profile)) {
+        if (! $viewer) {
+            return false;
+        }
+
+        if ($viewer->is($profile)) {
             return true;
         }
 
-        if ($viewer && $this->hasBlockBetween($profile, $viewer)) {
+        if ($this->hasBlockBetween($profile, $viewer)) {
             return false;
         }
 
         if ($profile->profile_is_private) {
-            return $viewer !== null && $profile->isFriendWith($viewer);
+            return $profile->isFriendWith($viewer);
         }
 
         return true;

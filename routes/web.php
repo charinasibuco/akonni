@@ -26,22 +26,22 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
-Route::get('/members/{user:username}', [ProfileController::class, 'show'])->name('profiles.show');
-Route::get('/themes/{shareCode}', [ThemeController::class, 'show'])->name('themes.show');
-Route::get('/media/profiles/{user:username}/avatar', [MediaController::class, 'avatar'])->name('media.avatar');
-Route::get('/media/profiles/{user:username}/cover', [MediaController::class, 'cover'])->name('media.cover');
-Route::get('/media/wallpapers/{filename}', [MediaController::class, 'wallpaper'])
-    ->where('filename', '[A-Za-z0-9]{40}\.(?:jpg|jpeg|png|webp)')->name('media.wallpaper');
-Route::get('/media/audio/{playlistTrack}', [MediaController::class, 'audio'])->name('media.audio');
-Route::get('/media/bulletins/{bulletin}/image', [MediaController::class, 'bulletinImage'])->name('media.bulletin-image');
-Route::get('/media/posts/{socialPost}/image/{index?}', [MediaController::class, 'postImage'])->whereNumber('index')->name('media.post-image');
-Route::get('/media/posts/{socialPost}/comments/{comment}/image', [MediaController::class, 'commentImage'])->whereNumber('comment')->name('media.comment-image');
-Route::get('/media/testimonials/{testimonial}/image', [MediaController::class, 'testimonialImage'])->name('media.testimonial-image');
-Route::get('/media/photos/{profilePhoto}', [MediaController::class, 'photo'])->name('media.photos.show');
-Route::get('/posts/{socialPost}/comments', [PostDiscussionController::class, 'index'])->name('posts.comments.index');
-Route::get('/posts/{socialPost}/reactions', [PostDiscussionController::class, 'reactors'])->name('posts.reactors');
-
 Route::middleware(['auth'])->group(function () {
+    Route::get('/members/{user:username}', [ProfileController::class, 'show'])->name('profiles.show');
+    Route::get('/themes/{shareCode}', [ThemeController::class, 'show'])->name('themes.show');
+    Route::get('/media/profiles/{user:username}/avatar', [MediaController::class, 'avatar'])->name('media.avatar');
+    Route::get('/media/profiles/{user:username}/cover', [MediaController::class, 'cover'])->name('media.cover');
+    Route::get('/media/wallpapers/{filename}', [MediaController::class, 'wallpaper'])
+        ->where('filename', '[A-Za-z0-9]{40}\.(?:jpg|jpeg|png|webp)')->name('media.wallpaper');
+    Route::get('/media/audio/{playlistTrack}', [MediaController::class, 'audio'])->name('media.audio');
+    Route::get('/media/bulletins/{bulletin}/image', [MediaController::class, 'bulletinImage'])->name('media.bulletin-image');
+    Route::get('/media/posts/{socialPost}/image/{index?}', [MediaController::class, 'postImage'])->whereNumber('index')->name('media.post-image');
+    Route::get('/media/posts/{socialPost}/comments/{comment}/image', [MediaController::class, 'commentImage'])->whereNumber('comment')->name('media.comment-image');
+    Route::get('/media/testimonials/{testimonial}/image', [MediaController::class, 'testimonialImage'])->name('media.testimonial-image');
+    Route::get('/media/photos/{profilePhoto}', [MediaController::class, 'photo'])->name('media.photos.show');
+    Route::get('/posts/{socialPost}/comments', [PostDiscussionController::class, 'index'])->name('posts.comments.index');
+    Route::get('/posts/{socialPost}/reactions', [PostDiscussionController::class, 'reactors'])->name('posts.reactors');
+
     Route::post('/slam-book/answers', [SlamBookController::class, 'answer'])->middleware('throttle:20,1')->name('slam-book.answers.store');
     Route::delete('/slam-book/answers/{answer}', [SlamBookController::class, 'removeAnswer'])->name('slam-book.answers.destroy');
     Route::post('/slam-book/{recipient}/entries', [SlamBookController::class, 'sign'])->middleware('throttle:10,1')->name('slam-book.entries.store');
