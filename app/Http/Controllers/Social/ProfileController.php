@@ -16,6 +16,7 @@ use App\Services\FriendDirectory;
 use App\Services\PostDiscussions;
 use App\Services\ProfileAccess;
 use App\Services\ProfileSoundtrack;
+use App\Services\SlamBook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -24,9 +25,9 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class ProfileController extends Controller
 {
-    public function preview(Request $request, ProfileAccess $access, FriendDirectory $friends, PostDiscussions $discussions): HttpResponse
+    public function preview(Request $request, ProfileAccess $access, FriendDirectory $friends, PostDiscussions $discussions, SlamBook $slamBook): HttpResponse
     {
-        $response = $this->show($request, $request->user(), $access, $friends, $discussions)
+        $response = $this->show($request, $request->user(), $access, $friends, $discussions, $slamBook)
             ->toResponse($request);
 
         $response->headers->set('Content-Security-Policy', "frame-ancestors 'self'", false);
@@ -34,7 +35,7 @@ class ProfileController extends Controller
         return $response;
     }
 
-    public function show(Request $request, User $user, ProfileAccess $access, FriendDirectory $friends, PostDiscussions $discussions): Response
+    public function show(Request $request, User $user, ProfileAccess $access, FriendDirectory $friends, PostDiscussions $discussions, SlamBook $slamBook): Response
     {
         $viewer = $request->user();
         abort_unless($access->canViewProfile($user, $viewer), 404);
@@ -196,6 +197,7 @@ class ProfileController extends Controller
 
         return Inertia::render('profiles/show', [
             'coverImages' => $isOwner ? User::COVER_IMAGES : [],
+            'slamBook' => config('slam-book.enabled') ? $slamBook->profile($user, $viewer, $access) : null,
             'profile' => [
                 'id' => $user->id,
                 'name' => $user->name,

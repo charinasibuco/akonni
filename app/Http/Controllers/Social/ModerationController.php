@@ -8,11 +8,14 @@ use App\Models\ContentReport;
 use App\Models\DirectMessage;
 use App\Models\PostComment;
 use App\Models\ProfilePhoto;
+use App\Models\SlamBookEntry;
 use App\Models\SocialPost;
 use App\Models\Testimonial;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -64,6 +67,21 @@ class ModerationController extends Controller
         return back();
     }
 
+    public function slamBookSender(Request $request, SlamBookEntry $entry): JsonResponse
+    {
+        abort_unless(ContentReport::query()->where('target_type', 'slam_book_entry')
+            ->where('target_id', $entry->id)->exists(), 404);
+        Log::info('Slam Book sender identity accessed for moderation', [
+            'moderator_id' => $request->user()->id,
+            'entry_id' => $entry->id,
+        ]);
+
+        return response()->json([
+            'name' => $entry->sender->name,
+            'username' => $entry->sender->username,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     private function targetSummary(ContentReport $report): string
     {
         return match ($report->target_type) {
@@ -74,6 +92,7 @@ class ModerationController extends Controller
             'testimonial' => Testimonial::query()->find($report->target_id)?->body ?? 'Deleted testimonial',
             'bulletin' => Bulletin::query()->find($report->target_id)?->body ?? 'Deleted bulletin',
             'message' => DirectMessage::query()->find($report->target_id)?->body ?? 'Deleted message',
+            'slam_book_entry' => SlamBookEntry::query()->find($report->target_id)?->answer ?? 'Deleted Slam Book entry',
             default => 'Unavailable content',
         };
     }
@@ -88,6 +107,7 @@ class ModerationController extends Controller
             'testimonial' => Testimonial::query()->whereKey($report->target_id)->delete(),
             'bulletin' => Bulletin::query()->find($report->target_id)?->delete(),
             'message' => DirectMessage::query()->find($report->target_id)?->delete(),
+            'slam_book_entry' => SlamBookEntry::query()->find($report->target_id)?->delete(),
             default => null,
         };
     }

@@ -24,6 +24,7 @@ import {
     type FriendNotePromptKey,
 } from '@/lib/friend-notes';
 import { reactions, reactionTypes, type Reaction } from '@/lib/reactions';
+import ReactionIcon from '@/components/reaction-icon';
 import {
     comment as commentOnNote,
     react as reactToNote,
@@ -573,8 +574,7 @@ export function FriendNoteCard({
                                 {isOwner ? (
                                     <div className="flex flex-wrap items-center gap-1">
                                         {reactionTypes.map((type) => {
-                                            const { label, icon: Icon } =
-                                                reactions[type];
+                                            const { label } = reactions[type];
                                             const active =
                                                 note.reaction === type;
                                             return (
@@ -603,9 +603,8 @@ export function FriendNoteCard({
                                                                 : 'myvibe-secondary border-current/15'
                                                         }`}
                                                     >
-                                                        <Icon
-                                                            size={13}
-                                                            aria-hidden="true"
+                                                        <ReactionIcon
+                                                            type={type}
                                                         />
                                                         <span className="sr-only sm:not-sr-only">
                                                             {label}
@@ -617,20 +616,14 @@ export function FriendNoteCard({
                                     </div>
                                 ) : (
                                     note.reaction &&
-                                    reactions[note.reaction] &&
-                                    (() => {
-                                        const { label, icon: Icon } =
-                                            reactions[note.reaction];
-                                        return (
-                                            <p className="myvibe-inset inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold">
-                                                <Icon
-                                                    size={13}
-                                                    aria-hidden="true"
-                                                />
-                                                {label}
-                                            </p>
-                                        );
-                                    })()
+                                    reactions[note.reaction] && (
+                                        <p className="myvibe-inset inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold">
+                                            <ReactionIcon
+                                                type={note.reaction}
+                                            />
+                                            {reactions[note.reaction].label}
+                                        </p>
+                                    )
                                 )}
                                 {(note.canComment ||
                                     note.comments.length > 0) && (

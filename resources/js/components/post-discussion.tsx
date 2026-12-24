@@ -1,6 +1,7 @@
 import { EmojiPicker, ImagePicker } from '@/components/discussion-input-tools';
 import MemberAvatar from '@/components/member-avatar';
 import MentionText from '@/components/mention-text';
+import ReactionIcon from '@/components/reaction-icon';
 import { Form, http, Link, usePage } from '@inertiajs/react';
 import { Heart, MessageCircle, Send, X } from 'lucide-react';
 import {
@@ -24,6 +25,7 @@ import { show } from '@/routes/profiles';
 import {
     reactions,
     reactionTypes as types,
+    summarizeReactions,
     type Reaction,
 } from '@/lib/reactions';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -65,10 +67,12 @@ type ReactorPage = {
 
 function ReactionTotals({
     counts,
+    summary,
     postId,
     commentId,
 }: {
     counts: Discussion['counts'];
+    summary: ReturnType<typeof summarizeReactions>;
     postId: number;
     commentId?: number;
 }) {
@@ -115,49 +119,39 @@ function ReactionTotals({
         }
     }
 
+    function selectReaction(reaction: Reaction) {
+        setType(reaction);
+        setPage({ items: [], next: null });
+        void load(reaction);
+    }
+
+    if (!summary.total) return null;
+    const label = `${summary.total} ${summary.total === 1 ? 'reaction' : 'reactions'}`;
+
     return (
         <>
-            {types.map((reaction) => {
-                const { label, icon: Icon } = reactions[reaction];
-                const count = counts[reaction] ?? 0;
-                const content = (
-                    <>
-                        <Icon className="myvibe-icon" size={16} aria-hidden />
-                        {count}
-                    </>
-                );
-                if (count === 0) {
-                    return commentId ? null : (
-                        <span
+            <button
+                ref={opener}
+                type="button"
+                aria-haspopup="dialog"
+                aria-label={`View ${label}`}
+                className="inline-flex min-h-8 items-center gap-1.5 rounded px-1 font-semibold hover:underline"
+                onClick={() => {
+                    dialog.current?.showModal();
+                    selectReaction(summary.ranked[0]);
+                }}
+            >
+                <span className="flex -space-x-1">
+                    {summary.ranked.slice(0, 3).map((reaction) => (
+                        <ReactionIcon
                             key={reaction}
-                            className="inline-flex items-center gap-1"
-                            title={label}
-                        >
-                            <span className="sr-only">{label}: </span>
-                            {content}
-                        </span>
-                    );
-                }
-                return (
-                    <button
-                        key={reaction}
-                        type="button"
-                        aria-haspopup="dialog"
-                        aria-label={`See who reacted with ${label} (${count})`}
-                        title={`See ${label} reactions`}
-                        className="inline-flex min-h-8 items-center gap-1 rounded px-1 hover:underline"
-                        onClick={(event) => {
-                            opener.current = event.currentTarget;
-                            setType(reaction);
-                            setPage({ items: [], next: null });
-                            dialog.current?.showModal();
-                            void load(reaction);
-                        }}
-                    >
-                        {content}
-                    </button>
-                );
-            })}
+                            type={reaction}
+                            size={16}
+                        />
+                    ))}
+                </span>
+                {summary.total}
+            </button>
             <dialog
                 ref={dialog}
                 aria-labelledby={headingId}
@@ -169,9 +163,7 @@ function ReactionTotals({
             >
                 <div className="flex items-center justify-between gap-3">
                     <h3 id={headingId} className="font-bold">
-                        {type
-                            ? `${reactions[type].label} reactions`
-                            : 'Reactions'}
+                        {label}
                     </h3>
                     <button
                         autoFocus
@@ -182,6 +174,26 @@ function ReactionTotals({
                     >
                         <X size={18} aria-hidden />
                     </button>
+                </div>
+                <div
+                    role="group"
+                    aria-label="Filter by reaction"
+                    className="mb-3 flex flex-wrap gap-1.5"
+                >
+                    {summary.ranked.map((reaction) => (
+                        <button
+                            key={reaction}
+                            type="button"
+                            aria-pressed={type === reaction}
+                            aria-label={`${reactions[reaction].label}: ${counts[reaction]}`}
+                            title={reactions[reaction].label}
+                            className={`inline-flex min-h-9 items-center gap-1 rounded-full border border-current/15 px-2 text-sm font-semibold ${type === reaction ? 'myvibe-primary' : 'myvibe-secondary'}`}
+                            onClick={() => selectReaction(reaction)}
+                        >
+                            <ReactionIcon type={reaction} />
+                            {counts[reaction]}
+                        </button>
+                    ))}
                 </div>
                 <ul className="grid gap-1">
                     {page.items.map((member) => (
@@ -279,7 +291,7 @@ function ReactionPicker({
             aria-label="Choose a reaction"
         >
             {types.map((type) => {
-                const { label, icon: Icon, color } = reactions[type];
+                const { label } = reactions[type];
                 return (
                     <button
                         type="button"
@@ -289,9 +301,7 @@ function ReactionPicker({
                         aria-pressed={reaction === type}
                         onClick={() => choose(type)}
                     >
-                        <span className="reaction-symbol" data-reaction={color}>
-                            <Icon size={20} strokeWidth={2.25} aria-hidden />
-                        </span>
+                        <ReactionIcon type={type} size={26} />
                         <span>{label}</span>
                     </button>
                 );
@@ -317,7 +327,6 @@ function CommentReactions({
     const trigger = useRef<HTMLButtonElement>(null);
     const pickerId = useId();
     const selected = item.reaction ? reactions[item.reaction] : null;
-    const Icon = selected?.icon ?? Heart;
     function close() {
         setOpen(false);
         trigger.current?.focus();
@@ -350,12 +359,17 @@ function CommentReactions({
                         setOpen(!open);
                     }}
                 >
-                    <Icon size={14} aria-hidden />
+                    {item.reaction ? (
+                        <ReactionIcon type={item.reaction} size={16} />
+                    ) : (
+                        <Heart size={14} aria-hidden />
+                    )}
                     {selected?.label ?? 'React'}
                 </button>
             )}
             <ReactionTotals
                 counts={item.counts}
+                summary={summarizeReactions(item.counts)}
                 postId={postId}
                 commentId={item.id}
             />
@@ -513,10 +527,10 @@ export default function PostDiscussion({
         setPrevious(initial);
         setDiscussion(initial);
     }
+    const summary = summarizeReactions(discussion.counts);
     const selected = discussion.reaction
         ? reactions[discussion.reaction]
         : null;
-    const ReactionIcon = selected?.icon ?? Heart;
     function toggleConversation() {
         setOpen(false);
         focusComposer.current = !expanded;
@@ -917,25 +931,32 @@ export default function PostDiscussion({
                     }
                 }}
             >
-                <div
-                    className="discussion-totals flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs"
-                    aria-live="polite"
-                >
-                    <ReactionTotals
-                        counts={discussion.counts}
-                        postId={postId}
-                    />
-                    <button
-                        type="button"
-                        className="ml-auto min-h-8 rounded px-1 font-semibold hover:underline"
-                        aria-expanded={expanded}
-                        aria-controls={conversationId}
-                        onClick={toggleConversation}
+                {(summary.total > 0 || discussion.commentCount > 0) && (
+                    <div
+                        className="discussion-totals flex flex-wrap items-center gap-x-3 gap-y-1 py-1 text-xs"
+                        aria-live="polite"
                     >
-                        {discussion.commentCount}{' '}
-                        {discussion.commentCount === 1 ? 'comment' : 'comments'}
-                    </button>
-                </div>
+                        <ReactionTotals
+                            counts={discussion.counts}
+                            summary={summary}
+                            postId={postId}
+                        />
+                        {discussion.commentCount > 0 && (
+                            <button
+                                type="button"
+                                className="ml-auto min-h-8 rounded px-1 font-semibold hover:underline"
+                                aria-expanded={expanded}
+                                aria-controls={conversationId}
+                                onClick={toggleConversation}
+                            >
+                                {discussion.commentCount}{' '}
+                                {discussion.commentCount === 1
+                                    ? 'comment'
+                                    : 'comments'}
+                            </button>
+                        )}
+                    </div>
+                )}
                 {signedIn && (
                     <>
                         <button
@@ -952,7 +973,11 @@ export default function PostDiscussion({
                                 }
                             }}
                         >
-                            <ReactionIcon size={17} aria-hidden />
+                            {discussion.reaction ? (
+                                <ReactionIcon type={discussion.reaction} />
+                            ) : (
+                                <Heart size={17} aria-hidden />
+                            )}
                             {selected?.label ?? 'React'}
                         </button>
                         {open && (

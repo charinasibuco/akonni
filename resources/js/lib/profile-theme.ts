@@ -354,6 +354,12 @@ export function getProfileThemeStyle(
           : colorfulWelcomeArt
             ? { image: 'actions', opacity: '0.8' }
             : { image: 'actions-neutral', opacity: '0.42' };
+    const slamBookArt = {
+        'actions-default': 'slam-book-surprise',
+        actions: 'slam-book-surprise-colorful',
+        'actions-dark': 'slam-book-surprise-dark',
+        'actions-neutral': 'slam-book-surprise-neutral',
+    }[welcomeArt.image];
     const tint = mixNeutral(panel, darkCover ? 0 : 255, 0.25);
     // Test against the brightest or darkest possible photo behind the gradient.
     const strength = darkCover ? 0.84 : 0.8;
@@ -479,6 +485,7 @@ export function getProfileThemeStyle(
         '--myvibe-accent-color': accent,
         '--myvibe-primary-color': primary,
         '--myvibe-welcome-art-image': `url('/images/welcome/${welcomeArt.image}.webp')`,
+        '--myvibe-slam-book-art-image': `url('/images/slam-book/${slamBookArt}.webp')`,
         '--myvibe-welcome-art-opacity': welcomeArt.opacity,
         '--myvibe-welcome-sky-opacity':
             darkWelcomeArt || defaultWelcomeArt ? '0.28' : '0.54',

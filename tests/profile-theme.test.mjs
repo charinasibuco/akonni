@@ -57,9 +57,27 @@ void test('welcome illustrations follow default, dark, pink and neutral profile 
 
     for (const [theme, artwork] of themes) {
         const style = getProfileThemeStyle(theme);
+        const slamBookArtwork = {
+            'actions-default': 'slam-book-surprise',
+            actions: 'slam-book-surprise-colorful',
+            'actions-dark': 'slam-book-surprise-dark',
+            'actions-neutral': 'slam-book-surprise-neutral',
+        }[artwork];
         assert.equal(
             style['--myvibe-welcome-art-image'],
             `url('/images/welcome/${artwork}.webp')`,
+        );
+        assert.equal(
+            style['--myvibe-slam-book-art-image'],
+            `url('/images/slam-book/${slamBookArtwork}.webp')`,
+        );
+        assert.ok(
+            existsSync(
+                new URL(
+                    `../public/images/slam-book/${slamBookArtwork}.webp`,
+                    import.meta.url,
+                ),
+            ),
         );
         assert.ok(
             existsSync(

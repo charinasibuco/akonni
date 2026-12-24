@@ -8,6 +8,7 @@ use App\Models\ContentReport;
 use App\Models\DirectMessage;
 use App\Models\PostComment;
 use App\Models\ProfilePhoto;
+use App\Models\SlamBookEntry;
 use App\Models\Testimonial;
 use App\Models\User;
 use App\Services\PostDiscussions;
@@ -20,7 +21,7 @@ class ReportController extends Controller
     public function store(Request $request, ProfileAccess $access, PostDiscussions $discussions): RedirectResponse
     {
         $validated = $request->validate([
-            'target_type' => ['required', 'in:profile,post,comment,photo,testimonial,bulletin,message'],
+            'target_type' => ['required', 'in:profile,post,comment,photo,testimonial,bulletin,message,slam_book_entry'],
             'target_id' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'in:harassment,spam,sexual_content,impersonation,other'],
             'details' => ['nullable', 'string', 'max:1000'],
@@ -36,9 +37,10 @@ class ReportController extends Controller
             'testimonial' => Testimonial::query()->with('profileUser')->findOrFail($targetId)->profileUser,
             'bulletin' => Bulletin::query()->with('user')->findOrFail($targetId)->user,
             'message' => $this->messageRecipient($request, $targetId),
+            'slam_book_entry' => $this->slamBookRecipient($request, $targetId),
         };
 
-        abort_unless(! $targetOwner->is($request->user()), 422);
+        abort_unless($targetType === 'slam_book_entry' || ! $targetOwner->is($request->user()), 422);
         abort_unless($access->canViewProfile($targetOwner, $request->user()), 404);
 
         ContentReport::query()->firstOrCreate(
@@ -68,5 +70,15 @@ class ReportController extends Controller
         return $message->sender_id === $request->user()->id
             ? $message->recipient
             : $message->sender;
+    }
+
+    private function slamBookRecipient(Request $request, int $entryId): User
+    {
+        $entry = SlamBookEntry::query()->with('recipient')->findOrFail($entryId);
+        abort_unless($entry->recipient_id === $request->user()->id ||
+            ($entry->status === 'approved' && $entry->visibility === 'friends'
+                && $request->user()->isFriendWith($entry->recipient)), 404);
+
+        return $entry->recipient;
     }
 }

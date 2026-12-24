@@ -1,4 +1,6 @@
-import { Form } from '@inertiajs/react';
+import { Form, useHttp } from '@inertiajs/react';
+import { useState } from 'react';
+import { sender as slamBookSender } from '@/routes/moderation/slam-book';
 import { Card, SocialPage, Submit } from './ui';
 type Report = {
     id: number;
@@ -10,6 +12,51 @@ type Report = {
     reporter: { name: string; username: string };
     createdAt: string | null;
 };
+
+function SlamBookSender({ entryId }: { entryId: number }) {
+    const { submit, processing } = useHttp();
+    const [identity, setIdentity] = useState<{
+        name: string;
+        username: string;
+    } | null>(null);
+    const [error, setError] = useState(false);
+
+    return (
+        <div className="mt-2 text-sm">
+            {identity ? (
+                <p>
+                    Sender: {identity.name} (@{identity.username})
+                </p>
+            ) : (
+                <button
+                    type="button"
+                    disabled={processing}
+                    className="font-bold underline"
+                    onClick={async () => {
+                        try {
+                            setIdentity(
+                                (await submit(slamBookSender(entryId))) as {
+                                    name: string;
+                                    username: string;
+                                },
+                            );
+                            setError(false);
+                        } catch {
+                            setError(true);
+                        }
+                    }}
+                >
+                    Reveal sender for investigation
+                </button>
+            )}
+            {error && (
+                <p role="alert" className="text-red-600">
+                    Could not load sender identity.
+                </p>
+            )}
+        </div>
+    );
+}
 export default function Moderation({ reports }: { reports: Report[] }) {
     return (
         <SocialPage title="Moderation queue">
@@ -27,6 +74,9 @@ export default function Moderation({ reports }: { reports: Report[] }) {
                                 <p className="mt-2 text-sm text-slate-500">
                                     Reported by {r.reporter.name}: {r.details}
                                 </p>
+                                {r.targetType === 'slam_book_entry' && (
+                                    <SlamBookSender entryId={r.targetId} />
+                                )}
                                 <div className="mt-3 flex gap-2">
                                     {['resolved', 'dismissed'].map((status) => (
                                         <Form

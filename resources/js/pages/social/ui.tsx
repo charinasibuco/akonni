@@ -472,7 +472,7 @@ export function PostForm() {
                     }}
                 />
             )}
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <div className="post-composer-actions flex min-w-0 flex-wrap items-center gap-2">
                 <EmojiPicker
                     field={field}
                     onChange={(value) => form.setData('body', value)}
@@ -504,7 +504,7 @@ export function PostForm() {
                     onChange={(event) =>
                         form.setData('visibility', event.currentTarget.value)
                     }
-                    className="w-fit rounded-xl border border-slate-200 px-3 py-2"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 sm:max-w-44"
                 >
                     <option value="public">Everyone</option>
                     <option value="friends">Friends</option>
@@ -512,7 +512,7 @@ export function PostForm() {
                 </select>
                 <button
                     type="submit"
-                    className="myvibe-primary ml-auto shrink-0 rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50"
+                    className="myvibe-primary ml-auto min-h-10 shrink-0 rounded-full bg-[#514a88] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
                     disabled={!canSubmit}
                 >
                     Share update

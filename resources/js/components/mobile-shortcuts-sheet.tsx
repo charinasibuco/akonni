@@ -71,7 +71,7 @@ export default function MobileShortcutsSheet({
                     if (event.target === event.currentTarget) close();
                 }}
             >
-                <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <div className="min-w-0 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-start whitespace-normal">
                     <div className="mb-2 flex items-center justify-between gap-2">
                         <h2 id={heading} className="text-lg font-bold">
                             {title}
@@ -86,29 +86,34 @@ export default function MobileShortcutsSheet({
                             <X size={20} aria-hidden="true" />
                         </button>
                     </div>
-                    <ul className="grid gap-1">
+                    <ul className="grid grid-cols-[minmax(0,1fr)] gap-1">
                         {items.map(({ label, detail, href, icon: Icon }) => {
                             const content = (
                                 <>
-                                    <Icon size={20} aria-hidden="true" />
+                                    <Icon
+                                        size={20}
+                                        className="shrink-0"
+                                        aria-hidden="true"
+                                    />
                                     <span className="min-w-0 flex-1">
                                         <span className="block font-bold">
                                             {label}
                                         </span>
                                         {detail && (
-                                            <span className="myvibe-muted block truncate text-xs">
+                                            <span className="myvibe-muted line-clamp-2 text-xs leading-snug wrap-anywhere">
                                                 {detail}
                                             </span>
                                         )}
                                     </span>
                                     <ChevronRight
                                         size={16}
+                                        className="shrink-0"
                                         aria-hidden="true"
                                     />
                                 </>
                             );
                             const className =
-                                'mobile-shortcut-link flex min-h-12 items-center gap-3 rounded-xl px-2 py-2 text-sm';
+                                'mobile-shortcut-link flex min-h-12 min-w-0 items-center gap-3 rounded-xl px-2 py-2 text-start text-sm';
                             return (
                                 <li key={label}>
                                     {href.startsWith('#') ? (

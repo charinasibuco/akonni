@@ -6,7 +6,13 @@ import MentionText from '@/components/mention-text';
 import PostActions from '@/components/post-actions';
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { ImagePlus, Music2 } from 'lucide-react';
+import {
+    BookOpenText,
+    ImagePlus,
+    MessageSquareQuote,
+    Music2,
+    Newspaper,
+} from 'lucide-react';
 import type { ProfileIdentity } from '@/components/profile-sidebar';
 import ProfilePhotoUpload from '@/components/profile-photo-upload';
 import SoundtrackPlayer, {
@@ -34,6 +40,7 @@ import {
     type ProfileSection,
 } from '@/lib/profile-sections';
 import { Card, Person, PostForm, Submit } from '@/pages/social/ui';
+import { SlamBookProfile, type SlamBookData } from '@/components/slam-book';
 
 type ProfileData = ProfileIdentity & {
     soundtrack: Soundtrack | null;
@@ -86,8 +93,10 @@ export default function Profile({
     recentFriends,
     presenceTime,
     previewing,
+    slamBook,
 }: Partial<Presence> & {
     previewing: boolean;
+    slamBook: SlamBookData | null;
     profile: ProfileData;
     coverImages: Record<string, string>;
     isOwner: boolean;
@@ -113,23 +122,38 @@ export default function Profile({
         typeof window === 'undefined' ? '' : window.location.hash,
     );
     const [addingPhoto, setAddingPhoto] = useState(false);
-    const [activeTab, setActiveTab] = useState<'updates' | 'notes'>(() =>
-        typeof window !== 'undefined' &&
-        window.location.hash === '#profile-testimonials'
-            ? 'notes'
-            : 'updates',
-    );
+    const hasSlamBook = Boolean(slamBook);
+    const [activeTab, setActiveTab] = useState<
+        'updates' | 'notes' | 'slam-book'
+    >(() => {
+        const section = profileSectionFromHash(sectionHash);
+        return section === 'notes' || (section === 'slam-book' && slamBook)
+            ? section
+            : 'updates';
+    });
     const selectedSection = profileSectionFromHash(sectionHash);
     const showActivity =
-        !mobile || selectedSection === 'updates' || selectedSection === 'notes';
+        !mobile ||
+        selectedSection === 'updates' ||
+        selectedSection === 'notes' ||
+        selectedSection === 'slam-book';
     const showExtra = (section: ProfileSection) =>
         !mobile || selectedSection === section;
 
-    function selectActivityTab(tab: 'updates' | 'notes') {
+    function selectActivityTab(tab: 'updates' | 'notes' | 'slam-book') {
         setActiveTab(tab);
-        if (mobile) {
+        if (
+            mobile ||
+            tab !== 'updates' ||
+            selectedSection === 'slam-book' ||
+            selectedSection === 'notes'
+        ) {
             window.location.hash =
-                tab === 'notes' ? 'profile-testimonials' : 'profile-updates';
+                tab === 'notes'
+                    ? 'profile-testimonials'
+                    : tab === 'slam-book'
+                      ? 'profile-slam-book'
+                      : 'profile-updates';
         }
     }
     const visibleNotesCount = isOwner
@@ -148,9 +172,12 @@ export default function Profile({
         function syncTabFromHash() {
             const hash = window.location.hash;
             setSectionHash(hash);
-            if (hash === '#profile-testimonials') {
+            if (profileSectionFromHash(hash) === 'slam-book' && hasSlamBook) {
+                setActiveTab('slam-book');
+            } else if (hash === '#profile-testimonials') {
                 setActiveTab('notes');
             } else if (
+                !hash ||
                 hash === '#profile-updates' ||
                 hash === '#profile-top' ||
                 hash === '#profile-composer' ||
@@ -162,10 +189,16 @@ export default function Profile({
         syncTabFromHash();
         window.addEventListener('hashchange', syncTabFromHash);
         return () => window.removeEventListener('hashchange', syncTabFromHash);
-    }, [profile.id, page.url]);
+    }, [profile.id, page.url, hasSlamBook]);
     useEffect(() => {
-        if (!mobile || !sectionHash || sectionHash === '#profile-top') return;
+        if (
+            (!mobile && selectedSection !== 'slam-book') ||
+            !sectionHash ||
+            sectionHash === '#profile-top'
+        )
+            return;
         const target =
+            sectionHash === '#profile-slam-book' ||
             sectionHash === '#profile-testimonials' ||
             sectionHash === '#profile-updates'
                 ? 'profile-updates'
@@ -281,7 +314,8 @@ export default function Profile({
                             {isOwner && (
                                 <div
                                     className={
-                                        mobile && activeTab !== 'updates'
+                                        activeTab === 'slam-book' ||
+                                        (mobile && activeTab !== 'updates')
                                             ? 'hidden!'
                                             : 'min-w-0'
                                     }
@@ -297,7 +331,8 @@ export default function Profile({
                             {canLeaveTestimonial && (
                                 <div
                                     className={
-                                        mobile && activeTab !== 'notes'
+                                        activeTab === 'slam-book' ||
+                                        (mobile && activeTab !== 'notes')
                                             ? 'hidden!'
                                             : 'min-w-0'
                                     }
@@ -315,6 +350,7 @@ export default function Profile({
                                 role="tablist"
                                 aria-label="Profile activity sections"
                                 data-active={activeTab}
+                                data-slam-book={Boolean(slamBook)}
                                 className={
                                     mobile
                                         ? 'profile-activity-switch order-first w-full'
@@ -329,14 +365,19 @@ export default function Profile({
                                     className={
                                         mobile
                                             ? undefined
-                                            : `rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                                            : `inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                                                   activeTab === 'updates'
                                                       ? 'myvibe-primary'
                                                       : 'myvibe-muted hover:text-current'
                                               }`
                                     }
                                 >
-                                    Updates ({profile.posts.length})
+                                    <Newspaper size={16} aria-hidden />
+                                    <span>
+                                        Updates{' '}
+                                        {(!mobile || !slamBook) &&
+                                            `(${profile.posts.length})`}
+                                    </span>
                                 </button>
                                 <button
                                     type="button"
@@ -353,21 +394,59 @@ export default function Profile({
                                               }`
                                     }
                                 >
+                                    <MessageSquareQuote size={16} aria-hidden />
                                     <span>
-                                        Friend Notes ({visibleNotesCount})
+                                        Friend Notes{' '}
+                                        {(!mobile || !slamBook) &&
+                                            `(${visibleNotesCount})`}
                                     </span>
                                     {isOwner &&
                                         pendingTestimonialsCount > 0 && (
                                             <span
-                                                className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800"
+                                                className="pending-notes rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800"
                                                 aria-label={`${pendingTestimonialsCount} pending`}
                                             >
-                                                {pendingTestimonialsCount}
+                                                {mobile &&
+                                                pendingTestimonialsCount > 99
+                                                    ? '99+'
+                                                    : pendingTestimonialsCount}
                                                 {mobile ? '' : ' pending'}
                                             </span>
                                         )}
                                 </button>
+                                {slamBook && (
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={
+                                            activeTab === 'slam-book'
+                                        }
+                                        onClick={() =>
+                                            selectActivityTab('slam-book')
+                                        }
+                                        className={
+                                            mobile
+                                                ? undefined
+                                                : `inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${activeTab === 'slam-book' ? 'myvibe-primary' : 'myvibe-muted hover:text-current'}`
+                                        }
+                                    >
+                                        <BookOpenText size={16} aria-hidden />
+                                        <span>Slam Book</span>
+                                    </button>
+                                )}
                             </div>
+                            {activeTab === 'slam-book' && slamBook && (
+                                <SlamBookProfile
+                                    key={profile.id}
+                                    data={slamBook}
+                                    owner={{
+                                        id: profile.id,
+                                        name: profile.name,
+                                        avatarUrl: profile.avatarUrl,
+                                    }}
+                                    isOwner={isOwner}
+                                />
+                            )}
                             {activeTab === 'updates' &&
                                 !profile.posts.length && (
                                     <Card title="Updates">

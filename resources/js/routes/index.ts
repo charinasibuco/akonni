@@ -290,7 +290,7 @@ home.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     home.form = homeForm
 /**
 * @see \App\Http\Controllers\DashboardController::__invoke
- * @see app/Http/Controllers/DashboardController.php:19
+ * @see app/Http/Controllers/DashboardController.php:20
  * @param current_team - Default: '$currentTeam'
  * @route '/{current_team?}/dashboard'
  */
@@ -306,7 +306,7 @@ dashboard.definition = {
 
 /**
 * @see \App\Http\Controllers\DashboardController::__invoke
- * @see app/Http/Controllers/DashboardController.php:19
+ * @see app/Http/Controllers/DashboardController.php:20
  * @param current_team - Default: '$currentTeam'
  * @route '/{current_team?}/dashboard'
  */
@@ -339,7 +339,7 @@ dashboard.url = (args?: { current_team?: string | number } | [current_team: stri
 
 /**
 * @see \App\Http\Controllers\DashboardController::__invoke
- * @see app/Http/Controllers/DashboardController.php:19
+ * @see app/Http/Controllers/DashboardController.php:20
  * @param current_team - Default: '$currentTeam'
  * @route '/{current_team?}/dashboard'
  */
@@ -349,7 +349,7 @@ dashboard.get = (args?: { current_team?: string | number } | [current_team: stri
 })
 /**
 * @see \App\Http\Controllers\DashboardController::__invoke
- * @see app/Http/Controllers/DashboardController.php:19
+ * @see app/Http/Controllers/DashboardController.php:20
  * @param current_team - Default: '$currentTeam'
  * @route '/{current_team?}/dashboard'
  */
@@ -360,7 +360,7 @@ dashboard.head = (args?: { current_team?: string | number } | [current_team: str
 
     /**
 * @see \App\Http\Controllers\DashboardController::__invoke
- * @see app/Http/Controllers/DashboardController.php:19
+ * @see app/Http/Controllers/DashboardController.php:20
  * @param current_team - Default: '$currentTeam'
  * @route '/{current_team?}/dashboard'
  */
@@ -371,7 +371,7 @@ dashboard.head = (args?: { current_team?: string | number } | [current_team: str
 
             /**
 * @see \App\Http\Controllers\DashboardController::__invoke
- * @see app/Http/Controllers/DashboardController.php:19
+ * @see app/Http/Controllers/DashboardController.php:20
  * @param current_team - Default: '$currentTeam'
  * @route '/{current_team?}/dashboard'
  */
@@ -381,7 +381,7 @@ dashboard.head = (args?: { current_team?: string | number } | [current_team: str
         })
             /**
 * @see \App\Http\Controllers\DashboardController::__invoke
- * @see app/Http/Controllers/DashboardController.php:19
+ * @see app/Http/Controllers/DashboardController.php:20
  * @param current_team - Default: '$currentTeam'
  * @route '/{current_team?}/dashboard'
  */

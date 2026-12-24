@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call(SlamBookQuestionSeeder::class);
         $this->call(ProfileThemePresetSeeder::class);
         $this->call(MyVibeBackgroundsBatchASeeder::class);
         $this->call(MyVibeBackgroundsBatchBSeeder::class);

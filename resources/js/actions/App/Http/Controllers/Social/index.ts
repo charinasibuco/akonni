@@ -2,6 +2,7 @@ import ProfileController from './ProfileController'
 import ThemeController from './ThemeController'
 import MediaController from './MediaController'
 import PostDiscussionController from './PostDiscussionController'
+import SlamBookController from './SlamBookController'
 import ProfileSettingsController from './ProfileSettingsController'
 import FriendController from './FriendController'
 import PostController from './PostController'
@@ -20,6 +21,7 @@ const Social = {
 ThemeController: Object.assign(ThemeController, ThemeController),
 MediaController: Object.assign(MediaController, MediaController),
 PostDiscussionController: Object.assign(PostDiscussionController, PostDiscussionController),
+SlamBookController: Object.assign(SlamBookController, SlamBookController),
 ProfileSettingsController: Object.assign(ProfileSettingsController, ProfileSettingsController),
 FriendController: Object.assign(FriendController, FriendController),
 PostController: Object.assign(PostController, PostController),

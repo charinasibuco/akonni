@@ -439,17 +439,19 @@ export default function Friends({
                                 {suggestions.map((p) => (
                                     <li
                                         key={p.id}
-                                        className="flex flex-wrap items-center justify-between gap-3"
+                                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"
                                     >
-                                        <div>
+                                        <div className="friends-directory-person min-w-0">
                                             <Person
                                                 name={p.name}
                                                 avatarUrl={p.avatarUrl}
                                                 username={p.username}
                                             />
-                                            <p className="text-xs text-slate-500">
-                                                {p.bio}
-                                            </p>
+                                            {p.bio && (
+                                                <p className="mt-1 text-xs wrap-anywhere text-slate-500">
+                                                    {p.bio}
+                                                </p>
+                                            )}
                                         </div>
                                         <Form
                                             action={`/friends/${p.id}`}

@@ -79,7 +79,11 @@ it('shows only visible active friends in the private sidebar of your own profile
         ->where('profilePanel.cover.url', '/images/themes/dreamy-cloud.webp')
         ->where('profilePanel.cover.x', 28)
         ->where('profilePanel.cover.y', 72));
-    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('profilePanel', null));
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('profilePanel.section', 'home')
+        ->where('profilePanel.id', $owner->id)
+        ->missing('profilePanel.onlineFriends')
+        ->where('onlineFriends.0.id', $active->id));
     foreach (['profile.edit' => 'settings', 'appearance.edit' => 'settings', 'teams.index' => 'settings'] as $route => $section) {
         $this->get(route($route))->assertInertia(fn (Assert $page) => $page
             ->where('profilePanel.section', $section)

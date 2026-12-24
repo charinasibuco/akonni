@@ -42,9 +42,9 @@ export default function Welcome() {
             <Head title="Your space. Your music. Your vibe." />
             <div
                 style={theme}
-                className={`min-h-screen overflow-hidden bg-[#faf9ff] text-[#242144]${theme ? ' myvibe-site-theme myvibe-welcome-theme' : ''}`}
+                className={`min-h-screen overflow-hidden bg-[#faf9ff] text-[#242144] lg:overflow-clip${theme ? ' myvibe-site-theme myvibe-welcome-theme' : ''}`}
             >
-                <header className="relative z-10 border-b border-indigo-100/80 bg-white/90 backdrop-blur">
+                <header className="relative z-10 border-b border-indigo-100/80 bg-white/90 backdrop-blur lg:sticky lg:top-0">
                     <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
                         <Link
                             href={home()}
@@ -177,7 +177,7 @@ export default function Welcome() {
 
                     <section
                         id="the-vibe"
-                        className="border-y border-indigo-100/80 bg-white/75"
+                        className="border-y border-indigo-100/80 bg-white/75 lg:scroll-mt-20"
                     >
                         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
                             <div className="mx-auto max-w-2xl text-center">

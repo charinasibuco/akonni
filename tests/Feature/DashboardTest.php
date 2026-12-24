@@ -54,6 +54,27 @@ test('dashboard counts and lists only friends, never the signed-in member', func
         );
 });
 
+test('home sidebar uses the owners identity, privacy settings and active theme likes', function () {
+    [$owner, $friend] = User::factory()->count(2)->create();
+    $owner->forceFill(['show_online_status' => false, 'avatar_path' => 'avatars/owner.webp'])->save();
+    $owner->profileThemes()->create(['name' => 'Old', 'is_active' => false, 'styles' => []]);
+    $active = $owner->profileThemes()->create(['name' => 'Current', 'is_active' => true, 'styles' => ['primary' => '#7354b8']]);
+    $active->lovers()->attach($friend);
+    config(['slam-book.enabled' => false]);
+
+    $this->actingAs($owner)->get(route('dashboard', $owner->currentTeam->slug))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('profilePanel.section', 'home')
+            ->where('profilePanel.name', $owner->name)
+            ->where('profilePanel.username', $owner->username)
+            ->where('profilePanel.avatarUrl', $owner->avatarUrl())
+            ->where('profilePanel.online', false)
+            ->where('activeTheme.id', $active->id)
+            ->where('activeTheme.lovers_count', 1)
+            ->where('slamBookEnabled', false)
+            ->missing('profilePanel.onlineFriends'));
+});
+
 test('dashboard includes recently online friends for the floating presence panel when no one is online', function () {
     $member = User::factory()->create();
     $recent = User::factory()->create(['show_online_status' => true, 'last_active_at' => now()->subMinutes(12)]);

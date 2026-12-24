@@ -24,6 +24,7 @@ import {
 import { destroy, index, react, store, update } from '@/routes/messages';
 import { show } from '@/routes/profiles';
 import { reactions, reactionTypes, type Reaction } from '@/lib/reactions';
+import ReactionIcon from '@/components/reaction-icon';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { isDesktopSubmitKey } from '@/lib/text-input';
 
@@ -480,21 +481,16 @@ export default function Conversation({
                                             },
                                         ].map(({ type, who, id }) => {
                                             if (!type) return null;
-                                            const { label, icon: Icon } =
-                                                reactions[type];
+                                            const { label } = reactions[type];
                                             return (
                                                 <span
                                                     key={id}
                                                     role="img"
                                                     title={`${who}: ${label}`}
                                                     aria-label={`${who}: ${label}`}
-                                                    className="reaction-symbol grid size-6 place-items-center rounded-full bg-linear-to-br from-(--reaction-light) to-(--reaction-dark) text-white"
-                                                    data-reaction={type}
+                                                    className="grid size-6 place-items-center"
                                                 >
-                                                    <Icon
-                                                        size={13}
-                                                        aria-hidden="true"
-                                                    />
+                                                    <ReactionIcon type={type} />
                                                 </span>
                                             );
                                         })}
@@ -535,8 +531,7 @@ export default function Conversation({
                                 aria-label="React to message"
                             >
                                 {reactionTypes.map((type) => {
-                                    const { icon: Icon, label } =
-                                        reactions[type];
+                                    const { label } = reactions[type];
                                     return (
                                         <button
                                             key={type}
@@ -558,15 +553,10 @@ export default function Conversation({
                                             onClick={() => chooseReaction(type)}
                                             className={`grid size-9 place-items-center rounded-full disabled:opacity-50 ${selected.reaction === type ? 'myvibe-secondary ring-2 ring-current' : 'hover:bg-current/5'}`}
                                         >
-                                            <span
-                                                data-reaction={type}
-                                                className="reaction-symbol grid size-7 place-items-center rounded-full bg-linear-to-br from-(--reaction-light) to-(--reaction-dark) text-white"
-                                            >
-                                                <Icon
-                                                    size={17}
-                                                    aria-hidden="true"
-                                                />
-                                            </span>
+                                            <ReactionIcon
+                                                type={type}
+                                                size={24}
+                                            />
                                         </button>
                                     );
                                 })}

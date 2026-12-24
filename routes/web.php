@@ -15,6 +15,7 @@ use App\Http\Controllers\Social\PostDiscussionController;
 use App\Http\Controllers\Social\ProfileController;
 use App\Http\Controllers\Social\ProfileSettingsController;
 use App\Http\Controllers\Social\ReportController;
+use App\Http\Controllers\Social\SlamBookController;
 use App\Http\Controllers\Social\TestimonialController;
 use App\Http\Controllers\Social\ThemeController;
 use App\Http\Controllers\Social\ThemeReactionController;
@@ -41,6 +42,17 @@ Route::get('/posts/{socialPost}/comments', [PostDiscussionController::class, 'in
 Route::get('/posts/{socialPost}/reactions', [PostDiscussionController::class, 'reactors'])->name('posts.reactors');
 
 Route::middleware(['auth'])->group(function () {
+    Route::post('/slam-book/answers', [SlamBookController::class, 'answer'])->middleware('throttle:20,1')->name('slam-book.answers.store');
+    Route::delete('/slam-book/answers/{answer}', [SlamBookController::class, 'removeAnswer'])->name('slam-book.answers.destroy');
+    Route::post('/slam-book/{recipient}/entries', [SlamBookController::class, 'sign'])->middleware('throttle:10,1')->name('slam-book.entries.store');
+    Route::patch('/slam-book/entries/{entry}/answer', [SlamBookController::class, 'editEntry'])->middleware('throttle:20,1')->name('slam-book.entries.edit-answer');
+    Route::post('/slam-book/entries/{entry}/reaction', [SlamBookController::class, 'react'])->middleware('throttle:60,1')->name('slam-book.entries.react');
+    Route::patch('/slam-book/entries/{entry}', [SlamBookController::class, 'updateEntry'])->name('slam-book.entries.update');
+    Route::delete('/slam-book/entries/{entry}', [SlamBookController::class, 'removeEntry'])->name('slam-book.entries.destroy');
+    Route::patch('/slam-book/preferences', [SlamBookController::class, 'preferences'])->name('slam-book.preferences.update');
+    Route::post('/slam-book/suggestion/another', [SlamBookController::class, 'another'])->middleware('throttle:20,1')->name('slam-book.suggestion.another');
+    Route::post('/slam-book/suggestion/dismiss', [SlamBookController::class, 'dismiss'])->name('slam-book.suggestion.dismiss');
+    Route::post('/slam-book/suggestion/restore', [SlamBookController::class, 'restore'])->name('slam-book.suggestion.restore');
     Route::get('/profile/preview', [ProfileController::class, 'preview'])->name('profiles.preview');
     Route::post('/members/{user:username}/cover', [ProfileSettingsController::class, 'updateCover'])
         ->middleware('throttle:20,1')
@@ -170,6 +182,7 @@ Route::middleware(['auth'])->group(function () {
 
 Route::middleware(['auth', EnsureModerator::class])->prefix('moderation')->name('moderation.')->group(function () {
     Route::get('/reports', [ModerationController::class, 'index'])->name('reports.index');
+    Route::get('/slam-book-entries/{entry}/sender', [ModerationController::class, 'slamBookSender'])->name('slam-book.sender');
     Route::patch('/reports/{contentReport}', [ModerationController::class, 'update'])->name('reports.update');
 });
 

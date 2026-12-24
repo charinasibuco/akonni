@@ -11,6 +11,8 @@ import {
     Eye,
     Hand,
     Heart,
+    Home,
+    BookOpenText,
     Images,
     Megaphone,
     Pause,
@@ -51,9 +53,9 @@ export type ProfilePanel = ProfileIdentity & {
     bio?: string | null;
     location?: string | null;
 
-    hasTestimonials: boolean;
+    hasTestimonials?: boolean;
     hasMusic?: boolean;
-    onlineFriends: {
+    onlineFriends?: {
         id: number;
         name: string;
         avatarUrl: string | null;
@@ -145,6 +147,8 @@ export function ProfileStatus({ profile }: { profile: ProfileIdentity }) {
 
 export default function ProfileSidebar({
     profile,
+    homeUrl,
+    hasSlamBook,
     isOwner,
     motion,
     visitorActions,
@@ -154,6 +158,8 @@ export default function ProfileSidebar({
     profileVisitCount = 0,
 }: {
     profile: ProfilePanel;
+    homeUrl?: string;
+    hasSlamBook: boolean;
     isOwner: boolean;
     motion?: { paused: boolean; toggle: () => void };
     visitorActions?: {
@@ -175,15 +181,27 @@ export default function ProfileSidebar({
     canViewProfileVisitors?: boolean;
     profileVisitCount?: number;
 }) {
-    const { onlineFriends } = profile;
+    const { onlineFriends = [] } = profile;
     const [activeSection, setActiveSection] = useState('profile-top');
     const [expanded, setExpanded] = useState(false);
     const sections = [
+        ...(homeUrl
+            ? [{ id: 'home', label: 'Home', icon: Home, route: homeUrl }]
+            : []),
         {
             id: 'profile-top',
             label: isOwner ? 'My Profile' : 'Profile',
             icon: UserRound,
         },
+        ...(isOwner && hasSlamBook
+            ? [
+                  {
+                      id: 'profile-slam-book',
+                      label: 'My Slam Book',
+                      icon: BookOpenText,
+                  },
+              ]
+            : []),
         {
             id: 'profile-friends',
             label: 'Friends',
@@ -206,7 +224,7 @@ export default function ProfileSidebar({
             icon: Images,
             route: isOwner ? albums() : undefined,
         },
-        ...(profile.hasTestimonials
+        ...(profile.hasTestimonials || isOwner
             ? [
                   {
                       id: 'profile-testimonials',
@@ -316,10 +334,16 @@ export default function ProfileSidebar({
                 href={hash}
                 aria-current={
                     activeSection === id ||
+                    (id === 'profile-slam-book' &&
+                        activeContent === 'slam-book') ||
+                    (showIcon &&
+                        id === 'profile-top' &&
+                        activeSection === 'profile-updates') ||
                     (!showIcon &&
                         id === 'profile-top' &&
                         (activeContent === 'updates' ||
-                            activeContent === 'notes')) ||
+                            activeContent === 'notes' ||
+                            activeContent === 'slam-book')) ||
                     (!showIcon &&
                         id === 'profile-media' &&
                         activeContent === 'photos')
@@ -603,7 +627,7 @@ export default function ProfileSidebar({
                     </div>
                 )}
             </div>
-            {isOwner && profile.section && (
+            {isOwner && profile.section && profile.section !== 'home' && (
                 <section className="myvibe-panel p-4 text-sm">
                     <h2 className="hidden text-base font-bold md:block">
                         Online Friends

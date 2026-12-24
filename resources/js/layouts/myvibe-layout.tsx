@@ -4,6 +4,7 @@ import MemberAvatar from '@/components/member-avatar';
 import { index as friendsIndex } from '@/routes/friends';
 import MessageSoundSwitch from '@/components/message-sound-switch';
 import { Link, usePage } from '@inertiajs/react';
+import { useEffect, useRef } from 'react';
 import {
     Bell,
     ChevronDown,
@@ -24,6 +25,7 @@ import ProfileSidebar, {
 import ProfileWallpaper from '@/components/profile-wallpaper';
 import type { Soundtrack } from '@/components/soundtrack-player';
 import { useInbox } from '@/hooks/use-inbox';
+import { useIsDesktop } from '@/hooks/use-mobile';
 import { useInitials } from '@/hooks/use-initials';
 import { useProfilePreview } from '@/hooks/use-profile-preview';
 import { useProfileMotion } from '@/hooks/use-profile-motion';
@@ -36,6 +38,24 @@ import { edit as profileEdit } from '@/routes/profile';
 import type { AppLayoutProps } from '@/types';
 
 export default function MyVibeLayout({ children }: AppLayoutProps) {
+    const header = useRef<HTMLElement>(null);
+    useEffect(() => {
+        const element = header.current;
+        if (!element) return;
+        const root = document.documentElement;
+        const observer = new ResizeObserver(() => {
+            root.style.setProperty(
+                '--site-header-height',
+                `${element.offsetHeight}px`,
+            );
+        });
+        observer.observe(element);
+        return () => {
+            observer.disconnect();
+            root.style.removeProperty('--site-header-height');
+        };
+    }, []);
+
     const page = usePage<{
         profile?: ProfileIdentity & {
             theme?: Record<string, string | number | null>;
@@ -69,6 +89,8 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
     const editingProfile = path === socialProfileEdit.url();
     const inAccountSettings = editingProfile || inSection('/settings');
     const isProfilePage = page.component === 'profiles/show';
+    const desktop = useIsDesktop();
+    const isHome = page.component === 'dashboard';
     const isEditorPage = page.component === 'social/customize';
     const { profile, profilePanel, onlineFriends, isOwner } = page.props;
     const panel =
@@ -79,7 +101,9 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                   hasMusic: profile.playlists.length > 0,
                   onlineFriends: onlineFriends ?? [],
               }
-            : profilePanel;
+            : isHome && !desktop
+              ? null
+              : profilePanel;
     const previewing = isProfilePage && page.props.previewing === true;
     const { inbox } = useInbox(
         previewing ? undefined : user?.id,
@@ -100,6 +124,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
     const motion = backgroundMotion(isProfilePage ? selected : null);
     const paused = previewing ? (draft?.paused ?? true) : playback.paused;
     const theme = getProfileThemeStyle(selected ?? (panel ? {} : null));
+    const homeTheme = page.props.activeTheme;
     const links = [
         {
             label: 'Home',
@@ -200,7 +225,11 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
             >
                 Skip to content
             </a>
-            <header className="myvibe-site-header" inert={previewing}>
+            <header
+                ref={header}
+                className="myvibe-site-header"
+                inert={previewing}
+            >
                 <div className="myvibe-site-header-inner">
                     <Link
                         href={home}
@@ -362,6 +391,12 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                 <ProfileSidebar
                                     key={panel.id}
                                     profile={panel}
+                                    homeUrl={
+                                        user && !previewing
+                                            ? homePath
+                                            : undefined
+                                    }
+                                    hasSlamBook={page.props.slamBookEnabled}
                                     motion={
                                         motion.motion_effect !== 'none'
                                             ? {
@@ -396,7 +431,15 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                     themeReaction={
                                         isProfilePage
                                             ? (page.props.themeLove ?? null)
-                                            : null
+                                            : isHome && homeTheme
+                                              ? {
+                                                    count:
+                                                        homeTheme.lovers_count ??
+                                                        0,
+                                                    loved: false,
+                                                    canReact: false,
+                                                }
+                                              : null
                                     }
                                     extras={
                                         isProfilePage && !previewing

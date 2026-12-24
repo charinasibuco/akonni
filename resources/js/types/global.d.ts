@@ -17,9 +17,11 @@ declare module '@inertiajs/core' {
                 postTotal: number;
             };
             auth: Auth;
+            slamBookEnabled: boolean;
             activeTheme: {
                 id: number;
                 name: string;
+                lovers_count?: number;
                 styles: Record<string, string | number | null>;
             } | null;
             sidebarOpen: boolean;

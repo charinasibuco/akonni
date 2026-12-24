@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Social\ModerationController::index
- * @see app/Http/Controllers/Social/ModerationController.php:22
+ * @see app/Http/Controllers/Social/ModerationController.php:25
  * @route '/moderation/reports'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\ModerationController::index
- * @see app/Http/Controllers/Social/ModerationController.php:22
+ * @see app/Http/Controllers/Social/ModerationController.php:25
  * @route '/moderation/reports'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Social\ModerationController::index
- * @see app/Http/Controllers/Social/ModerationController.php:22
+ * @see app/Http/Controllers/Social/ModerationController.php:25
  * @route '/moderation/reports'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Social\ModerationController::index
- * @see app/Http/Controllers/Social/ModerationController.php:22
+ * @see app/Http/Controllers/Social/ModerationController.php:25
  * @route '/moderation/reports'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Social\ModerationController::index
- * @see app/Http/Controllers/Social/ModerationController.php:22
+ * @see app/Http/Controllers/Social/ModerationController.php:25
  * @route '/moderation/reports'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Social\ModerationController::index
- * @see app/Http/Controllers/Social/ModerationController.php:22
+ * @see app/Http/Controllers/Social/ModerationController.php:25
  * @route '/moderation/reports'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Social\ModerationController::index
- * @see app/Http/Controllers/Social/ModerationController.php:22
+ * @see app/Http/Controllers/Social/ModerationController.php:25
  * @route '/moderation/reports'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -79,7 +79,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\Social\ModerationController::update
- * @see app/Http/Controllers/Social/ModerationController.php:47
+ * @see app/Http/Controllers/Social/ModerationController.php:50
  * @route '/moderation/reports/{contentReport}'
  */
 export const update = (args: { contentReport: number | { id: number } } | [contentReport: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -94,7 +94,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Social\ModerationController::update
- * @see app/Http/Controllers/Social/ModerationController.php:47
+ * @see app/Http/Controllers/Social/ModerationController.php:50
  * @route '/moderation/reports/{contentReport}'
  */
 update.url = (args: { contentReport: number | { id: number } } | [contentReport: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -127,7 +127,7 @@ update.url = (args: { contentReport: number | { id: number } } | [contentReport:
 
 /**
 * @see \App\Http\Controllers\Social\ModerationController::update
- * @see app/Http/Controllers/Social/ModerationController.php:47
+ * @see app/Http/Controllers/Social/ModerationController.php:50
  * @route '/moderation/reports/{contentReport}'
  */
 update.patch = (args: { contentReport: number | { id: number } } | [contentReport: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -137,7 +137,7 @@ update.patch = (args: { contentReport: number | { id: number } } | [contentRepor
 
     /**
 * @see \App\Http\Controllers\Social\ModerationController::update
- * @see app/Http/Controllers/Social/ModerationController.php:47
+ * @see app/Http/Controllers/Social/ModerationController.php:50
  * @route '/moderation/reports/{contentReport}'
  */
     const updateForm = (args: { contentReport: number | { id: number } } | [contentReport: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -152,7 +152,7 @@ update.patch = (args: { contentReport: number | { id: number } } | [contentRepor
 
             /**
 * @see \App\Http\Controllers\Social\ModerationController::update
- * @see app/Http/Controllers/Social/ModerationController.php:47
+ * @see app/Http/Controllers/Social/ModerationController.php:50
  * @route '/moderation/reports/{contentReport}'
  */
         updateForm.patch = (args: { contentReport: number | { id: number } } | [contentReport: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({

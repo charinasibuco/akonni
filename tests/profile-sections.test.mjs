@@ -8,6 +8,8 @@ void test('profile shortcuts and direct links open the corresponding mobile cont
         ['#profile-top', 'updates'],
         ['#profile-updates', 'updates'],
         ['#profile-testimonials', 'notes'],
+        ['#profile-slam-book', 'slam-book'],
+        ['#slam-book-entry-42', 'slam-book'],
         ['#profile-friends', 'friends'],
         ['#profile-media', 'photos'],
         ['#profile-photos', 'photos'],

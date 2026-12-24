@@ -9,6 +9,7 @@ use App\Models\TeamInvitation;
 use App\Services\FriendDirectory;
 use App\Services\PostDiscussions;
 use App\Services\ProfileSoundtrack;
+use App\Services\SlamBook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Inertia\Inertia;
@@ -16,7 +17,7 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request, FriendDirectory $friends, PostDiscussions $discussions): Response
+    public function __invoke(Request $request, FriendDirectory $friends, PostDiscussions $discussions, SlamBook $slamBook): Response
     {
         $email = strtolower($request->user()->email);
 
@@ -111,6 +112,7 @@ class DashboardController extends Controller
             'onlineFriendCount' => $presence['onlineFriends']->count(),
             'friendCount' => $friendIds->count(),
             'unreadNotifications' => $user->unreadNotifications()->count(),
+            'slamBookSuggestion' => $slamBook->suggestion($user),
         ]);
     }
 }

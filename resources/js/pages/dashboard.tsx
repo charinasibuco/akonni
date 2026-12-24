@@ -18,6 +18,7 @@ import {
 } from '@/lib/profile-theme';
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
+    ArrowUp,
     Bell,
     ChevronRight,
     Eye,
@@ -36,6 +37,10 @@ import SoundtrackPlayer, {
 } from '@/components/soundtrack-player';
 import { useMessageSound } from '@/hooks/use-message-sound';
 import { Card, Person, PostForm } from '@/pages/social/ui';
+import {
+    SlamBookSurprise,
+    type SlamBookSuggestion,
+} from '@/components/slam-book';
 import type { DashboardInvitation } from '@/types';
 type Activity = {
     imageUrls: string[];
@@ -56,6 +61,58 @@ type Activity = {
         profileUrl: string;
     };
 };
+function BackToTop() {
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+        const welcome = document.getElementById('home-welcome');
+        if (!welcome) return;
+        const root = welcome.closest('[data-profile-scroll]');
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                setVisible(
+                    !entry.isIntersecting &&
+                        entry.boundingClientRect.bottom <=
+                            (entry.rootBounds?.top ?? 0),
+                );
+            },
+            { root },
+        );
+        observer.observe(welcome);
+        return () => observer.disconnect();
+    }, []);
+
+    if (!visible) return null;
+
+    return (
+        <button
+            type="button"
+            aria-label="Back to top"
+            title="Back to top"
+            className="myvibe-primary home-back-to-top grid size-11 shrink-0 place-items-center rounded-full shadow-md"
+            onClick={() => {
+                document
+                    .getElementById('home-greeting')
+                    ?.focus({ preventScroll: true });
+                const scroller =
+                    document
+                        .getElementById('home-welcome')
+                        ?.closest('[data-profile-scroll]') ?? window;
+                scroller.scrollTo({
+                    top: 0,
+                    behavior: window.matchMedia(
+                        '(prefers-reduced-motion: reduce)',
+                    ).matches
+                        ? 'instant'
+                        : 'smooth',
+                });
+            }}
+        >
+            <ArrowUp size={21} aria-hidden />
+        </button>
+    );
+}
+
 function FeedPost({
     post,
     playing,
@@ -221,6 +278,7 @@ export default function Dashboard({
     onlineFriendCount = onlineFriends.length,
     friendCount = 0,
     unreadNotifications = 0,
+    slamBookSuggestion = null,
 }: {
     pendingInvitations?: DashboardInvitation[];
     activity?: Activity[];
@@ -231,6 +289,7 @@ export default function Dashboard({
     onlineFriendCount?: number;
     friendCount?: number;
     unreadNotifications?: number;
+    slamBookSuggestion?: SlamBookSuggestion | null;
 }) {
     const [showInvitations, setShowInvitations] = useState(
         pendingInvitations.length > 0,
@@ -297,13 +356,20 @@ export default function Dashboard({
                 onOpenChange={setShowInvitations}
             />
             <div className="akonni-home myvibe-social-content space-y-6">
-                <section className="myvibe-panel myvibe-dashboard-heading rounded-[2rem] p-4 shadow-sm sm:p-7">
+                <section
+                    id="home-welcome"
+                    className="myvibe-panel myvibe-dashboard-heading rounded-[2rem] p-4 shadow-sm sm:p-7"
+                >
                     <div
                         className="welcome-sky relative grid min-h-40 grid-cols-[minmax(0,1fr)_auto] items-center overflow-hidden rounded-2xl px-4 py-4 sm:min-h-48 sm:px-7"
                         data-time={timeOfDay}
                     >
                         <div className="relative z-10 min-w-0 py-2">
-                            <h1 className="max-w-lg text-xl leading-tight font-black sm:text-4xl">
+                            <h1
+                                id="home-greeting"
+                                tabIndex={-1}
+                                className="max-w-lg text-xl leading-tight font-black sm:text-4xl"
+                            >
                                 {greeting}, {auth.user.name.split(' ')[0]}.
                             </h1>
                             <p className="mt-2 max-w-md text-sm leading-relaxed sm:text-base">
@@ -317,24 +383,31 @@ export default function Dashboard({
                             aria-hidden="true"
                         />
                     </div>
+                    <SlamBookSurprise
+                        key={`${auth.user.id}-${slamBookSuggestion?.day}`}
+                        suggestion={slamBookSuggestion}
+                        profileUrl={
+                            username ? show.url(username) : '/profile/settings'
+                        }
+                    />
                     <nav
                         aria-label="Things to do today"
-                        className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+                        className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-5"
                     >
                         <a
                             href="#home-share"
-                            className="welcome-action welcome-action-primary col-span-full flex min-h-20 items-center gap-3 rounded-xl px-3 py-1.5 sm:px-5"
+                            className="welcome-action welcome-action-primary col-span-full flex min-h-20 items-center gap-3 rounded-xl px-3 py-1.5 sm:px-5 lg:col-span-1 lg:flex-col lg:justify-center lg:gap-1 lg:px-2 lg:py-2 lg:text-center"
                         >
                             <span
                                 className="welcome-illustration welcome-art size-[4.5rem] shrink-0 sm:size-20"
                                 data-art="share"
                                 aria-hidden="true"
                             />
-                            <span className="font-bold sm:text-lg">
+                            <span className="font-bold sm:text-lg lg:text-sm lg:leading-tight">
                                 Share your vibe today
                             </span>
                             <ChevronRight
-                                className="ml-auto size-5 shrink-0"
+                                className="ml-auto size-5 shrink-0 lg:hidden"
                                 aria-hidden="true"
                             />
                         </a>
@@ -377,7 +450,7 @@ export default function Dashboard({
                     {dailyDosePost?.dailyDose && (
                         <section
                             aria-labelledby="daily-dose-heading"
-                            className="myvibe-inset mt-5 w-full rounded-2xl p-4 wrap-anywhere"
+                            className="myvibe-inset mt-5 w-full rounded-2xl p-4 wrap-anywhere lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-3"
                         >
                             <div className="flex items-center gap-2.5">
                                 <span
@@ -392,12 +465,14 @@ export default function Dashboard({
                                     Daily Dose by Akonni
                                 </h2>
                             </div>
-                            <DailyDoseMessage
-                                dose={dailyDosePost.dailyDose}
-                                body={dailyDosePost.body}
-                            />
+                            <div className="lg:col-span-full">
+                                <DailyDoseMessage
+                                    dose={dailyDosePost.dailyDose}
+                                    body={dailyDosePost.body}
+                                />
+                            </div>
                             <a
-                                className="mt-2 inline-flex min-h-8 items-center text-sm font-bold underline underline-offset-2"
+                                className="mt-2 inline-flex min-h-8 items-center text-sm font-bold underline underline-offset-2 lg:col-start-2 lg:row-start-1 lg:mt-0"
                                 href={`#daily-dose-post-${dailyDosePost.id}`}
                             >
                                 View post
@@ -405,7 +480,7 @@ export default function Dashboard({
                         </section>
                     )}
                 </section>
-                <div className="grid items-start gap-6 lg:grid-cols-[1.5fr_.8fr]">
+                <div className="grid items-start gap-6">
                     <div className="space-y-5">
                         <Card id="home-share" title="Share with your circle">
                             <PostForm />
@@ -490,7 +565,7 @@ export default function Dashboard({
                             )}
                         </Card>
                     </div>
-                    <aside className="dashboard-details space-y-5">
+                    <aside className="dashboard-details space-y-5 lg:hidden">
                         <Card title="Your AkonNi">
                             <p className="flex items-center gap-2">
                                 <Users className="size-4" /> {friendCount}{' '}
@@ -588,13 +663,17 @@ export default function Dashboard({
                 </div>
                 <div
                     className="myvibe-theme-scope home-presence"
-                    style={getProfileThemeStyle(activeTheme?.styles ?? {})}
+                    style={{
+                        ...getProfileThemeStyle(activeTheme?.styles ?? {}),
+                        backgroundColor: 'transparent',
+                    }}
                 >
                     <ProfileFriends
                         key={auth.user.id}
                         initial={{ onlineFriends, recentFriends, presenceTime }}
                         preview={false}
                     />
+                    <BackToTop />
                 </div>
             </div>
         </>

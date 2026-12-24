@@ -1,6 +1,7 @@
 export type ProfileSection =
     | 'updates'
     | 'notes'
+    | 'slam-book'
     | 'friends'
     | 'photos'
     | 'music'
@@ -9,7 +10,10 @@ export type ProfileSection =
     | 'options';
 
 export function profileSectionFromHash(hash: string): ProfileSection {
+    if (/^#?slam-book-entry-\d+$/.test(hash)) return 'slam-book';
     switch (hash.replace(/^#/, '')) {
+        case 'profile-slam-book':
+            return 'slam-book';
         case 'profile-testimonials':
             return 'notes';
         case 'profile-friends':

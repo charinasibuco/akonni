@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Testimonial;
 use App\Services\FriendDirectory;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -47,6 +46,7 @@ class HandleInertiaRequests extends Middleware
             : 6 * 1024 * 1024;
         $photoLimit = $uploadLimit > 0 ? min($uploadLimit, $postPhotoLimit) : $postPhotoLimit;
         $section = match ($request->route()?->getName()) {
+            'dashboard' => 'home',
             'notifications.index' => 'notifications',
             'friends.index' => 'profile-friends',
             'messages.index', 'messages.show' => 'messages',
@@ -71,26 +71,29 @@ class HandleInertiaRequests extends Middleware
                 'sharesProfileVisits' => $user?->share_profile_visits_from !== null,
                 'showsProfileVisits' => $user?->show_profile_visits ?? false,
             ],
+            'slamBookEnabled' => (bool) config('slam-book.enabled'),
             'profilePanel' => fn () => $section && $user ? [
                 'section' => $section,
-                'cover' => $user->profileCover(),
-                'coverImages' => $user::COVER_IMAGES,
-                'bio' => $user->bio,
-                'location' => $user->location,
                 'id' => $user->id,
                 'name' => $user->name,
                 'username' => $user->username,
                 'avatarUrl' => $user->avatarUrl(),
                 'avatarCrop' => $user->avatar_crop,
                 'online' => $user->show_online_status,
-                'hasTestimonials' => Testimonial::query()->where('profile_user_id', $user->id)
-                    ->whereIn('status', ['approved', 'pending'])->exists(),
-                'onlineFriends' => $this->friends->online($this->friends->friendIds($user), 5),
+                ...($section === 'home' ? [] : [
+                    'cover' => $user->profileCover(),
+                    'coverImages' => $user::COVER_IMAGES,
+                    'bio' => $user->bio,
+                    'location' => $user->location,
+                    'onlineFriends' => $this->friends->online($this->friends->friendIds($user), 5),
+                ]),
             ] : null,
             'activeTheme' => fn () => $request->routeIs('profiles.show', 'profiles.preview') ? null : $user?->profileThemes()
                 ->where('is_active', true)
-                ->first(['id', 'name', 'styles'])
-                ?->only(['id', 'name', 'styles']),
+                ->select('id', 'name', 'styles')
+                ->when($section === 'home', fn ($query) => $query->withCount('lovers'))
+                ->first()
+                ?->only($section === 'home' ? ['id', 'name', 'styles', 'lovers_count'] : ['id', 'name', 'styles']),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'currentTeam' => fn () => $user?->currentTeam ? $user->toUserTeam($user->currentTeam) : null,
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],
