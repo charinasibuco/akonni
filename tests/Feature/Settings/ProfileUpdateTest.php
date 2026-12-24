@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\AvatarVariants;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 
@@ -153,7 +154,8 @@ test('deleting an account removes its uploaded profile media', function () {
         'position' => 0,
     ]);
 
-    foreach ([$avatarPath, $coverPath, $photoPath, $wallpaperPath, $audioPath] as $path) {
+    $paths = [$avatarPath, ...AvatarVariants::paths($user->id, $avatarPath), $coverPath, $photoPath, $wallpaperPath, $audioPath];
+    foreach ($paths as $path) {
         Storage::disk('s3')->put($path, 'private media');
     }
 
@@ -163,7 +165,7 @@ test('deleting an account removes its uploaded profile media', function () {
 
     $this->assertGuest();
     expect($user->fresh())->toBeNull();
-    foreach ([$avatarPath, $coverPath, $photoPath, $wallpaperPath, $audioPath] as $path) {
+    foreach ($paths as $path) {
         Storage::disk('s3')->assertMissing($path);
     }
 });
@@ -173,8 +175,10 @@ test('account deletion stops if stored media cannot be erased', function () {
     $avatarPath = 'profiles/avatars/avatar.webp';
     $user->forceFill(['avatar_path' => $avatarPath])->save();
 
-    $disk = \Mockery::mock(FilesystemAdapter::class);
-    $disk->shouldReceive('delete')->once()->with([$avatarPath])->andReturn(false);
+    $disk = Mockery::mock(FilesystemAdapter::class);
+    $disk->shouldReceive('delete')->once()->with([
+        $avatarPath, ...AvatarVariants::paths($user->id, $avatarPath),
+    ])->andReturn(false);
     Storage::shouldReceive('disk')->once()->andReturn($disk);
 
     $this->actingAs($user)

@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Social;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\ProfileBio;
+use App\Services\AvatarVariants;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -17,7 +19,7 @@ use Throwable;
 
 class ProfileSettingsController extends Controller
 {
-    private const AVATAR_RULES = ['image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'];
+    private const AVATAR_RULES = ['bail', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120', 'dimensions:max_width=8192,max_height=8192'];
 
     public function updateVisitSharing(Request $request): RedirectResponse
     {
@@ -153,6 +155,25 @@ class ProfileSettingsController extends Controller
         return to_route('profile-settings.edit');
     }
 
+    /** @return array<int, string> */
+    private function processAvatar(UploadedFile $file, string $field): array
+    {
+        try {
+            $bytes = $file->get();
+            if ($bytes === false) {
+                throw new \InvalidArgumentException('Unable to read the uploaded picture.');
+            }
+
+            return AvatarVariants::generate($bytes, $field === 'avatar_original');
+        } catch (\InvalidArgumentException $exception) {
+            throw ValidationException::withMessages([$field => $exception->getMessage()]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            throw ValidationException::withMessages([$field => 'The picture could not be processed. Please try again.']);
+        }
+    }
+
     /** @param array<string, mixed> $validated */
     private function saveProfile(User $user, array $validated): void
     {
@@ -167,6 +188,11 @@ class ProfileSettingsController extends Controller
             return;
         }
 
+        $variants = $this->processAvatar($avatar, 'avatar');
+        if ($original) {
+            $this->processAvatar($original, 'avatar_original');
+        }
+
         $stored = [];
         try {
             foreach (array_filter(['avatar_path' => $avatar, 'avatar_original_path' => $original]) as $field => $image) {
@@ -177,6 +203,14 @@ class ProfileSettingsController extends Controller
                     ]);
                 }
                 $stored[$field] = $path;
+            }
+
+            $paths = AvatarVariants::paths($user->id, $stored['avatar_path']);
+            foreach ($variants as $size => $bytes) {
+                $stored[] = $paths[$size];
+                if (! Storage::disk()->put($paths[$size], $bytes)) {
+                    throw ValidationException::withMessages(['avatar' => 'The picture could not be saved. Please try again.']);
+                }
             }
 
             $previous = DB::transaction(function () use ($user, $validated, $stored, $version, $crop): array {
@@ -193,6 +227,9 @@ class ProfileSettingsController extends Controller
                     [$record->avatar_path, $record->avatar_original_path],
                     fn (?string $path): bool => $path !== null && $path !== $originalPath,
                 );
+                if ($record->avatar_path) {
+                    $previous = [...$previous, ...AvatarVariants::paths($record->id, $record->avatar_path)];
+                }
                 $record->fill($validated)->forceFill([
                     'avatar_path' => $stored['avatar_path'],
                     'avatar_original_path' => $originalPath,

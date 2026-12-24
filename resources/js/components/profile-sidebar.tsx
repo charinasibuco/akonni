@@ -82,7 +82,7 @@ export function ProfileAvatar({ profile }: { profile: ProfileIdentity }) {
                 }}
             >
                 <img
-                    src={profile.avatarUrl}
+                    src={profile.avatarUrl + '&size=profile'}
                     alt=""
                     className="myvibe-profile-avatar"
                 />

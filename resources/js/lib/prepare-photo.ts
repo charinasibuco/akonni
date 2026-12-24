@@ -93,6 +93,7 @@ export async function preparePhoto(
     limit: number,
     allowGif = false,
     report?: ReportPreparation,
+    maxPixels = Infinity,
 ): Promise<File> {
     if (limit <= 0) throw new Error('Photo uploads are unavailable right now.');
     const detectedType = file.type.toLowerCase();
@@ -168,6 +169,7 @@ export async function preparePhoto(
         if (
             !phoneFormat &&
             file.size <= limit &&
+            width * height <= maxPixels &&
             Math.max(width, height) <= 8192
         )
             return file;

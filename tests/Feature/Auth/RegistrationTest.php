@@ -24,6 +24,11 @@ class RegistrationTest extends TestCase
 
         $this->get(route('register'))->assertInertia(fn (Assert $page) => $page
             ->component('auth/register')
+            ->where('ageGateCountries.PH.name', 'Philippines')
+            ->where('ageGateCountries.PH.minimum_age', 16)
+            ->where('ageGateCountries.PH.latest_birth_date', '2010-07-14')
+            ->where('ageGateCountries.GB.minimum_age', 16)
+            ->where('ageGateCountries.OTHER.minimum_age', 16)
             ->where('ageGateCountries.DE.latest_birth_date', '2010-07-14')
             ->where('ageGateCountries.FR.latest_birth_date', '2011-07-14'));
     }
@@ -125,6 +130,28 @@ class RegistrationTest extends TestCase
         $response->assertRedirect(route('dashboard'));
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', ['email' => 'eligible@example.com']);
+    }
+
+    public function test_philippine_registration_requires_the_sixteenth_birthday(): void
+    {
+        $this->travelTo(now()->setDate(2026, 7, 14)->startOfDay());
+        $details = [
+            'name' => 'Philippine User',
+            'email' => 'philippines@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'country_code' => 'PH',
+            'age_attestation' => '1',
+        ];
+
+        $this->post(route('register.store'), [...$details, 'date_of_birth' => '2010-07-15'])
+            ->assertSessionHasErrors('date_of_birth');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => $details['email']]);
+
+        $this->post(route('register.store'), [...$details, 'date_of_birth' => '2010-07-14'])
+            ->assertRedirect(route('dashboard'));
+        $this->assertAuthenticated();
     }
 
     public function test_registration_requires_the_age_attestation(): void

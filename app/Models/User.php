@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\HasTeams;
+use App\Services\AvatarVariants;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -131,6 +132,7 @@ class User extends Authenticatable
             $paths = collect([
                 $user->avatar_path,
                 $user->avatar_original_path,
+                ...($user->avatar_path ? AvatarVariants::paths($user->id, $user->avatar_path) : []),
                 $user->profile_cover['path'] ?? null,
             ])
                 ->merge(SocialPost::query()->where(fn ($query) => $query->where('user_id', $user->id)->orWhere('profile_user_id', $user->id))->whereNotNull('image_path')->get(['image_path', 'extra_image_paths', 'photo_details'])->flatMap(fn (SocialPost $post): array => $post->storedImagePaths()))

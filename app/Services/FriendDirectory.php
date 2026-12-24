@@ -86,7 +86,7 @@ class FriendDirectory
             'id' => $friend->id,
             'name' => $friend->name,
             'username' => $friend->username,
-            'avatarUrl' => $friend->avatar_path ? route('media.avatar', $friend->username) : null,
+            'avatarUrl' => $friend->avatarUrl(),
             'profileUrl' => route('profiles.show', $friend->username),
         ];
     }

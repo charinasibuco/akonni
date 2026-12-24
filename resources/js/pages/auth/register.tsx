@@ -152,12 +152,10 @@ export default function Register({
                                     id="birth-date-note"
                                     className="text-xs text-muted-foreground"
                                 >
-                                    Your date of birth is checked for age
-                                    eligibility and is not stored. The
-                                    self-declared check does not verify your
-                                    identity. The country thresholds reflect
-                                    digital-consent ages and are not universal
-                                    social-network age limits.
+                                    Akonni uses your date of birth to check your
+                                    age and does not store it. The minimum age
+                                    varies by country in the EU. Outside the EU,
+                                    Akonni requires you to be at least 16.
                                 </p>
                             </div>
 

@@ -11,10 +11,12 @@ use App\Models\ProfileTheme;
 use App\Models\SocialPost;
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Services\AvatarVariants;
 use App\Services\PostDiscussions;
 use App\Services\ProfileAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MediaController extends Controller
@@ -61,15 +63,29 @@ class MediaController extends Controller
         return $this->fileResponse($path);
     }
 
-    public function avatar(Request $request, User $user, ProfileAccess $access): StreamedResponse
+    public function avatar(Request $request, User $user, ProfileAccess $access): Response
     {
         abort_unless($user->avatar_path && $access->canViewProfile($user, $request->user()), 404);
 
-        $path = $request->boolean('full')
-            ? $user->avatar_original_path ?? $user->avatar_path
-            : $user->avatar_path;
+        if ($request->boolean('full')) {
+            return $this->fileResponse($user->avatar_original_path ?? $user->avatar_path);
+        }
 
-        return $this->fileResponse($path);
+        if (! str_ends_with(strtolower($user->avatar_path), '.gif')) {
+            $size = $request->query('size') === 'profile' ? AvatarVariants::PROFILE : AvatarVariants::SMALL;
+            $path = AvatarVariants::paths($user->id, $user->avatar_path)[$size];
+            $bytes = AvatarVariants::readVariant($path, $size);
+            if ($bytes !== null) {
+                return response($bytes, 200, [
+                    'Content-Type' => 'image/webp',
+                    'Content-Length' => strlen($bytes),
+                    'Cache-Control' => 'private, no-store',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
+        }
+
+        return $this->fileResponse($user->avatar_path);
     }
 
     public function cover(Request $request, User $user, ProfileAccess $access): StreamedResponse

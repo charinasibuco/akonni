@@ -60,7 +60,7 @@ class FriendController extends Controller
                 ...($findFriends ? ['id' => $person->id] : []),
                 'name' => $person->name,
                 'username' => $person->username,
-                'avatarUrl' => $person->avatar_path ? route('media.avatar', $person->username) : null,
+                'avatarUrl' => $person->avatarUrl(),
             ]),
             'more' => $matches->hasMorePages(),
         ], 200, ['Cache-Control' => 'private, no-store']);

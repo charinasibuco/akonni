@@ -371,6 +371,7 @@ export default function AvatarEditor({
                                                 limit,
                                                 true,
                                                 report,
+                                                16_000_000,
                                             ),
                                         (prepared) => {
                                             setUsingSaved(false);

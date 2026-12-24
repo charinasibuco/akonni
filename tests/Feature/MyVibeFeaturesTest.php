@@ -13,6 +13,7 @@ use App\Models\Testimonial;
 use App\Models\User;
 use App\Models\UserBlock;
 use App\Notifications\SocialActivityNotification;
+use App\Services\AvatarVariants;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -554,6 +555,7 @@ it('stores profile avatars and updates the member avatar path', function () {
 
     expect($member->avatar_path)->not->toBeNull()
         ->and(Storage::disk('local')->exists($member->avatar_path))->toBeTrue();
+    Storage::disk('local')->assertExists(AvatarVariants::paths($member->id, $member->avatar_path));
 });
 
 it('shows protected avatar links for friend posts, comments and recent visitors', function () {
@@ -713,7 +715,8 @@ it('serves the avatar crop and full picture with the same profile permissions', 
     expect($owner->fresh()->avatar_original_path)->toBe($originalPath);
 
     $this->actingAs($friend)->get($thumbnail)->assertOk()
-        ->assertStreamedContent(Storage::get($cropPath));
+        ->assertHeader('Content-Type', 'image/webp')
+        ->assertHeader('Cache-Control', 'no-store, private');
     $this->get($full)->assertOk()->assertStreamedContent(Storage::get($originalPath));
     $this->actingAs($stranger)->get($full)->assertNotFound();
 
