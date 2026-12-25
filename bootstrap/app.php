@@ -3,6 +3,7 @@
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetTeamUrlDefaults;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -37,6 +38,11 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request, Throwable $exception): bool => $request->is('api/*')
+                || $request->expectsJson()
+                || ($exception instanceof AuthenticationException
+                    && $request->isMethod('GET')
+                    && $request->routeIs('messages.index', 'messages.show')
+                    && $request->hasHeader('X-Akonni-Poll-User')),
         );
     })->create();

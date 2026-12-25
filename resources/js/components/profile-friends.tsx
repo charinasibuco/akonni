@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { ChevronUp, MessageCircle, Search, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { PollingContext } from '@/hooks/use-polling-activity';
+import { fetchPoll, startPolling } from '@/lib/polling';
 import { useInitials } from '@/hooks/use-initials';
 import { lastOnline } from '@/lib/friend-activity';
 import { index, presence } from '@/routes/friends';
@@ -21,49 +23,59 @@ export type Presence = {
 };
 
 function usePresence(initial: Presence, preview: boolean) {
+    const { activity } = useContext(PollingContext);
     const [snapshot, setSnapshot] = useState(initial);
     const [elapsed, setElapsed] = useState(0);
     const [unavailable, setUnavailable] = useState(false);
+    const poll = useRef<ReturnType<typeof startPolling> | null>(null);
     useEffect(() => {
-        let received = Date.now();
-        const controller = new AbortController();
-        let pending = false;
-        async function refresh() {
-            if (document.hidden || pending || preview) return;
-            pending = true;
-            try {
-                const response = await fetch(presence.url(), {
-                    signal: controller.signal,
-                    headers: { Accept: 'application/json' },
-                    cache: 'no-store',
-                });
-                if (!response.ok) throw new Error();
-                const data: Presence = await response.json();
-                if (controller.signal.aborted) return;
-                received = Date.now();
-                setSnapshot(data);
-                setElapsed(0);
-                setUnavailable(false);
-            } catch {
-                if (!controller.signal.aborted) setUnavailable(true);
-            } finally {
-                pending = false;
-            }
-        }
-        const clock = window.setInterval(
-            () => setElapsed(Math.floor((Date.now() - received) / 1000)),
-            10000,
-        );
-        const poll = window.setInterval(refresh, 30000);
-        document.addEventListener('visibilitychange', refresh);
-        return () => {
-            controller.abort();
+        if (preview || !activity) return;
+        let clock: number | undefined;
+        function startClock() {
+            const received = Date.now();
             window.clearInterval(clock);
-            window.clearInterval(poll);
-            document.removeEventListener('visibilitychange', refresh);
+            setElapsed(0);
+            clock = window.setInterval(
+                () => setElapsed(Math.floor((Date.now() - received) / 1000)),
+                10_000,
+            );
+        }
+        function markStale() {
+            window.clearInterval(clock);
+            setUnavailable(true);
+        }
+        if (activity.check()) startClock();
+        else markStale();
+        poll.current = startPolling({
+            activity,
+            interval: 30_000,
+            immediate: false,
+            onPause: markStale,
+            onFailure: markStale,
+            async request(signal) {
+                const data = await fetchPoll<Presence>(
+                    presence.url(),
+                    signal,
+                    activity.userId,
+                );
+                if (signal.aborted || !activity.check()) return;
+                setSnapshot(data);
+                setUnavailable(false);
+                startClock();
+            },
+        });
+        return () => {
+            window.clearInterval(clock);
+            poll.current?.stop();
+            poll.current = null;
         };
-    }, [preview]);
-    return { ...snapshot, now: snapshot.presenceTime + elapsed, unavailable };
+    }, [preview, activity]);
+    return {
+        ...snapshot,
+        now: snapshot.presenceTime + elapsed,
+        unavailable,
+        refresh: () => poll.current?.refreshIfStale(),
+    };
 }
 
 function Avatar({ friend }: { friend: Friend }) {
@@ -139,10 +151,8 @@ export default function ProfileFriends({
     initial: Presence;
     preview: boolean;
 }) {
-    const { onlineFriends, recentFriends, now, unavailable } = usePresence(
-        initial,
-        preview,
-    );
+    const { onlineFriends, recentFriends, now, unavailable, refresh } =
+        usePresence(initial, preview);
     const [query, setQuery] = useState('');
     const [searching, setSearching] = useState(false);
     const search = useRef<HTMLInputElement>(null);
@@ -234,7 +244,7 @@ export default function ProfileFriends({
                 </div>
             </div>
             {unavailable ? (
-                <p role="status">Friends unavailable. Retrying shortly.</p>
+                <p role="status">Friend activity is unavailable.</p>
             ) : !people.length ? (
                 <p className="myvibe-muted py-2">No friends to show yet</p>
             ) : (
@@ -326,6 +336,7 @@ export default function ProfileFriends({
                         if (!collapsed) return;
                         requestAnimationFrame(() => minimize.current?.focus());
                     } else drawer.current?.showModal();
+                    refresh();
                 }}
             >
                 Online Friends{!unavailable && ' · ' + count}

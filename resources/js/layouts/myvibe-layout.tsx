@@ -25,12 +25,16 @@ import ProfileSidebar, {
 import ProfileWallpaper from '@/components/profile-wallpaper';
 import type { Soundtrack } from '@/components/soundtrack-player';
 import { useInbox } from '@/hooks/use-inbox';
+import {
+    PollingContext,
+    usePollingActivity,
+} from '@/hooks/use-polling-activity';
 import { useIsDesktop } from '@/hooks/use-mobile';
 import { useInitials } from '@/hooks/use-initials';
 import { useProfilePreview } from '@/hooks/use-profile-preview';
 import { useProfileMotion } from '@/hooks/use-profile-motion';
 import { backgroundMotion, getProfileThemeStyle } from '@/lib/profile-theme';
-import { dashboard, logout } from '@/routes';
+import { dashboard, login, logout } from '@/routes';
 import { index as albumsIndex } from '@/routes/albums';
 import { index as messagesIndex } from '@/routes/messages';
 import { index as notificationsIndex } from '@/routes/notifications';
@@ -71,7 +75,6 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
         pendingFriendRequest?: { requestId: number; incoming: boolean } | null;
         themeLove?: { count: number; loved: boolean; canReact: boolean };
         featuredFriends?: unknown[];
-        threads?: { unread: number }[];
     }>();
     const { auth, currentTeam } = page.props;
     const initials = useInitials();
@@ -105,16 +108,9 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
               ? null
               : profilePanel;
     const previewing = isProfilePage && page.props.previewing === true;
-    const { inbox } = useInbox(
-        previewing ? undefined : user?.id,
-        page.props,
-        page.component === 'social/messages'
-            ? page.props.threads?.reduce(
-                  (sum, thread) => sum + thread.unread,
-                  0,
-              )
-            : undefined,
-    );
+    const userId = previewing ? undefined : user?.id;
+    const { activity, sessionIssue } = usePollingActivity(userId);
+    const { inbox } = useInbox(userId, activity);
 
     const draft = useProfilePreview(previewing);
     const playback = useProfileMotion();
@@ -191,10 +187,32 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
         ),
     ];
     const mobileNavigation = Boolean(user && !previewing);
+    const content = (
+        <PollingContext.Provider
+            key={userId}
+            value={{ activity, inbox, sessionIssue }}
+        >
+            {children}
+        </PollingContext.Provider>
+    );
 
-    return (
+    if (sessionIssue === 'changed') {
+        return (
+            <main role="alert" className="p-6 text-center">
+                Your account changed.{' '}
+                <a className="underline" href="/">
+                    Continue to AkonNi
+                </a>
+            </main>
+        );
+    }
+
+    const verifying =
+        sessionIssue === 'checking' || sessionIssue === 'unverified';
+    const layout = (
         <div
-            style={theme}
+            style={verifying ? { display: 'none' } : theme}
+            inert={verifying}
             className={`${mobileNavigation ? 'akonni-mobile-layout ' : ''}${previewing ? 'akonni-preview-layout ' : ''}min-h-screen bg-[#f7f5ff] text-[#20213d]${selected ? ' myvibe-site-theme' : ''}${panel ? ' myvibe-profile-layout' : ''}${isEditorPage ? ' myvibe-editor-layout' : ''}`}
             onClickCapture={(event) => {
                 const link =
@@ -365,6 +383,24 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                     className="myvibe-theme-scope"
                 />
             )}
+            {sessionIssue === 'expired' && (
+                <div
+                    role="alert"
+                    className="shrink-0 bg-white px-4 py-2 text-center text-sm text-[#292550]"
+                >
+                    Your session expired.{' '}
+                    <a
+                        className="font-bold underline"
+                        href={login.url()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Sign in again (new tab)
+                    </a>
+                    {page.component === 'social/messages' &&
+                        ' Copy any draft before reloading this tab.'}
+                </div>
+            )}
             <main
                 id="main-content"
                 className={
@@ -467,11 +503,11 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                                     }
                                 />
                             )}
-                            {children}
+                            {content}
                         </div>
                     </div>
                 ) : (
-                    children
+                    content
                 )}
             </main>
             {mobileNavigation && (
@@ -540,5 +576,18 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                 </footer>
             )}
         </div>
+    );
+
+    return (
+        <>
+            {verifying && (
+                <main role="status" className="p-6 text-center">
+                    {sessionIssue === 'checking'
+                        ? 'Checking your account…'
+                        : 'Could not verify your account. Return to this tab to try again.'}
+                </main>
+            )}
+            {layout}
+        </>
     );
 }

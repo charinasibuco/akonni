@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Bulletin;
 use App\Models\ContentReport;
 use App\Models\DirectMessage;
@@ -287,6 +288,90 @@ it('marks only the selected notification as read when opened', function () {
     $this->travel(1)->minute();
     $this->patchJson($url)->assertOk()->assertJsonPath('readAt', $notice->read_at->toIso8601String());
     $this->getJson(route('notifications.counts'))->assertJsonPath('notifications', 1);
+});
+
+it('rejects expired background reads without redirecting the composer and keeps normal login redirects', function () {
+    $member = User::factory()->create();
+    $headers = [
+        'X-Inertia' => 'true',
+        'X-Inertia-Partial-Component' => 'social/messages',
+        'X-Inertia-Partial-Data' => 'threads,messages',
+        'Accept' => 'text/html, application/xhtml+xml',
+        'X-Akonni-Poll-User' => (string) $member->id,
+    ];
+
+    foreach ([route('messages.index'), route('messages.show', $member)] as $url) {
+        $this->get($url, $headers)->assertUnauthorized()->assertHeaderMissing('Location')
+            ->assertHeaderMissing('X-Inertia');
+        $this->get($url)->assertRedirect(route('login'));
+    }
+});
+
+it('verifies a returning tab without exposing counts or redirecting on expiry', function () {
+    [$member, $other] = User::factory()->count(2)->create();
+    $url = route('notifications.counts');
+    $headers = ['Accept' => 'application/json', 'X-Akonni-Poll-User' => (string) $member->id];
+
+    $this->head($url, $headers)->assertUnauthorized()->assertHeaderMissing('Location');
+    $this->actingAs($member)->head($url, $headers)->assertNoContent()->assertHeader('Cache-Control', 'no-store, private');
+    $this->actingAs($other)->head($url, $headers)->assertForbidden()->assertHeader('X-Akonni-Account-Changed', '1');
+});
+
+it('isolates background reads by account and retains conversation and attachment permissions', function () {
+    [$member, $friend, $other] = User::factory()->count(3)->create();
+    Friendship::factory()->create(['requester_id' => $member->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
+    $message = DirectMessage::factory()->create([
+        'sender_id' => $friend->id, 'recipient_id' => $member->id, 'read_at' => null,
+        'attachment_path' => 'messages/private.jpg', 'attachment_type' => 'image',
+    ]);
+    $headers = ['X-Akonni-Poll-User' => (string) $member->id];
+    $this->actingAs($other);
+    foreach ([route('messages.index'), route('messages.show', $friend), route('notifications.counts'), route('friends.presence')] as $url) {
+        $this->get($url, $headers)->assertForbidden()->assertHeader('X-Akonni-Account-Changed', '1');
+    }
+    $this->get(route('messages.show', $friend), ['X-Akonni-Poll-User' => (string) $other->id])->assertForbidden();
+    $this->get(route('media.message-attachment', $message), $headers)->assertNotFound();
+    expect($message->refresh()->read_at)->toBeNull();
+
+    $this->actingAs($member)->get(route('messages.show', $friend), $headers + [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'social/messages',
+        'X-Inertia-Partial-Data' => 'threads,messages',
+    ])->assertOk()->assertHeader('X-Inertia', 'true')->assertJsonPath('props.messages.0.id', $message->id);
+});
+
+it('denies background reads after explicit logout and never sends an unsent message', function () {
+    [$member, $friend] = User::factory()->count(2)->create();
+    Friendship::factory()->create(['requester_id' => $member->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
+    $headers = ['X-Akonni-Poll-User' => (string) $member->id, 'X-Inertia' => 'true'];
+    $this->actingAs($member)->post(route('logout'))->assertRedirect(route('home'));
+    $this->assertGuest();
+    foreach ([route('messages.index'), route('messages.show', $friend)] as $url) {
+        $this->get($url, $headers)->assertUnauthorized()->assertHeaderMissing('Location');
+    }
+    $this->postJson(route('messages.store', $friend), ['body' => 'Unsent draft'], $headers)->assertUnauthorized();
+    $this->assertDatabaseCount('direct_messages', 0);
+});
+
+it('rejects stale conversation writes even when the new account can message the same friend', function () {
+    [$previous, $current, $friend] = User::factory()->count(3)->create();
+    Friendship::factory()->create(['requester_id' => $current->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
+    $message = DirectMessage::factory()->create([
+        'sender_id' => $current->id, 'recipient_id' => $friend->id, 'body' => 'Original',
+    ]);
+    $headers = ['X-Akonni-Message-User' => (string) $previous->id];
+    $this->actingAs($current);
+    $this->post(route('messages.store', $friend), ['body' => 'Stale draft'], $headers)
+        ->assertForbidden()->assertHeader('X-Akonni-Account-Changed', '1');
+    $this->patch(route('messages.update', $message), ['body' => 'Edited'], $headers)->assertForbidden();
+    $this->post(route('messages.react', $message), ['type' => 'love'], $headers)->assertForbidden();
+    $this->delete(route('messages.destroy', $message), [], $headers)->assertForbidden();
+    $this->assertDatabaseCount('direct_messages', 1);
+    expect($message->refresh()->body)->toBe('Original')->and($message->sender_reaction)->toBeNull();
+    $this->post(route('messages.store', $friend), ['body' => 'Current draft'], [
+        'X-Akonni-Message-User' => (string) $current->id,
+    ])->assertRedirect(route('messages.show', $friend));
 });
 
 it('keeps the inbox visible while reading one chat and only offers eligible friends', function () {

@@ -3,12 +3,35 @@
 namespace App\Http\Middleware;
 
 use App\Services\FriendDirectory;
+use Closure;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
     public function __construct(private FriendDirectory $friends) {}
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        // A tab can outlive the account that opened it.
+        $expectedUser = match (true) {
+            $request->routeIs('messages.index', 'messages.show', 'notifications.counts', 'friends.presence') => $request->header('X-Akonni-Poll-User'),
+            $request->routeIs('messages.store', 'messages.update', 'messages.destroy', 'messages.react') => $request->header('X-Akonni-Message-User'),
+            default => null,
+        };
+        if ($expectedUser !== null && (string) $request->user()->id !== $expectedUser) {
+            return response()->json(['message' => 'Account changed.'], 403)
+                ->header('X-Akonni-Account-Changed', '1');
+        }
+
+        // Verify a returning tab without loading counts or marking messages as read.
+        if ($expectedUser !== null && $request->isMethod('HEAD') && $request->routeIs('notifications.counts')) {
+            return response()->noContent()->header('Cache-Control', 'private, no-store');
+        }
+
+        return parent::handle($request, $next);
+    }
 
     /**
      * The root template that's loaded on the first page visit.

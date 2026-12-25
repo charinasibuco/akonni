@@ -1,6 +1,8 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { MessageCircle, Search, SquarePen, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { PollingContext } from '@/hooks/use-polling-activity';
+import { startMessagePolling } from '@/lib/polling';
 import MemberAvatar from '@/components/member-avatar';
 import { index as friendsIndex } from '@/routes/friends';
 import { show } from '@/routes/messages';
@@ -28,6 +30,27 @@ export default function Messages({
     const [query, setQuery] = useState('');
     const [composing, setComposing] = useState(false);
     const [drafts, setDrafts] = useState<Record<number, string>>({});
+    const { activity, inbox } = useContext(PollingContext);
+    const guarded = useRef(false);
+    const poll = useRef<ReturnType<typeof startMessagePolling> | null>(null);
+    const contactId = contact?.id;
+    const unread = threads.reduce((sum, thread) => sum + thread.unread, 0);
+    useEffect(() => {
+        if (!activity) return;
+        poll.current = startMessagePolling(
+            activity,
+            router,
+            contactId !== undefined,
+            () => guarded.current,
+        );
+        return () => {
+            poll.current?.stop();
+            poll.current = null;
+        };
+    }, [activity, contactId]);
+    useEffect(() => {
+        if (inbox) poll.current?.reconcile(unread, inbox.messages);
+    }, [inbox]);
     const search = useRef<HTMLInputElement>(null);
     const term = query.trim().replace(/^@/, '').toLowerCase();
     const searching = composing || query.length > 0;
@@ -194,6 +217,7 @@ export default function Messages({
                 {contact ? (
                     <Conversation
                         key={contact.id}
+                        guarded={guarded}
                         contact={contact}
                         messages={messages}
                         draft={drafts[contact.id] ?? ''}

@@ -1,5 +1,5 @@
 import { useMessageSound } from '@/hooks/use-message-sound';
-import { router } from '@inertiajs/react';
+import { fetchPoll, startPolling, type Activity } from '@/lib/polling';
 import { useEffect, useRef, useState } from 'react';
 import { counts } from '@/routes/notifications';
 
@@ -30,15 +30,14 @@ function chime(context: AudioContext) {
 
 export function useInbox(
     userId: number | undefined,
-    page: object,
-    displayedUnread?: number,
+    activity: Activity | null,
 ) {
     const [snapshot, setSnapshot] = useState<Inbox & { userId: number }>();
     const latest = useRef<{ userId: number; id: number } | null>(null);
     const audio = useRef<AudioContext | null>(null);
     const { muted } = useMessageSound(userId);
-    const current = useRef({ page, displayedUnread, muted });
-    current.current = { page, displayedUnread, muted };
+    const current = useRef(muted);
+    current.current = muted;
 
     useEffect(() => {
         if (!userId || !window.AudioContext) return;
@@ -63,143 +62,37 @@ export function useInbox(
     }, [userId]);
 
     useEffect(() => {
-        if (!userId) return;
-        const activeUserId = userId;
-        let controller: AbortController | null = null;
-        let timer: number | undefined;
-        let stopped = false;
-        let failures = 0;
-        let nextAttempt = 0;
-        let refreshOnVisible = false;
-
-        function schedule(delay: number) {
-            window.clearTimeout(timer);
-            if (!stopped && !document.hidden) {
-                timer = window.setTimeout(refresh, delay);
-            }
-        }
-
-        async function refresh() {
-            if (
-                stopped ||
-                document.hidden ||
-                controller ||
-                Date.now() < nextAttempt
-            )
-                return;
-            controller = new AbortController();
-            const signal = controller.signal;
-            try {
-                const response = await fetch(counts.url(), {
+        if (!userId || !activity) return;
+        const poll = startPolling({
+            activity,
+            interval: 60_000,
+            async request(signal) {
+                const inbox = await fetchPoll<Inbox>(
+                    counts.url(),
                     signal,
-                    headers: { Accept: 'application/json' },
-                    cache: 'no-store',
-                });
-                if (
-                    [401, 403].includes(response.status) ||
-                    (response.redirected &&
-                        new URL(response.url).pathname === '/login')
-                ) {
-                    stopped = true;
-                    window.clearTimeout(timer);
-                    return;
-                }
-                if (!response.ok) {
-                    failures++;
-                    const backoff = Math.min(
-                        60_000 * 2 ** Math.min(failures - 1, 5),
-                        30 * 60_000,
-                    );
-                    const retryAfter = response.headers.get('Retry-After');
-                    const seconds =
-                        retryAfter === null ? NaN : Number(retryAfter);
-                    const date =
-                        retryAfter === null ? NaN : Date.parse(retryAfter);
-                    const retryDelay =
-                        response.status === 429
-                            ? Number.isFinite(seconds)
-                                ? seconds * 1000
-                                : date - Date.now()
-                            : NaN;
-                    nextAttempt =
-                        Date.now() +
-                        Math.max(
-                            backoff,
-                            Number.isFinite(retryDelay) ? retryDelay : 0,
-                        );
-                    return;
-                }
-                const inbox: Inbox = await response.json();
-                if (signal.aborted || stopped) return;
-                failures = 0;
-                nextAttempt = 0;
+                    userId,
+                );
+                if (signal.aborted || !activity.check()) return;
                 const previous = latest.current;
-                const unread = current.current.displayedUnread;
-                latest.current = { userId: activeUserId, id: inbox.latest };
-                setSnapshot({ ...inbox, userId: activeUserId });
-                if (
-                    !document.hidden &&
-                    unread !== undefined &&
-                    unread !== inbox.messages
-                ) {
-                    router.reload({
-                        only: ['threads', 'messages', 'contact', 'friends'],
-                    });
-                }
+                latest.current = { userId, id: inbox.latest };
+                setSnapshot({ ...inbox, userId });
                 if (
                     previous !== null &&
-                    previous.userId === activeUserId &&
+                    previous.userId === userId &&
                     inbox.latest > previous.id &&
-                    !current.current.muted &&
+                    !current.current &&
                     audio.current?.state === 'running'
                 ) {
                     chime(audio.current);
                 }
-            } catch {
-                if (!signal.aborted) {
-                    failures++;
-                    nextAttempt =
-                        Date.now() +
-                        Math.min(
-                            60_000 * 2 ** Math.min(failures - 1, 5),
-                            30 * 60_000,
-                        );
-                }
-            } finally {
-                if (controller?.signal === signal) controller = null;
-                if (refreshOnVisible && !document.hidden) {
-                    refreshOnVisible = false;
-                    void refresh();
-                } else {
-                    schedule(Math.max(60_000, nextAttempt - Date.now()));
-                }
-            }
-        }
-
-        function onVisibilityChange() {
-            if (document.hidden) {
-                window.clearTimeout(timer);
-                controller?.abort();
-            } else {
-                refreshOnVisible = controller !== null;
-                void refresh();
-            }
-        }
-
-        void refresh();
-        document.addEventListener('visibilitychange', onVisibilityChange);
-        window.addEventListener('akonni:inbox-refresh', refresh);
+            },
+        });
+        window.addEventListener('akonni:inbox-refresh', poll.refresh);
         return () => {
-            stopped = true;
-            controller?.abort();
-            window.clearTimeout(timer);
-            document.removeEventListener(
-                'visibilitychange',
-                onVisibilityChange,
-            );
-            window.removeEventListener('akonni:inbox-refresh', refresh);
+            window.removeEventListener('akonni:inbox-refresh', poll.refresh);
+            poll.stop();
         };
-    }, [userId]);
+    }, [userId, activity]);
 
     return {
         inbox: snapshot?.userId === userId ? snapshot : undefined,

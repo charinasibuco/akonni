@@ -1,4 +1,4 @@
-import { Form, Link, router, usePage, usePoll } from '@inertiajs/react';
+import { Form, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
     Check,
@@ -12,10 +12,18 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+    useContext,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type RefObject,
+} from 'react';
 import MemberAvatar from '@/components/member-avatar';
 import MentionText from '@/components/mention-text';
 import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
+import { PollingContext } from '@/hooks/use-polling-activity';
 import { photoAccept, preparePhoto } from '@/lib/prepare-photo';
 import {
     PhotoThumbnail,
@@ -52,14 +60,18 @@ export default function Conversation({
     messages,
     draft,
     onDraft,
+    guarded,
 }: {
     contact: Contact;
     messages: Message[];
     draft: string;
     onDraft: (value: string) => void;
+    guarded: RefObject<boolean>;
 }) {
     const isMobile = useIsMobile();
+    const { sessionIssue } = useContext(PollingContext);
     const { user, avatarUrl } = usePage().props.auth;
+    const messageHeaders = { 'X-Akonni-Message-User': String(user.id) };
     const history = useRef<HTMLOListElement>(null);
     const input = useRef<HTMLTextAreaElement>(null);
     const tools = useRef<HTMLDetailsElement>(null);
@@ -143,6 +155,7 @@ export default function Conversation({
     }, [selectedId, selected]);
 
     function openActions(id: number, keyboard = false) {
+        if (sessionIssue) return;
         cancelPress();
         keyboardOpen.current = keyboard;
         setReactionError('');
@@ -150,7 +163,7 @@ export default function Conversation({
     }
 
     function chooseReaction(type: Reaction) {
-        if (!selected || reacting) return;
+        if (!selected || reacting || sessionIssue) return;
         setReacting(true);
         setReactionError('');
         router.post(
@@ -159,6 +172,7 @@ export default function Conversation({
                 type: selected.reaction === type ? null : type,
             },
             {
+                headers: messageHeaders,
                 preserveScroll: true,
                 onSuccess: () =>
                     setSelectedId((id) => (id === selected.id ? null : id)),
@@ -171,15 +185,16 @@ export default function Conversation({
         );
     }
 
-    usePoll(
-        15000,
-        () => ({
-            only: ['threads', 'messages'],
-            onBefore: () =>
-                selectedId === null && editing === null && !photo.pending,
-        }),
-        { background: 'pause', mode: 'rest' },
-    );
+    useLayoutEffect(() => {
+        guarded.current =
+            selectedId !== null ||
+            editing !== null ||
+            photo.pending ||
+            reacting;
+        return () => {
+            guarded.current = false;
+        };
+    }, [guarded, selectedId, editing, photo.pending, reacting]);
     const [attachment, setAttachment] = useState<{
         file: File;
         type: AttachmentType;
@@ -319,6 +334,7 @@ export default function Conversation({
                             <button
                                 type="button"
                                 data-message-options
+                                disabled={!!sessionIssue}
                                 title="Message options"
                                 aria-label="Message options"
                                 aria-expanded={selectedId === message.id}
@@ -348,6 +364,8 @@ export default function Conversation({
                             {message.isMine && editing === message.id ? (
                                 <Form
                                     action={update(message.id)}
+                                    headers={messageHeaders}
+                                    onBefore={() => !sessionIssue}
                                     options={{ preserveScroll: true }}
                                     onSuccess={() => setEditing(null)}
                                     className="grid gap-2"
@@ -398,7 +416,10 @@ export default function Conversation({
                                                 </button>
                                                 <button
                                                     type="submit"
-                                                    disabled={processing}
+                                                    disabled={
+                                                        processing ||
+                                                        !!sessionIssue
+                                                    }
                                                     className="myvibe-secondary rounded-lg px-3 py-1 font-bold"
                                                 >
                                                     Save
@@ -536,7 +557,9 @@ export default function Conversation({
                                         <button
                                             key={type}
                                             type="button"
-                                            disabled={reacting}
+                                            disabled={
+                                                reacting || !!sessionIssue
+                                            }
                                             aria-pressed={
                                                 selected.reaction === type
                                             }
@@ -565,7 +588,7 @@ export default function Conversation({
                                 <div className="flex items-center gap-0.5 border-l border-current/15 pl-1">
                                     <button
                                         type="button"
-                                        disabled={reacting}
+                                        disabled={reacting || !!sessionIssue}
                                         aria-label="Edit message"
                                         title="Edit message"
                                         className="grid size-9 place-items-center rounded-full hover:bg-current/10"
@@ -578,8 +601,10 @@ export default function Conversation({
                                     </button>
                                     <Form
                                         action={destroy(selected.id)}
+                                        headers={messageHeaders}
                                         options={{ preserveScroll: true }}
                                         onBefore={() =>
+                                            !sessionIssue &&
                                             window.confirm(
                                                 'Delete this message for everyone?',
                                             )
@@ -594,7 +619,9 @@ export default function Conversation({
                                             <button
                                                 type="submit"
                                                 disabled={
-                                                    processing || reacting
+                                                    processing ||
+                                                    reacting ||
+                                                    !!sessionIssue
                                                 }
                                                 aria-label="Delete message"
                                                 title="Delete message"
@@ -620,7 +647,8 @@ export default function Conversation({
             </div>
             <Form
                 action={store(contact.id)}
-                onBefore={() => !photo.pending}
+                headers={messageHeaders}
+                onBefore={() => !photo.pending && !sessionIssue}
                 options={{ preserveScroll: true }}
                 transform={(data) =>
                     attachment
@@ -761,6 +789,7 @@ export default function Conversation({
                                     event.preventDefault();
                                     if (
                                         !processing &&
+                                        !sessionIssue &&
                                         !photo.pending &&
                                         (draft.trim() || attachment) &&
                                         !event.repeat
@@ -781,6 +810,7 @@ export default function Conversation({
                                 aria-label="Send message"
                                 disabled={
                                     processing ||
+                                    !!sessionIssue ||
                                     photo.pending ||
                                     !(draft.trim() || attachment)
                                 }
