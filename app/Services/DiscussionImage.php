@@ -34,9 +34,10 @@ class DiscussionImage
      *
      * @param  list<UploadedFile>  $images
      * @param  Closure(list<string>): T  $create
+     * @param  (Closure(list<string>): void)|null  $cleanup
      * @return T
      */
-    public static function attachMany(array $images, Closure $create): Model
+    public static function attachMany(array $images, Closure $create, ?Closure $cleanup = null): Model
     {
         $paths = [];
 
@@ -47,7 +48,9 @@ class DiscussionImage
 
             return $create($paths);
         } catch (Throwable $exception) {
-            if ($paths !== []) {
+            if ($cleanup !== null) {
+                $cleanup($paths);
+            } elseif ($paths !== []) {
                 Storage::disk()->delete($paths);
             }
 

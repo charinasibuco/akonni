@@ -5,7 +5,11 @@ use App\Models\SocialPost;
 use App\Models\User;
 use App\Models\UserBlock;
 use App\Services\PostPhotoDetails;
+use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -225,6 +229,84 @@ it('preserves the previous gallery when a post update is cancelled', function ()
     expect($post->fresh()->storedImagePaths())->toBe($post->storedImagePaths());
     Storage::assertExists($post->storedImagePaths());
     expect(Storage::allFiles())->toHaveCount(2);
+});
+
+it('protects referenced uploads after a simulated lost commit acknowledgement', function (string $outcome) {
+    $author = User::factory()->create();
+    $post = SocialPost::factory()->for($author, 'author')->create();
+    $jpeg = postPhotoFixture(960, 640);
+    $other = 'discussion/images/concurrent.jpg';
+    $failed = false;
+    Exceptions::fake();
+    Event::listen(TransactionCommitted::class, function () use (&$failed, $post, $outcome, $other): void {
+        if ($failed) {
+            return;
+        }
+        $failed = true;
+        if ($outcome === 'concurrent edit') {
+            $current = $post->fresh();
+            Storage::put($other, 'concurrent upload');
+            $current->update([
+                'image_path' => $other,
+                'extra_image_paths' => [$current->image_path],
+                'photo_details' => [[], $current->photo_details[0]],
+            ]);
+        }
+        if ($outcome === 'verification failure') {
+            DB::connection()->beforeExecuting(function (string $sql): void {
+                if (str_contains($sql, 'social_posts')) {
+                    throw new RuntimeException('Writer unavailable');
+                }
+            });
+        }
+        throw new RuntimeException('Commit acknowledgement lost');
+    });
+
+    $this->actingAs($author)->withoutExceptionHandling();
+    expect(fn () => $this->patch(route('posts.update', $post), [
+        'body' => 'Edited', 'visibility' => 'private', 'manage_images' => true,
+        'images' => [
+            UploadedFile::fake()->createWithContent('one.jpg', $jpeg),
+            UploadedFile::fake()->createWithContent('two.jpg', $jpeg),
+        ],
+    ]))->toThrow(RuntimeException::class, 'Commit acknowledgement lost');
+
+    if ($outcome === 'verification failure') {
+        Exceptions::assertReported(fn (RuntimeException $error) => str_contains($error->getMessage(), 'upload references could not be verified'));
+        expect(Storage::allFiles())->toHaveCount(4);
+
+        return;
+    }
+
+    $current = $post->fresh();
+    expect($current->body)->toBe('Edited');
+    Storage::assertExists($current->storedImagePaths());
+    expect(Storage::allFiles())->toHaveCount($outcome === 'concurrent edit' ? 3 : 4);
+    if ($outcome === 'concurrent edit') {
+        expect(Storage::get($other))->toBe('concurrent upload');
+    }
+    foreach ($current->galleryPhotos() as $index => $photo) {
+        if ($photo['thumbnailUrl']) {
+            expect(Storage::get($current->imagePaths()[$index]))->toBe($jpeg);
+            $this->get($photo['thumbnailUrl'])->assertOk()->assertHeader('Content-Type', 'image/webp');
+        }
+    }
+})->with(['committed', 'verification failure', 'concurrent edit']);
+
+it('cleans up new uploads after a definite rollback of a post edit', function () {
+    $author = User::factory()->create();
+    $post = SocialPost::factory()->for($author, 'author')->create();
+    SocialPost::updated(fn () => throw new RuntimeException('Rollback after update'));
+
+    $this->actingAs($author)->withoutExceptionHandling();
+    expect(fn () => $this->patch(route('posts.update', $post), [
+        'body' => 'Edited', 'visibility' => 'private',
+        'images' => [UploadedFile::fake()->createWithContent('new.jpg', postPhotoFixture(960, 640))],
+    ]))->toThrow(RuntimeException::class, 'Rollback after update');
+
+    expect($post->fresh()->imagePaths())->toBe([]);
+    expect($post->fresh()->body)->toBe($post->body);
+    expect(Storage::allFiles())->toBe([]);
 });
 
 it('rejects invalid and unsupported files and skips previews for truncated JPEGs', function () {

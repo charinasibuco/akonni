@@ -12,6 +12,7 @@ use App\Services\ProfileAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -91,7 +92,6 @@ class PostController extends Controller
         ]);
 
         $paths = $socialPost->imagePaths();
-        $details = $socialPost->photo_details ?? [];
         $keep = $request->boolean('manage_images') || array_key_exists('keep_images', $validated)
             ? ($validated['keep_images'] ?? [])
             : array_keys($paths);
@@ -118,31 +118,34 @@ class PostController extends Controller
             throw ValidationException::withMessages(['images' => 'The photos must be 6 MB or less combined.']);
         }
 
-        $keptPaths = array_map(fn (int $index): string => $paths[$index], $keep);
-        $keptDetails = array_map(fn (int $index): array => $details[$index] ?? [], $keep);
-        $removed = array_diff($socialPost->storedImagePaths(), [
-            ...$keptPaths,
-            ...array_filter(array_column($keptDetails, 'thumbnail')),
-        ]);
+        $removed = [];
+        PostPhotoDetails::attach($images, function (array $newPaths, array $newDetails) use ($socialPost, $validated, $paths, $keep, $order, &$removed): SocialPost {
+            return DB::transaction(function () use ($socialPost, $validated, $paths, $keep, $order, $newPaths, $newDetails, &$removed): SocialPost {
+                // A backfill may have published previews while the new photos were being prepared.
+                $current = SocialPost::query()->lockForUpdate()->findOrFail($socialPost->id);
+                if ($current->imagePaths() !== $paths) {
+                    throw ValidationException::withMessages(['keep_images' => 'An existing photo has changed. Reopen the post editor and try again.']);
+                }
+                $previous = $current->storedImagePaths();
+                $allPaths = [...array_map(fn (int $index): string => $paths[$index], $keep), ...$newPaths];
+                $allDetails = [...array_map(fn (int $index): array => $current->photo_details[$index] ?? [], $keep), ...$newDetails];
+                $allPaths = array_map(fn (int $index): string => $allPaths[$index], $order);
+                $allDetails = array_map(fn (int $index): array => $allDetails[$index], $order);
+                $saved = $current->update([
+                    'body' => $validated['body'] ?? '',
+                    'visibility' => $validated['visibility'],
+                    'image_path' => $allPaths[0] ?? null,
+                    'extra_image_paths' => array_slice($allPaths, 1) ?: null,
+                    'photo_details' => $allDetails ?: null,
+                ]);
+                if (! $saved) {
+                    throw new \RuntimeException('The post could not be updated.');
+                }
+                $removed = array_diff($previous, $current->storedImagePaths());
 
-        PostPhotoDetails::attach($images, function (array $newPaths, array $newDetails) use ($socialPost, $validated, $keptPaths, $keptDetails, $order): SocialPost {
-            $allPaths = [...$keptPaths, ...$newPaths];
-            $allDetails = [...$keptDetails, ...$newDetails];
-            $allPaths = array_map(fn (int $index): string => $allPaths[$index], $order);
-            $allDetails = array_map(fn (int $index): array => $allDetails[$index], $order);
-            $saved = $socialPost->update([
-                'body' => $validated['body'] ?? '',
-                'visibility' => $validated['visibility'],
-                'image_path' => $allPaths[0] ?? null,
-                'extra_image_paths' => array_slice($allPaths, 1) ?: null,
-                'photo_details' => $allDetails ?: null,
-            ]);
-            if (! $saved) {
-                throw new \RuntimeException('The post could not be updated.');
-            }
-
-            return $socialPost;
-        });
+                return $current;
+            });
+        }, editingPostId: $socialPost->id);
         if ($removed !== []) {
             Storage::disk()->delete($removed);
         }

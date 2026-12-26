@@ -20,7 +20,9 @@ class SocialPost extends Model
     {
         static::deleting(function (SocialPost $post): void {
             $paths = $post->comments()->whereNotNull('image_path')->pluck('image_path');
-            $paths = $paths->merge($post->storedImagePaths());
+            // A backfill may have published a preview since the post was loaded.
+            $current = static::query()->useWritePdo()->find($post->id, ['id', 'image_path', 'extra_image_paths', 'photo_details']);
+            $paths = $paths->merge(($current ?? $post)->storedImagePaths());
             if ($paths->isNotEmpty()) {
                 Storage::disk()->delete($paths->all());
             }
