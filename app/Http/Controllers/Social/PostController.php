@@ -130,13 +130,16 @@ class PostController extends Controller
             $allDetails = [...$keptDetails, ...$newDetails];
             $allPaths = array_map(fn (int $index): string => $allPaths[$index], $order);
             $allDetails = array_map(fn (int $index): array => $allDetails[$index], $order);
-            $socialPost->update([
+            $saved = $socialPost->update([
                 'body' => $validated['body'] ?? '',
                 'visibility' => $validated['visibility'],
                 'image_path' => $allPaths[0] ?? null,
                 'extra_image_paths' => array_slice($allPaths, 1) ?: null,
                 'photo_details' => $allDetails ?: null,
             ]);
+            if (! $saved) {
+                throw new \RuntimeException('The post could not be updated.');
+            }
 
             return $socialPost;
         });
