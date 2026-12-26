@@ -103,10 +103,15 @@ it('replaces and removes post photos while preserving the requested gallery orde
     $author = User::factory()->create();
     $this->actingAs($author)->post(route('posts.store'), [
         'visibility' => 'public',
-        'images' => [UploadedFile::fake()->image('first.jpg'), UploadedFile::fake()->image('second.jpg'), UploadedFile::fake()->image('third.jpg')],
+        'images' => [
+            UploadedFile::fake()->image('first.jpg', 1600, 1200),
+            UploadedFile::fake()->image('second.jpg', 1200, 1800),
+            UploadedFile::fake()->image('third.jpg'),
+        ],
     ])->assertSessionHasNoErrors();
     $post = SocialPost::query()->sole();
     [$first, $second, $third] = $post->imagePaths();
+    [$removedPreview, $keptPreview] = array_column($post->photo_details, 'thumbnail');
     $url = route('posts.update', $post);
 
     $this->post($url.'?_method=PATCH', [
@@ -120,14 +125,17 @@ it('replaces and removes post photos while preserving the requested gallery orde
 
     $paths = $post->fresh()->imagePaths();
     expect($paths)->toHaveCount(2)->and($paths[0])->toEndWith('.webp')->and($paths[1])->toBe($second);
-    Storage::assertExists($paths);
-    Storage::assertMissing([$first, $third]);
+    expect($post->photo_details[1]['thumbnail'])->toBe($keptPreview);
+    $this->get($post->galleryPhotos()[1]['thumbnailUrl'])->assertOk()->assertHeader('Content-Type', 'image/webp');
+    $this->get($post->galleryPhotos()[1]['url'])->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    Storage::assertExists([...$paths, $keptPreview]);
+    Storage::assertMissing([$first, $third, $removedPreview]);
 
     $this->patch($url, ['body' => '', 'visibility' => 'friends', 'manage_images' => true])->assertInvalid('body');
     expect($post->fresh()->imagePaths())->toBe($paths);
     $this->patch($url, ['body' => 'Text only', 'visibility' => 'friends', 'manage_images' => true])->assertSessionHasNoErrors();
     expect($post->fresh()->imagePaths())->toBe([]);
-    Storage::assertMissing($paths);
+    Storage::assertMissing([...$paths, $keptPreview]);
 });
 
 it('toggles and replaces only the signed-in member reaction', function () {

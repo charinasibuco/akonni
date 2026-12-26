@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { destroy, update } from '@/routes/posts';
 import { MentionTextarea } from '@/pages/social/ui';
 import PhotoEditor from '@/components/photo-editor';
+import type { GalleryPhoto } from '@/components/post-photos';
 import {
     PhotoThumbnail,
     PhotoUploadFeedback,
@@ -12,13 +13,15 @@ import { usePhotoPreparation } from '@/hooks/use-photo-preparation';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { isDesktopSubmitKey } from '@/lib/text-input';
 import { photoAccept, preparePostPhotos } from '@/lib/prepare-photo';
+import {
+    existingPostPhotos,
+    fallbackPhotoTile,
+    submissionPhotos,
+    type EditPhoto,
+} from '@/lib/post-editor-photos';
 
 const iconButton =
     'myvibe-secondary grid size-10 shrink-0 place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60';
-
-type EditPhoto =
-    | { id: string; url: string; index: number }
-    | { id: string; file: File };
 
 export default function PostActions({
     post,
@@ -28,6 +31,7 @@ export default function PostActions({
         body: string;
         visibility: string;
         imageUrls: string[];
+        photos?: GalleryPhoto[];
     };
 }) {
     const isMobile = useIsMobile();
@@ -66,21 +70,6 @@ export default function PostActions({
         );
     }
 
-    function submissionPhotos() {
-        const kept = entries.filter((entry) => 'index' in entry);
-        const additions = entries.filter((entry) => 'file' in entry);
-        return {
-            manage_images: true,
-            keep_images: kept.map((entry) => entry.index),
-            images: additions.map((entry) => entry.file),
-            photo_order: entries.map((entry) =>
-                'index' in entry
-                    ? kept.indexOf(entry)
-                    : kept.length + additions.indexOf(entry),
-            ),
-        };
-    }
-
     return (
         <div className="flex shrink-0 gap-1">
             <button
@@ -91,13 +80,7 @@ export default function PostActions({
                 className={iconButton}
                 onClick={() => {
                     setBody(post.body);
-                    setEntries(
-                        post.imageUrls.map((url, index) => ({
-                            id: 'existing-' + index,
-                            url,
-                            index,
-                        })),
-                    );
+                    setEntries(existingPostPhotos(post));
                     setSelected(null);
                     setPhotoError('');
                     photos.reset();
@@ -139,7 +122,7 @@ export default function PostActions({
                         {...update.form(post.id)}
                         transform={(data) => ({
                             ...data,
-                            ...submissionPhotos(),
+                            ...submissionPhotos(entries),
                         })}
                         onBefore={() => !photos.pending && !selected}
                         options={{ preserveScroll: true }}
@@ -196,10 +179,25 @@ export default function PostActions({
                                                 className="relative size-24 shrink-0 overflow-hidden rounded-lg bg-current/5"
                                             >
                                                 <div className="absolute inset-0 overflow-hidden">
-                                                    {'url' in entry ? (
+                                                    {'originalUrl' in entry ? (
                                                         <img
-                                                            src={entry.url}
-                                                            alt={`Photo ${index + 1}`}
+                                                            src={entry.tileUrl}
+                                                            alt={
+                                                                entry.tileUrl
+                                                                    ? `Photo ${index + 1}`
+                                                                    : `Photo ${index + 1} unavailable`
+                                                            }
+                                                            loading="lazy"
+                                                            decoding="async"
+                                                            onError={() =>
+                                                                setEntries(
+                                                                    (current) =>
+                                                                        fallbackPhotoTile(
+                                                                            current,
+                                                                            entry,
+                                                                        ),
+                                                                )
+                                                            }
                                                             className="absolute inset-0 size-full rounded-lg object-cover"
                                                         />
                                                     ) : (
@@ -293,8 +291,8 @@ export default function PostActions({
                                 {active && (
                                     <PhotoEditor
                                         source={
-                                            'url' in active
-                                                ? active.url
+                                            'originalUrl' in active
+                                                ? active.originalUrl
                                                 : active.file
                                         }
                                         onClose={() => setSelected(null)}
