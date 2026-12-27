@@ -425,7 +425,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                         >
                             {!inAccountSettings && (
                                 <ProfileSidebar
-                                    key={panel.id}
+                                    key={`profile-sidebar:${panel.id}`}
                                     profile={panel}
                                     homeUrl={
                                         user && !previewing
