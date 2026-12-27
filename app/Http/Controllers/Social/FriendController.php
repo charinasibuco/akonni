@@ -29,15 +29,18 @@ class FriendController extends Controller
     public function search(Request $request, FriendDirectory $directory): JsonResponse
     {
         $data = $request->validate([
-            'q' => ['required', 'string', 'max:80'],
+            'q' => ['nullable', 'string', 'max:80'],
             'page' => ['sometimes', 'integer', 'between:1,10000'],
             'friends_only' => ['sometimes', 'boolean'],
             'find_friends' => ['sometimes', 'boolean'],
         ]);
         $viewer = $request->user();
-        $term = trim(ltrim($data['q'], '@'));
-        if ($term === '') {
-            return response()->json(['people' => [], 'more' => false]);
+        $term = trim(ltrim(trim($data['q'] ?? ''), '@'));
+        $friendsOnly = $request->boolean('friends_only');
+        $length = mb_strlen(preg_replace('/[\s\p{Z}\p{Cf}]/u', '', $term) ?? '');
+        // Explicit mentions can be short, but only within the viewer's accepted friends.
+        if ($length < ($friendsOnly ? 1 : 3)) {
+            return response()->json(['people' => [], 'more' => false], 200, ['Cache-Control' => 'private, no-store']);
         }
         $pattern = '%'.strtr(mb_strtolower($term), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
@@ -45,7 +48,7 @@ class FriendController extends Controller
         $findFriends = $request->boolean('find_friends');
         $matches = $directory->excludeOfficialAccount($directory->visibleUsers($viewer, $friendIds))
             ->where('id', '<>', $viewer->id)
-            ->when($request->boolean('friends_only'), fn ($query) => $query->whereIn('id', $friendIds))
+            ->when($friendsOnly, fn ($query) => $query->whereIn('id', $friendIds))
             ->when($findFriends, fn ($query) => $query
                 ->whereNotIn('id', $viewer->sentFriendRequests()->select('addressee_id'))
                 ->whereNotIn('id', $viewer->receivedFriendRequests()->select('requester_id')))
@@ -66,7 +69,7 @@ class FriendController extends Controller
         ], 200, ['Cache-Control' => 'private, no-store']);
     }
 
-    public function index(Request $request, FriendDirectory $directory): Response
+    public function index(Request $request): Response
     {
         $user = $request->user();
         $friendships = Friendship::query()
@@ -111,33 +114,11 @@ class FriendController extends Controller
                 'requestId' => $friendship->id,
                 ...$this->friendData($friendship->addressee),
             ]);
-        $friendIds = collect($friendships->map(fn (Friendship $friendship): int => $friendship->requester_id === $user->id
-                ? $friendship->addressee_id
-                : $friendship->requester_id,
-        )->all());
-        $blockedIds = UserBlock::query()
-            ->where('blocker_id', $user->id)
-            ->pluck('blocked_id');
-        $blockedByIds = UserBlock::query()
-            ->where('blocked_id', $user->id)
-            ->pluck('blocker_id');
-
-        $suggestions = $directory->excludeOfficialAccount(User::query())
-            ->where('id', '<>', $user->id)
-            ->whereNotIn('id', $friendIds->merge($outgoing->pluck('id'))->merge($incoming->pluck('id'))->merge($blockedIds)->merge($blockedByIds)->unique())
-            ->inRandomOrder()
-            ->limit(12)
-            ->get(['id', 'name', 'username', 'bio', 'avatar_path'])
-            ->map(fn (User $suggestion): array => [
-                ...$this->friendData($suggestion),
-                'bio' => $suggestion->bio,
-            ]);
 
         return Inertia::render('social/friends', [
             'friends' => $friends,
             'incomingRequests' => $incoming,
             'outgoingRequests' => $outgoing,
-            'suggestions' => $suggestions,
         ]);
     }
 

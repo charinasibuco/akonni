@@ -23,6 +23,7 @@ export default function PeopleSearch({
     const input = useRef<HTMLInputElement>(null);
     const root = useRef<HTMLDivElement>(null);
     const term = query.trim().replace(/^@+/, '').trim();
+    const canSearch = (term.match(/[^\s\p{Cf}]/gu)?.length ?? 0) >= 3;
 
     function close() {
         setOpen(false);
@@ -113,7 +114,12 @@ export default function PeopleSearch({
                     className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-current/70"
                 />
             </label>
-            {open && term && (
+            {open && term && !canSearch && (
+                <p className="people-results" role="status">
+                    Type at least 3 characters to search.
+                </p>
+            )}
+            {open && canSearch && (
                 <SearchResults
                     key={term}
                     term={term}

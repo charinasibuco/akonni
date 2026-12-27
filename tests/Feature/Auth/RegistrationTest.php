@@ -57,6 +57,7 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register()
     {
+        $stranger = User::factory()->create(['username' => 'existing-member']);
         config()->set('services.turnstile.site_key', 'test-site-key');
         config()->set('services.turnstile.secret', 'test-secret-key');
 
@@ -85,6 +86,12 @@ class RegistrationTest extends TestCase
         $user = User::where('email', 'test@example.com')->first();
         $response->assertRedirect(route('dashboard'));
         $this->assertNotNull($user);
+        $this->get(route('friends.index'))->assertInertia(fn (Assert $page) => $page
+            ->missing('suggestions')->has('friends', 0)->has('incomingRequests', 0)->has('outgoingRequests', 0))
+            ->assertDontSee($stranger->username);
+        $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+            ->missing('suggestions')->where('friendCount', 0)->has('onlineFriends', 0))
+            ->assertDontSee($stranger->username);
         Http::assertSent(fn (Request $request): bool => $request->url() === self::TURNSTILE_URL
             && $request['secret'] === 'test-secret-key'
             && $request['response'] === 'valid-turnstile-token');

@@ -1,7 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import { useRef, useState, type ReactNode } from 'react';
 import {
-    Compass,
     EllipsisVertical,
     MessageCircle,
     Search,
@@ -22,19 +21,18 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { show as showConversation } from '@/routes/messages';
-import { Card, Person, SocialPage, Submit } from './ui';
+import { Card, Person, SocialPage } from './ui';
 type PersonRecord = {
     id: number;
     name: string;
     username: string;
     avatarUrl: string | null;
     profileUrl?: string;
-    bio?: string;
     online?: boolean;
     isFeatured?: boolean;
 };
 type RequestPerson = PersonRecord & { requestId: number };
-type FriendsTab = 'friends' | 'incoming' | 'outgoing' | 'suggestions';
+type FriendsTab = 'friends' | 'incoming' | 'outgoing';
 
 function FriendsPanel({
     id,
@@ -52,7 +50,7 @@ function FriendsPanel({
             id={`friends-panel-${id}`}
             role={mobile ? 'tabpanel' : undefined}
             aria-labelledby={mobile ? `friends-tab-${id}` : undefined}
-            className={`${active === id ? 'block' : 'hidden'} friends-directory-panel min-w-0 md:contents`}
+            className={`${active === id ? 'block' : 'hidden'} friends-directory-panel min-w-0 md:block ${id === 'friends' ? 'lg:col-span-2' : ''}`}
         >
             {children}
         </div>
@@ -110,12 +108,10 @@ export default function Friends({
     friends,
     incomingRequests,
     outgoingRequests,
-    suggestions,
 }: {
     friends: (PersonRecord & { friendshipId: number })[];
     incomingRequests: RequestPerson[];
     outgoingRequests: RequestPerson[];
-    suggestions: PersonRecord[];
 }) {
     const mobile = useIsMobile();
     const [activeTab, setActiveTab] = useState<FriendsTab>('friends');
@@ -146,13 +142,12 @@ export default function Friends({
             count: outgoingRequests.length,
             icon: Send,
         },
-        {
-            id: 'suggestions',
-            label: 'Suggestions',
-            count: suggestions.length,
-            icon: Compass,
-        },
     ] as const;
+
+    function openFinder() {
+        setFinderOpen(true);
+        finder.current?.showModal();
+    }
 
     return (
         <SocialPage title="Friends">
@@ -169,10 +164,7 @@ export default function Friends({
                         className="myvibe-primary grid size-10 shrink-0 place-items-center rounded-full"
                         aria-label="Find friends"
                         title="Find friends"
-                        onClick={() => {
-                            setFinderOpen(true);
-                            finder.current?.showModal();
-                        }}
+                        onClick={openFinder}
                     >
                         <UserPlus size={19} aria-hidden="true" />
                     </button>
@@ -180,7 +172,7 @@ export default function Friends({
                 <div
                     role="tablist"
                     aria-label="Friend categories"
-                    className="friends-directory-tabs grid grid-cols-4 md:hidden"
+                    className="friends-directory-tabs grid grid-cols-3 md:hidden"
                     onKeyDown={(event) => {
                         if (
                             ![
@@ -252,32 +244,54 @@ export default function Friends({
                 </FriendsPanel>
                 <FriendsPanel id="friends" active={activeTab} mobile={mobile}>
                     <Card
-                        title={`${mobile ? 'Friends' : 'Your friends'} (${friends.length})`}
+                        title={
+                            friends.length
+                                ? `${mobile ? 'Friends' : 'Your friends'} (${friends.length})`
+                                : 'Find your people'
+                        }
                         action={
-                            <button
-                                type="button"
-                                className="friends-directory-icon md:hidden"
-                                aria-label={
-                                    searchOpen
-                                        ? 'Close friend search'
-                                        : 'Search your friends'
-                                }
-                                aria-expanded={searchOpen}
-                                aria-controls="friend-directory-search"
-                                onClick={() => {
-                                    setSearchOpen(!searchOpen);
-                                    if (searchOpen) setFriendQuery('');
-                                }}
-                            >
-                                {searchOpen ? (
-                                    <X size={17} aria-hidden="true" />
-                                ) : (
-                                    <Search size={17} aria-hidden="true" />
-                                )}
-                            </button>
+                            friends.length > 0 && (
+                                <>
+                                    <button
+                                        type="button"
+                                        className="myvibe-primary hidden items-center gap-2 rounded-full px-4 py-2 text-sm font-bold md:inline-flex"
+                                        onClick={openFinder}
+                                    >
+                                        <UserPlus
+                                            size={17}
+                                            aria-hidden="true"
+                                        />
+                                        Find friends
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="friends-directory-icon md:hidden"
+                                        aria-label={
+                                            searchOpen
+                                                ? 'Close friend search'
+                                                : 'Search your friends'
+                                        }
+                                        aria-expanded={searchOpen}
+                                        aria-controls="friend-directory-search"
+                                        onClick={() => {
+                                            setSearchOpen(!searchOpen);
+                                            if (searchOpen) setFriendQuery('');
+                                        }}
+                                    >
+                                        {searchOpen ? (
+                                            <X size={17} aria-hidden="true" />
+                                        ) : (
+                                            <Search
+                                                size={17}
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                    </button>
+                                </>
+                            )
                         }
                     >
-                        {searchOpen && (
+                        {searchOpen && friends.length > 0 && (
                             <div
                                 className="mb-3 md:hidden"
                                 id="friend-directory-search"
@@ -419,53 +433,26 @@ export default function Friends({
                                     </li>
                                 ))}
                             </ul>
-                        ) : (
-                            <p className="text-sm text-slate-500">
-                                {friends.length
-                                    ? 'No friends match your search.'
-                                    : 'Your circle starts here.'}
+                        ) : friends.length ? (
+                            <p className="myvibe-muted text-sm">
+                                No friends match your search.
                             </p>
-                        )}
-                    </Card>
-                </FriendsPanel>
-                <FriendsPanel
-                    id="suggestions"
-                    active={activeTab}
-                    mobile={mobile}
-                >
-                    <Card title="People you may know">
-                        {suggestions.length ? (
-                            <ul className="space-y-4">
-                                {suggestions.map((p) => (
-                                    <li
-                                        key={p.id}
-                                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"
-                                    >
-                                        <div className="friends-directory-person min-w-0">
-                                            <Person
-                                                name={p.name}
-                                                avatarUrl={p.avatarUrl}
-                                                username={p.username}
-                                            />
-                                            {p.bio && (
-                                                <p className="mt-1 text-xs wrap-anywhere text-slate-500">
-                                                    {p.bio}
-                                                </p>
-                                            )}
-                                        </div>
-                                        <Form
-                                            action={`/friends/${p.id}`}
-                                            method="post"
-                                        >
-                                            <Submit>Add</Submit>
-                                        </Form>
-                                    </li>
-                                ))}
-                            </ul>
                         ) : (
-                            <p className="text-sm text-slate-500">
-                                New members will appear here.
-                            </p>
+                            <div className="space-y-4">
+                                <p className="myvibe-muted max-w-lg text-sm leading-relaxed">
+                                    Your corner of the internet is better with
+                                    people you know. Search for a friend by
+                                    their name or username.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={openFinder}
+                                    className="myvibe-primary inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold"
+                                >
+                                    <Search size={17} aria-hidden="true" />
+                                    Search for a friend
+                                </button>
+                            </div>
                         )}
                     </Card>
                 </FriendsPanel>

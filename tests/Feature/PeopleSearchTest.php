@@ -3,7 +3,47 @@
 use App\Models\Friendship;
 use App\Models\User;
 use App\Models\UserBlock;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+
+it('omits the member directory for empty and short discovery queries before looking up friends', function () {
+    $viewer = User::factory()->create();
+    User::factory()->create(['name' => 'Jo Brown', 'username' => 'jo-brown']);
+    $queries = [];
+    DB::listen(function (QueryExecuted $query) use (&$queries): void {
+        $queries[] = $query->sql;
+    });
+
+    $this->actingAs($viewer);
+    foreach ([null, '', '  ', "\t\n", "\u{00A0}", 'j', 'jo', ' @jo ', '@@jo', 'j o', "j\u{200B}o"] as $term) {
+        foreach ([[], ['find_friends' => 1]] as $options) {
+            $this->getJson(route('people.search', ['q' => $term, ...$options]))
+                ->assertOk()->assertExactJson(['people' => [], 'more' => false]);
+        }
+    }
+
+    expect(collect($queries)->contains(fn (string $sql): bool => str_contains($sql, 'friendships')))->toBeFalse();
+});
+
+it('limits short mention searches to accepted friends and keeps the inbox friend-only', function () {
+    $viewer = User::factory()->create();
+    [$friend, $pending] = User::factory()->count(2)->create(['name' => 'Jo']);
+    User::factory()->create(['name' => 'Jo']);
+    Friendship::factory()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
+    Friendship::factory()->create(['requester_id' => $viewer->id, 'addressee_id' => $pending->id, 'status' => 'pending']);
+
+    $this->actingAs($viewer)->getJson(route('people.search', ['q' => 'jo', 'friends_only' => 1]))
+        ->assertOk()->assertJsonCount(1, 'people')->assertJsonPath('people.0.username', $friend->username);
+    $this->getJson(route('people.search', ['q' => ' ', 'friends_only' => 1]))->assertJsonCount(0, 'people');
+    $this->getJson(route('people.search', ['q' => 'jo', 'friends_only' => 1, 'find_friends' => 1]))->assertJsonCount(0, 'people');
+    $this->get(route('messages.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('friends', 1)->where('friends.0.id', $friend->id));
+    $this->get(route('friends.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('friends', 1)->where('friends.0.id', $friend->id)
+        ->has('outgoingRequests', 1)->where('outgoingRequests.0.id', $pending->id)
+        ->missing('suggestions'));
+});
 
 it('finds people by partial display name and handle without sharing private fields', function () {
     $viewer = User::factory()->create(['name' => 'Morgan Viewer']);
@@ -17,7 +57,7 @@ it('finds people by partial display name and handle without sharing private fiel
             'more' => false,
         ]);
     }
-    foreach (['%', '_', '@'] as $term) {
+    foreach (['%', '_', '@', '%%%', '___', '!!!'] as $term) {
         $this->getJson($url.'?q='.urlencode($term))->assertJsonCount(0, 'people');
     }
     $this->getJson($url.'?q='.str_repeat('a', 81))->assertInvalid('q');
@@ -40,7 +80,7 @@ it('ranks an exact handle first and pages through matching people', function () 
     User::factory()->create(['name' => 'Zoe', 'username' => 'alex']);
     $this->actingAs(User::factory()->create());
     $url = route('people.search', ['q' => 'alex']);
-    $first = $this->getJson($url)->assertJsonPath('people.0.username', 'alex')->assertJsonPath('more', true)->json('people');
+    $first = $this->getJson($url)->assertJsonCount(8, 'people')->assertJsonPath('people.0.username', 'alex')->assertJsonPath('more', true)->json('people');
     $last = $this->getJson($url.'&page=2')->assertJsonCount(1, 'people')->assertJsonPath('more', false)->json('people.0');
     expect($first)->not->toContain($last);
 });
@@ -61,7 +101,7 @@ it('finds people eligible for a new friend request', function () {
     $this->getJson($url)->assertOk()->assertJsonCount(0, 'people');
 });
 
-it('keeps the official Akonni account out of search and friend suggestions', function () {
+it('keeps the official Akonni account out of search', function () {
     $viewer = User::factory()->create();
     $official = User::factory()->create(['name' => 'Akonni', 'username' => 'official-akonni']);
     $member = User::factory()->create(['name' => 'Akonni Fan', 'username' => 'akonni-fan']);
@@ -70,7 +110,7 @@ it('keeps the official Akonni account out of search and friend suggestions', fun
     $this->actingAs($viewer)->getJson(route('people.search', ['q' => 'akonni']))
         ->assertOk()->assertJsonCount(1, 'people')->assertJsonPath('people.0.username', $member->username);
     $this->get(route('friends.index'))->assertInertia(fn (Assert $page) => $page
-        ->has('suggestions', 1)->where('suggestions.0.id', $member->id));
+        ->missing('suggestions')->has('friends', 0));
 
     Friendship::factory()->create(['requester_id' => $viewer->id, 'addressee_id' => $official->id, 'status' => 'accepted']);
     $this->getJson(route('people.search', ['q' => 'akonni', 'friends_only' => true]))
@@ -84,5 +124,5 @@ it('hides the Akonni handle when the official account ID is unset', function () 
     $this->actingAs(User::factory()->create())->getJson(route('people.search', ['q' => 'akonni']))
         ->assertOk()->assertJsonCount(0, 'people');
     $this->get(route('friends.index'))->assertInertia(fn (Assert $page) => $page
-        ->has('suggestions', 0));
+        ->missing('suggestions'));
 });
