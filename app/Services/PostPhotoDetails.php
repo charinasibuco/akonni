@@ -126,7 +126,7 @@ class PostPhotoDetails
      */
     public static function generate(string $localPath, int $length): array
     {
-        $size = @getimagesize($localPath, $segments);
+        $size = @getimagesize($localPath);
         if (! $size) {
             return ['details' => [], 'reason' => 'invalid image', 'failed' => true];
         }
@@ -137,9 +137,7 @@ class PostPhotoDetails
             if (! function_exists('exif_read_data')) {
                 return ['details' => ['width' => $width, 'height' => $height], 'reason' => 'EXIF unavailable', 'failed' => true];
             }
-            $exif = @exif_read_data($localPath, 'IFD0');
-            $orientation = $exif === false && str_starts_with($segments['APP1'] ?? '', "Exif\0\0")
-                ? 0 : (int) ($exif['Orientation'] ?? 1);
+            $orientation = self::jpegOrientation($localPath);
         }
 
         $details = $orientation >= 5 && $orientation <= 8
@@ -178,6 +176,109 @@ class PostPhotoDetails
         }
 
         return ['details' => $details, 'bytes' => $bytes];
+    }
+
+    private static function jpegOrientation(string $path): int
+    {
+        $exif = @exif_read_data($path, 'IFD0');
+        $decoded = $exif['Orientation'] ?? 1;
+        if (! is_int($decoded) || $decoded < 0 || $decoded > 8) {
+            return 0;
+        }
+
+        // PHP can coerce different TIFF types to the same integer. Check the original
+        // entry and look past unrelated APP1 segments for competing EXIF directories.
+        $file = @fopen($path, 'rb');
+        if (! $file) {
+            return 0;
+        }
+        try {
+            if (fread($file, 2) !== "\xff\xd8") {
+                return 0;
+            }
+            $orientation = null;
+            while (fgetc($file) === "\xff") {
+                do {
+                    $marker = fgetc($file);
+                } while ($marker === "\xff");
+                if ($marker === "\xda" || $marker === "\xd9") {
+                    return ($orientation ?? 1) === $decoded ? max(1, $decoded) : 0;
+                }
+                $length = fread($file, 2);
+                if (strlen($length) !== 2) {
+                    return 0;
+                }
+                $size = unpack('n', $length)[1] - 2;
+                if ($size < 0) {
+                    return 0;
+                }
+                if ($marker !== "\xe1") {
+                    if (fseek($file, $size, SEEK_CUR) !== 0) {
+                        return 0;
+                    }
+
+                    continue;
+                }
+                $segment = $size > 0 ? fread($file, $size) : '';
+                if (strlen($segment) !== $size) {
+                    return 0;
+                }
+                if (! str_starts_with($segment, 'Exif')) {
+                    continue;
+                }
+                if ($orientation !== null || $exif === false || ! str_starts_with($segment, "Exif\0\0")) {
+                    return 0;
+                }
+                $orientation = self::ifdOrientation(substr($segment, 6));
+                if ($orientation === null) {
+                    return 0;
+                }
+            }
+
+            return 0;
+        } finally {
+            fclose($file);
+        }
+    }
+
+    /** Return the encoded orientation, defaulting to 1 for an absent tag and null for invalid IFD0. */
+    private static function ifdOrientation(string $tiff): ?int
+    {
+        $order = substr($tiff, 0, 4);
+        if (strlen($tiff) < 8 || ! in_array($order, ["II\x2a\0", "MM\0\x2a"], true)) {
+            return null;
+        }
+        $short = $order[0] === 'I' ? 'v' : 'n';
+        $long = $order[0] === 'I' ? 'V' : 'N';
+        $offset = unpack($long, $tiff, 4)[1];
+        if ($offset < 8 || $offset % 2 !== 0 || $offset > strlen($tiff) - 6) {
+            return null;
+        }
+        $count = unpack($short, $tiff, $offset)[1];
+        // Each entry occupies 12 bytes, followed by a four-byte next-directory offset.
+        $end = $offset + 2 + $count * 12;
+        if ($end + 4 > strlen($tiff)) {
+            return null;
+        }
+        $next = unpack($long, $tiff, $end)[1];
+        if ($next !== 0 && ($next < 8 || $next % 2 !== 0 || $next > strlen($tiff) - 6
+            || ($next >= $offset && $next < $end + 4))) {
+            return null;
+        }
+        $orientation = null;
+        for ($index = 0; $index < $count; $index++) {
+            $entry = $offset + 2 + $index * 12;
+            if (unpack($short, $tiff, $entry)[1] !== 0x0112) {
+                continue;
+            }
+            $tag = unpack("{$short}type/{$long}count/{$short}value", $tiff, $entry + 2);
+            if ($orientation !== null || $tag['type'] !== 3 || $tag['count'] !== 1) {
+                return null;
+            }
+            $orientation = $tag['value'];
+        }
+
+        return $orientation ?? 1;
     }
 
     private static function hasMemory(int $pixels, int $length): bool

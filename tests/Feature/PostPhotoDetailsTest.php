@@ -34,8 +34,160 @@ function postPhotoFixture(int $width, int $height, int $quality = 100, int $orie
 
     $exif = "Exif\0\0II\x2a\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0".chr($orientation)."\0\0\0\0\0\0\0";
 
-    return substr($jpeg, 0, 2)."\xff\xe1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2);
+    return postPhotoWithApp1($jpeg, $exif);
 }
+
+function postPhotoWithApp1(string $jpeg, string $payload): string
+{
+    return substr($jpeg, 0, 2)."\xff\xe1".pack('n', strlen($payload) + 2).$payload.substr($jpeg, 2);
+}
+
+it('keeps the original and renders a single unsigned zero orientation upright in either byte order', function (string $exif) {
+    $normal = postPhotoFixture(1080, 1440);
+    $jpeg = postPhotoWithApp1($normal, hex2bin($exif));
+    $this->actingAs(User::factory()->create())->post(route('posts.store'), [
+        'visibility' => 'private',
+        'images' => [
+            UploadedFile::fake()->createWithContent('zero.jpg', $jpeg),
+            UploadedFile::fake()->createWithContent('normal.jpg', $normal),
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $post = SocialPost::query()->sole();
+    $details = $post->photo_details;
+    expect(hash('sha256', Storage::get($post->image_path)))->toBe(hash('sha256', $jpeg));
+    expect([$details[0]['width'], $details[0]['height']])->toBe([1080, 1440]);
+    $preview = Storage::get($details[0]['thumbnail']);
+    expect(array_slice(getimagesizefromstring($preview), 0, 3))->toBe([720, 960, IMAGETYPE_WEBP]);
+    expect($preview)->toBe(Storage::get($details[1]['thumbnail']));
+})->with([
+    'little endian' => '45786966000049492a0008000000010012010300010000000000000000000000',
+    'big endian' => '4578696600004d4d002a00000008000101120003000000010000000000000000',
+]);
+
+it('accepts ordinary JPEG metadata with no orientation and finds EXIF after XMP', function () {
+    $jpeg = postPhotoFixture(1080, 1440);
+    $withoutOrientation = postPhotoWithApp1($jpeg, hex2bin('45786966000049492a0008000000010013010300010000000100000000000000'));
+    $withXmp = postPhotoWithApp1(postPhotoFixture(1080, 1440, 100, 8), "http://ns.adobe.com/xap/1.0/\0<xmp/>");
+    $this->actingAs(User::factory()->create())->post(route('posts.store'), [
+        'visibility' => 'private',
+        'images' => [
+            UploadedFile::fake()->createWithContent('missing.jpg', $withoutOrientation),
+            UploadedFile::fake()->createWithContent('xmp.jpg', $withXmp),
+        ],
+    ])->assertSessionHasNoErrors();
+
+    $details = SocialPost::query()->sole()->photo_details;
+    expect([$details[0]['width'], $details[0]['height']])->toBe([1080, 1440]);
+    expect([$details[1]['width'], $details[1]['height']])->toBe([1440, 1080]);
+    Storage::assertExists(array_column($details, 'thumbnail'));
+    expect(array_column($details, 'thumbnail'))->toHaveCount(2);
+});
+
+it('rejects malformed or ambiguous JPEG orientation without producing a preview', function (string $directory) {
+    $jpeg = postPhotoWithApp1(UploadedFile::fake()->image('photo.jpg', 1200, 900)->get(), "Exif\0\0".hex2bin($directory));
+    $file = UploadedFile::fake()->createWithContent('invalid.jpg', $jpeg);
+    $result = PostPhotoDetails::generate($file->getRealPath(), $file->getSize());
+
+    expect($result)->toMatchArray(['failed' => true, 'reason' => 'invalid dimensions or orientation'])
+        ->not->toHaveKey('bytes');
+})->with([
+    'unreadable block' => '424144',
+    'invalid byte order' => '494d2a0008000000010012010300010000000000000000000000',
+    'invalid TIFF signature' => '49492b0008000000010012010300010000000000000000000000',
+    'IFD offset out of bounds' => '49492a00ffffffff010012010300010000000000000000000000',
+    'IFD offset points into the header' => '49492a0004000000010012010300010000000000000000000000',
+    'truncated directory' => '49492a00080000000100120103000100000000000000',
+    'next directory points back into IFD0' => '49492a0008000000010012010300010000000000000008000000',
+    'next directory offset out of bounds' => '49492a00080000000100120103000100000000000000fffffffe',
+    'excessive entry count' => '49492a0008000000ffff12010300010000000000000000000000',
+    'ASCII zero' => '49492a0008000000010012010200020000003000000000000000',
+    'malformed string' => '49492a0008000000010012010200040000006261640000000000',
+    'unsigned LONG zero' => '49492a0008000000010012010400010000000000000000000000',
+    'signed SHORT zero' => '49492a0008000000010012010800010000000000000000000000',
+    'float zero' => '49492a0008000000010012010b00010000000000000000000000',
+    'empty tag' => '49492a0008000000010012010300000000000000000000000000',
+    'array of values' => '49492a0008000000010012010300020000000000080000000000',
+    'duplicate zero' => '49492a0008000000020012010300010000000000000012010300010000000000000000000000',
+    'conflicting tags' => '49492a0008000000020012010300010000000000000012010300010000000800000000000000',
+    'out of range' => '49492a0008000000010012010300010000000900000000000000',
+]);
+
+it('rejects competing EXIF blocks even when the first contains a valid zero', function () {
+    $jpeg = postPhotoWithApp1(postPhotoFixture(1080, 1440, 100, 8), hex2bin('45786966000049492a0008000000010012010300010000000000000000000000'));
+    $file = UploadedFile::fake()->createWithContent('conflicting.jpg', $jpeg);
+    expect(PostPhotoDetails::generate($file->getRealPath(), $file->getSize()))
+        ->toMatchArray(['failed' => true, 'reason' => 'invalid dimensions or orientation']);
+});
+
+it('backfills a mixed zero and eight gallery once and preserves existing previews and original hashes', function () {
+    $paths = ['discussion/images/zero.jpg', 'discussion/images/eight.jpg', 'discussion/images/existing.jpg'];
+    $originals = [postPhotoFixture(1080, 1440, 100, 0), postPhotoFixture(1080, 1440, 100, 8), postPhotoFixture(1080, 1440)];
+    foreach ($paths as $index => $path) {
+        Storage::put($path, $originals[$index]);
+    }
+    $existing = $paths[2].'.preview.webp';
+    $image = imagecreatetruecolor(720, 960);
+    ob_start();
+    imagewebp($image);
+    $existingBytes = ob_get_clean();
+    Storage::put($existing, $existingBytes);
+    $post = SocialPost::factory()->create([
+        'image_path' => $paths[0], 'extra_image_paths' => array_slice($paths, 1),
+        'photo_details' => [null, null, ['thumbnail' => $existing]],
+    ]);
+    $options = ['--post' => $post->id];
+    $this->artisan('akonni:optimize-post-images', $options + ['--dry-run' => true])
+        ->expectsOutputToContain('Eligible 2, ineligible 0, generated 0, failures 0')->assertSuccessful();
+    expect(Storage::allFiles())->toHaveCount(4);
+    $this->artisan('akonni:optimize-post-images', $options)
+        ->expectsOutputToContain('Eligible 2, ineligible 0, generated 2, failures 0')->assertSuccessful();
+    $details = $post->fresh()->photo_details;
+    expect([$details[0]['width'], $details[0]['height']])->toBe([1080, 1440]);
+    expect([$details[1]['width'], $details[1]['height']])->toBe([1440, 1080]);
+    expect($details[2]['thumbnail'])->toBe($existing);
+    Storage::assertExists(array_column($details, 'thumbnail'));
+    $this->artisan('akonni:optimize-post-images', $options)
+        ->expectsOutputToContain('valid previews 3, missing previews 0')
+        ->expectsOutputToContain('generated 0, failures 0')->assertSuccessful();
+    expect($post->fresh()->photo_details)->toBe($details);
+    expect(Storage::allFiles())->toHaveCount(6);
+    expect(Storage::get($existing))->toBe($existingBytes);
+    foreach ($paths as $index => $path) {
+        expect(hash('sha256', Storage::get($path)))->toBe(hash('sha256', $originals[$index]));
+    }
+});
+
+it('applies the legacy source size limit before reading orientation', function () {
+    $path = 'discussion/images/large.jpg';
+    Storage::put($path, str_pad(postPhotoFixture(1080, 1440, 100, 0), 6 * 1024 * 1024 + 1, "\0"));
+    $post = SocialPost::factory()->create(['image_path' => $path]);
+    $this->artisan('akonni:optimize-post-images', ['--post' => $post->id])
+        ->expectsOutputToContain('legacy source exceeds 6 MiB')
+        ->expectsOutputToContain('ineligible 1, generated 0, failures 0')->assertSuccessful();
+    expect($post->fresh()->photo_details)->toBeNull();
+    expect(Storage::allFiles())->toBe([$path]);
+});
+
+it('keeps decoding, pixel, memory and savings safeguards for verified zero', function () {
+    $zero = hex2bin('45786966000049492a0008000000010012010300010000000000000000000000');
+    $large = postPhotoWithApp1(UploadedFile::fake()->image('large.jpg', 4001, 3000)->get(), $zero);
+    $atLimit = postPhotoWithApp1(UploadedFile::fake()->image('limit.jpg', 4000, 3000)->get(), $zero);
+    $file = UploadedFile::fake()->createWithContent('large.jpg', $large);
+    expect(PostPhotoDetails::generate($file->getRealPath(), $file->getSize())['reason'])->toBe('pixel limit');
+    $file = UploadedFile::fake()->createWithContent('limit.jpg', $atLimit);
+    $limit = ini_get('memory_limit');
+    try {
+        ini_set('memory_limit', (string) (memory_get_usage(true) + 64 * 1024 * 1024));
+        expect(PostPhotoDetails::generate($file->getRealPath(), $file->getSize())['reason'])->toBe('insufficient memory');
+    } finally {
+        ini_set('memory_limit', $limit);
+    }
+    $file = UploadedFile::fake()->createWithContent('marginal.jpg', postPhotoFixture(960, 640, 85, 0));
+    expect(PostPhotoDetails::generate($file->getRealPath(), $file->getSize())['reason'])->toBe('insufficient savings');
+    $file = UploadedFile::fake()->createWithContent('truncated.jpg', substr(postPhotoFixture(1080, 1440, 100, 0), 0, -2));
+    expect(PostPhotoDetails::generate($file->getRealPath(), $file->getSize())['reason'])->toBe('decode or encode failed');
+});
 
 it('compresses large JPEGs without upscaling and preserves exact originals', function (int $width, int $height) {
     $author = User::factory()->create();
