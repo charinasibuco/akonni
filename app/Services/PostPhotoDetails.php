@@ -8,6 +8,9 @@ use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
@@ -25,58 +28,74 @@ class PostPhotoDetails
      * @param  list<UploadedFile>  $files
      * @param  Closure(list<string>, list<array{width?: int, height?: int, thumbnail?: string}>): SocialPost  $create
      */
-    public static function attach(array $files, Closure $create, ?int $editingPostId = null): SocialPost
+    public static function attach(array $files, Closure $create, ?int $editingPostId = null, bool $compressed = false): SocialPost
     {
-        $details = [];
-
-        return DiscussionImage::attachMany(
-            $files,
-            function (array $paths) use ($files, $create, &$details): SocialPost {
-                foreach ($paths as $index => $path) {
-                    $details[] = self::inspect($files[$index], $path);
-                }
-
+        // Capture the row ID before commit so recovery can wait for an in-flight insert.
+        $publish = static function (array $paths, array $details) use ($create, &$editingPostId): SocialPost {
+            return DB::transaction(function () use ($create, $paths, $details, &$editingPostId): SocialPost {
                 $post = $create($paths, $details);
                 if (! $post->exists) {
                     throw new RuntimeException('The post could not be saved.');
                 }
+                $editingPostId = $post->id;
 
                 return $post;
+            });
+        };
+        if ($compressed) {
+            return self::attachMasters($files, $publish, $editingPostId);
+        }
+        $details = [];
+
+        return DiscussionImage::attachMany(
+            $files,
+            function (array $paths) use ($files, $publish, &$details): SocialPost {
+                foreach ($paths as $index => $path) {
+                    $details[] = self::inspect($files[$index], $path);
+                }
+
+                return $publish($paths, $details);
             },
-            function (array $paths) use (&$details, $editingPostId): void {
+            function (array $paths) use (&$details, &$editingPostId): void {
                 $candidates = [...$paths, ...array_column($details, 'thumbnail')];
-                // A failed original upload never reaches the post save callback.
-                if ($editingPostId !== null && $candidates !== [] && count($details) === count($paths)) {
-                    $candidates = self::unreferencedUploads($editingPostId, $candidates);
-                }
-                if ($candidates !== []) {
-                    Storage::disk()->delete($candidates);
-                }
+                ImageLifecycle::release($candidates, $editingPostId);
             },
         );
     }
 
     /**
-     * @param  list<string>  $candidates
-     * @return list<string>
+     * @param  list<UploadedFile>  $files
+     * @param  Closure(list<string>, list<array{width?: int, height?: int, thumbnail?: string}>): SocialPost  $create
      */
-    private static function unreferencedUploads(int $postId, array $candidates): array
+    private static function attachMasters(array $files, Closure $publish, ?int &$editingPostId): SocialPost
     {
+        $paths = $details = $candidates = [];
         try {
-            // Wait for any in-flight commit and check the writer before removing either file.
-            $post = DB::transaction(fn () => SocialPost::query()->useWritePdo()->lockForUpdate()
-                ->find($postId, ['id', 'image_path', 'extra_image_paths', 'photo_details']));
-
-            if ($post && (($post->getRawOriginal('photo_details') !== null && $post->photo_details === null)
-                || ($post->getRawOriginal('extra_image_paths') !== null && $post->extra_image_paths === null))) {
-                throw new RuntimeException('Unreadable post image metadata.');
+            foreach ($files as $index => $file) {
+                try {
+                    $master = ImageMaster::fromUpload($file, ImagePolicy::Post);
+                } catch (InvalidArgumentException $exception) {
+                    throw ValidationException::withMessages(["images.{$index}" => $exception->getMessage()]);
+                }
+                $path = 'discussion/images/'.Str::random(40).'.'.$master->extension;
+                $paths[] = $path;
+                $candidates[] = $path;
+                ImageLifecycle::write($path, $master->bytes);
+                $result = self::generate($file->getRealPath(), strlen($master->bytes), $master);
+                $details[$index] = $result['details'];
+                if (isset($result['bytes'])) {
+                    $thumbnail = $path.'.preview.webp';
+                    $candidates[] = $thumbnail;
+                    ImageLifecycle::write($thumbnail, $result['bytes']);
+                    $details[$index]['thumbnail'] = $thumbnail;
+                }
+                unset($master, $result);
             }
 
-            return array_values(array_diff($candidates, $post?->storedImagePaths() ?? []));
-        } catch (Throwable) {
-            report(new RuntimeException("Post {$postId}: upload references could not be verified. Retained new media for review."));
-
-            return [];
+            return $publish($paths, $details);
+        } catch (Throwable $exception) {
+            ImageLifecycle::release($candidates, $editingPostId);
+            throw $exception;
         }
     }
 
@@ -124,9 +143,9 @@ class PostPhotoDetails
      *
      * @return array{details: array{width?: int, height?: int}, bytes?: string, reason?: string, failed?: bool}
      */
-    public static function generate(string $localPath, int $length): array
+    public static function generate(string $localPath, int $length, ?ImageMaster $master = null): array
     {
-        $size = @getimagesize($localPath);
+        $size = $master ? [imagesx($master->image), imagesy($master->image), $master->format] : @getimagesize($localPath);
         if (! $size) {
             return ['details' => [], 'reason' => 'invalid image', 'failed' => true];
         }
@@ -137,7 +156,7 @@ class PostPhotoDetails
             if (! function_exists('exif_read_data')) {
                 return ['details' => ['width' => $width, 'height' => $height], 'reason' => 'EXIF unavailable', 'failed' => true];
             }
-            $orientation = self::jpegOrientation($localPath);
+            $orientation = $master?->orientation ?? ImageMaster::jpegOrientation($localPath);
         }
 
         $details = $orientation >= 5 && $orientation <= 8
@@ -163,11 +182,12 @@ class PostPhotoDetails
         if (! function_exists('imagecreatefromstring') || ! function_exists('imagewebp')) {
             return ['details' => $details, 'reason' => 'GD or WebP unavailable', 'failed' => true];
         }
-        if (! self::hasMemory($pixels, $length)) {
+        if (! $master && ! ImageMaster::hasMemory($pixels, $length)) {
             return ['details' => $details, 'reason' => 'insufficient memory', 'failed' => true];
         }
 
-        $bytes = self::preview($localPath, $format, $orientation);
+        $image = $master?->image ?? self::readImage($localPath, $format);
+        $bytes = $image ? self::preview($image, $format, $orientation) : null;
         if ($bytes === null) {
             return ['details' => $details, 'reason' => 'decode or encode failed', 'failed' => true];
         }
@@ -178,139 +198,21 @@ class PostPhotoDetails
         return ['details' => $details, 'bytes' => $bytes];
     }
 
-    private static function jpegOrientation(string $path): int
-    {
-        $exif = @exif_read_data($path, 'IFD0');
-        $decoded = $exif['Orientation'] ?? 1;
-        if (! is_int($decoded) || $decoded < 0 || $decoded > 8) {
-            return 0;
-        }
-
-        // PHP can coerce different TIFF types to the same integer. Check the original
-        // entry and look past unrelated APP1 segments for competing EXIF directories.
-        $file = @fopen($path, 'rb');
-        if (! $file) {
-            return 0;
-        }
-        try {
-            if (fread($file, 2) !== "\xff\xd8") {
-                return 0;
-            }
-            $orientation = null;
-            while (fgetc($file) === "\xff") {
-                do {
-                    $marker = fgetc($file);
-                } while ($marker === "\xff");
-                if ($marker === "\xda" || $marker === "\xd9") {
-                    return ($orientation ?? 1) === $decoded ? max(1, $decoded) : 0;
-                }
-                $length = fread($file, 2);
-                if (strlen($length) !== 2) {
-                    return 0;
-                }
-                $size = unpack('n', $length)[1] - 2;
-                if ($size < 0) {
-                    return 0;
-                }
-                if ($marker !== "\xe1") {
-                    if (fseek($file, $size, SEEK_CUR) !== 0) {
-                        return 0;
-                    }
-
-                    continue;
-                }
-                $segment = $size > 0 ? fread($file, $size) : '';
-                if (strlen($segment) !== $size) {
-                    return 0;
-                }
-                if (! str_starts_with($segment, 'Exif')) {
-                    continue;
-                }
-                if ($orientation !== null || $exif === false || ! str_starts_with($segment, "Exif\0\0")) {
-                    return 0;
-                }
-                $orientation = self::ifdOrientation(substr($segment, 6));
-                if ($orientation === null) {
-                    return 0;
-                }
-            }
-
-            return 0;
-        } finally {
-            fclose($file);
-        }
-    }
-
-    /** Return the encoded orientation, defaulting to 1 for an absent tag and null for invalid IFD0. */
-    private static function ifdOrientation(string $tiff): ?int
-    {
-        $order = substr($tiff, 0, 4);
-        if (strlen($tiff) < 8 || ! in_array($order, ["II\x2a\0", "MM\0\x2a"], true)) {
-            return null;
-        }
-        $short = $order[0] === 'I' ? 'v' : 'n';
-        $long = $order[0] === 'I' ? 'V' : 'N';
-        $offset = unpack($long, $tiff, 4)[1];
-        if ($offset < 8 || $offset % 2 !== 0 || $offset > strlen($tiff) - 6) {
-            return null;
-        }
-        $count = unpack($short, $tiff, $offset)[1];
-        // Each entry occupies 12 bytes, followed by a four-byte next-directory offset.
-        $end = $offset + 2 + $count * 12;
-        if ($end + 4 > strlen($tiff)) {
-            return null;
-        }
-        $next = unpack($long, $tiff, $end)[1];
-        if ($next !== 0 && ($next < 8 || $next % 2 !== 0 || $next > strlen($tiff) - 6
-            || ($next >= $offset && $next < $end + 4))) {
-            return null;
-        }
-        $orientation = null;
-        for ($index = 0; $index < $count; $index++) {
-            $entry = $offset + 2 + $index * 12;
-            if (unpack($short, $tiff, $entry)[1] !== 0x0112) {
-                continue;
-            }
-            $tag = unpack("{$short}type/{$long}count/{$short}value", $tiff, $entry + 2);
-            if ($orientation !== null || $tag['type'] !== 3 || $tag['count'] !== 1) {
-                return null;
-            }
-            $orientation = $tag['value'];
-        }
-
-        return $orientation ?? 1;
-    }
-
-    private static function hasMemory(int $pixels, int $length): bool
-    {
-        // Allow for source and decoder buffers, compressed input, the bounded preview and encoder.
-        $required = $pixels * 12 + $length * 2 + 32 * 1024 * 1024;
-        $limit = ini_parse_quantity((string) ini_get('memory_limit'));
-        $budget = $limit > 0 ? min($limit, 256 * 1024 * 1024) : 256 * 1024 * 1024;
-
-        return memory_get_usage(true) + $required <= $budget;
-    }
-
-    private static function preview(string $localPath, int $format, int $orientation): ?string
+    private static function readImage(string $localPath, int $format): ?GdImage
     {
         $contents = file_get_contents($localPath);
         if (! is_string($contents) || ($format === IMAGETYPE_JPEG && ! str_ends_with($contents, "\xff\xd9"))) {
             return null;
         }
-        // GD can return a partially decoded JPEG after warning about truncated data.
-        set_error_handler(static fn (): never => throw new \UnexpectedValueException('Invalid post image data.'), E_WARNING | E_NOTICE);
         try {
-            $image = imagecreatefromstring($contents);
-        } catch (\UnexpectedValueException) {
-            return null;
-        } finally {
-            restore_error_handler();
-            unset($contents);
-        }
-        if (! $image) {
+            return ImageMaster::decode($contents);
+        } catch (InvalidArgumentException) {
             return null;
         }
+    }
 
+    private static function preview(GdImage $image, int $format, int $orientation): ?string
+    {
         $width = imagesx($image);
         $height = imagesy($image);
         if (max($width, $height) > self::MAX_EDGE) {

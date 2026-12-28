@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Concerns\HasTeams;
 use App\Services\AvatarVariants;
+use App\Services\ImageLifecycle;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
@@ -126,9 +127,14 @@ class User extends Authenticatable
         return $this->avatar_path ? substr(sha1($this->avatar_path), 0, 12) : null;
     }
 
-    protected static function booted(): void
+    public function delete(): ?bool
     {
-        static::deleting(function (User $user): void {
+        return DB::transaction(function (): ?bool {
+            $user = static::query()->lockForUpdate()->find($this->id);
+            if (! $user) {
+                return null;
+            }
+
             $paths = collect([
                 $user->avatar_path,
                 $user->avatar_original_path,
@@ -142,6 +148,8 @@ class User extends Authenticatable
                 ->merge(DirectMessage::query()->where(fn ($query) => $query->where('sender_id', $user->id)->orWhere('recipient_id', $user->id))
                     ->whereNotNull('attachment_path')->pluck('attachment_path'))
                 ->merge(Bulletin::query()->where('user_id', $user->id)->whereNotNull('image_path')->pluck('image_path'))
+                ->merge(Testimonial::query()->where(fn ($query) => $query->where('author_id', $user->id)->orWhere('profile_user_id', $user->id))
+                    ->whereNotNull('image_path')->pluck('image_path'))
                 ->merge(ProfilePhoto::query()->where('user_id', $user->id)->pluck('path'))
                 ->merge(
                     PlaylistTrack::query()->whereIn('playlist_id', $user->playlists()->select('id'))
@@ -159,11 +167,17 @@ class User extends Authenticatable
                 ->unique()
                 ->values();
 
-            if ($paths->isNotEmpty() && ! Storage::disk()->delete($paths->all())) {
-                throw new \RuntimeException('Unable to delete all user media.');
+            $deleted = parent::delete();
+            if ($deleted && $paths->isNotEmpty()) {
+                DB::afterCommit(fn () => ImageLifecycle::release($paths->all()));
             }
-        });
 
+            return $deleted;
+        });
+    }
+
+    protected static function booted(): void
+    {
         static::creating(function (User $user): void {
             if (! array_key_exists('share_profile_visits_from', $user->getAttributes())) {
                 $user->share_profile_visits_from = now();

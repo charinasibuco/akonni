@@ -278,6 +278,9 @@ export function FriendNoteComposer({
 
             <Form
                 action={profileId ? storeFriendNote(profileId) : undefined}
+                data-unsaved-draft={
+                    hasNoteText || !!image || imagePending || undefined
+                }
                 method="post"
                 transform={(data) => ({
                     ...data,
@@ -427,6 +430,7 @@ export function FriendNoteCard({
             {editing ? (
                 <Form
                     action={`/testimonials/${note.id}`}
+                    data-unsaved-draft
                     method="patch"
                     transform={(data) => ({
                         ...data,

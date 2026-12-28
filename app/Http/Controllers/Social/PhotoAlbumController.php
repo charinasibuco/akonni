@@ -5,9 +5,10 @@ namespace App\Http\Controllers\Social;
 use App\Http\Controllers\Controller;
 use App\Models\PhotoAlbum;
 use App\Models\ProfilePhoto;
+use App\Services\ImageLifecycle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -86,10 +87,13 @@ class PhotoAlbumController extends Controller
     {
         abort_unless($photoAlbum->user_id === $request->user()->id, 403);
 
-        $photoAlbum->photos()->pluck('path')->each(
-            fn (string $path): bool => Storage::disk()->delete($path),
-        );
-        $photoAlbum->delete();
+        DB::transaction(function () use ($photoAlbum): void {
+            $album = PhotoAlbum::query()->lockForUpdate()->findOrFail($photoAlbum->id);
+            $paths = $album->photos()->lockForUpdate()->pluck('path')->all();
+            if ($album->delete()) {
+                DB::afterCommit(fn () => ImageLifecycle::release($paths));
+            }
+        });
 
         return back();
     }
@@ -98,8 +102,12 @@ class PhotoAlbumController extends Controller
     {
         abort_unless($profilePhoto->user_id === $request->user()->id, 403);
 
-        Storage::disk()->delete($profilePhoto->path);
-        $profilePhoto->delete();
+        DB::transaction(function () use ($profilePhoto): void {
+            $photo = ProfilePhoto::query()->lockForUpdate()->findOrFail($profilePhoto->id);
+            if ($photo->delete()) {
+                DB::afterCommit(fn () => ImageLifecycle::release([$photo->path]));
+            }
+        });
 
         return back();
     }

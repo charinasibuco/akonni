@@ -54,7 +54,7 @@ class AvatarVariants
             throw new InvalidArgumentException('This avatar is too large to process. Choose a smaller image.');
         }
 
-        $image = self::decode($bytes);
+        $image = ImageMaster::decode($bytes);
         if ($type === IMAGETYPE_GIF) {
             if (! str_ends_with($bytes, ';')) {
                 throw new InvalidArgumentException('The GIF is incomplete.');
@@ -96,24 +96,6 @@ class AvatarVariants
         }
 
         return $variants;
-    }
-
-    private static function decode(string $bytes): GdImage
-    {
-        // GD can return a partially decoded image alongside a warning.
-        set_error_handler(static function (): never {
-            throw new InvalidArgumentException('The avatar is damaged or incomplete.');
-        });
-        try {
-            $image = imagecreatefromstring($bytes);
-        } finally {
-            restore_error_handler();
-        }
-        if (! $image) {
-            throw new InvalidArgumentException('The avatar could not be decoded.');
-        }
-
-        return $image;
     }
 
     private static function orientJpeg(GdImage $image, string $bytes): GdImage

@@ -56,6 +56,7 @@ export function watchAccountChanges(inertia: Pick<typeof router, 'on'>) {
 export function createActivity(userId: number) {
     const listeners = new Set<ActivityListener>();
     const sessionListeners = new Set<() => void>();
+    const signOutListeners = new Set<() => void>();
     let sessionIssue: SessionIssue | undefined;
     let active = false;
     let lastInteraction = Date.now();
@@ -107,8 +108,10 @@ export function createActivity(userId: number) {
     }
 
     function receiveAccount(account: unknown) {
-        if (account === null && !sessionIssue) endSession('expired');
-        else if (
+        if (account === null) {
+            for (const listener of signOutListeners) listener();
+            if (!sessionIssue) endSession('expired');
+        } else if (
             typeof account === 'number' &&
             Number.isSafeInteger(account) &&
             account > 0 &&
@@ -280,6 +283,12 @@ export function createActivity(userId: number) {
         userId,
         getSessionIssue: () => sessionIssue,
         endSession,
+        subscribeSignOut: (listener: () => void) => {
+            signOutListeners.add(listener);
+            return () => {
+                signOutListeners.delete(listener);
+            };
+        },
         subscribeSession: (listener: () => void) => {
             sessionListeners.add(listener);
             return () => {

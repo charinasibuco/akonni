@@ -648,6 +648,12 @@ export default function Conversation({
             <Form
                 action={store(contact.id)}
                 headers={messageHeaders}
+                data-unsaved-draft={
+                    !!attachment ||
+                    photo.pending ||
+                    editing !== null ||
+                    undefined
+                }
                 onBefore={() => !photo.pending && !sessionIssue}
                 options={{ preserveScroll: true }}
                 transform={(data) =>

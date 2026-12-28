@@ -33,7 +33,7 @@ const highlights = [
 ];
 
 export default function Welcome() {
-    const { auth, currentTeam, activeTheme } = usePage().props;
+    const { auth, currentTeam, activeTheme, canRegister } = usePage().props;
     const theme = getProfileThemeStyle(activeTheme?.styles);
     const dashboardUrl = currentTeam ? dashboard(currentTeam.slug) : '/';
 
@@ -80,14 +80,16 @@ export default function Welcome() {
                                     >
                                         Log in
                                     </Link>
-                                    <Button
-                                        asChild
-                                        className="rounded-full bg-[#302b68] px-5 font-bold text-white shadow-md shadow-indigo-950/15 hover:bg-[#443c89]"
-                                    >
-                                        <Link href={register()}>
-                                            Join AkonNi
-                                        </Link>
-                                    </Button>
+                                    {canRegister && (
+                                        <Button
+                                            asChild
+                                            className="rounded-full bg-[#302b68] px-5 font-bold text-white shadow-md shadow-indigo-950/15 hover:bg-[#443c89]"
+                                        >
+                                            <Link href={register()}>
+                                                Join AkonNi
+                                            </Link>
+                                        </Button>
+                                    )}
                                 </>
                             )}
                         </nav>
@@ -124,7 +126,7 @@ export default function Welcome() {
                                                 <ArrowRight aria-hidden="true" />
                                             </Link>
                                         </Button>
-                                    ) : (
+                                    ) : canRegister ? (
                                         <>
                                             <Button
                                                 asChild
@@ -143,6 +145,17 @@ export default function Welcome() {
                                                 I already have an account
                                             </Link>
                                         </>
+                                    ) : (
+                                        <Button
+                                            asChild
+                                            size="lg"
+                                            className="h-12 rounded-full bg-gradient-to-r from-[#286ce0] to-[#704dc5] px-7 font-bold text-white shadow-lg shadow-indigo-900/20 hover:brightness-110"
+                                        >
+                                            <Link href={login()}>
+                                                Log in
+                                                <ArrowRight aria-hidden="true" />
+                                            </Link>
+                                        </Button>
                                     )}
                                 </div>
                                 <p className="mt-5 text-xs font-medium text-[#84819f]">
@@ -242,9 +255,11 @@ export default function Welcome() {
                             Your next favourite place is yours to make.
                         </h2>
                         <p className="mt-3 max-w-xl text-sm leading-6 text-[#74718e] sm:text-base">
-                            Create your profile and make yourself at home.
+                            {canRegister || auth.user
+                                ? 'Create your profile and make yourself at home.'
+                                : 'Registration is temporarily closed. Please check back later.'}
                         </p>
-                        {!auth.user && (
+                        {!auth.user && canRegister && (
                             <Button
                                 asChild
                                 size="lg"

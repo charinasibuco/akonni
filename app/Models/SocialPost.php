@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Services\ImageLifecycle;
 use Database\Factories\SocialPostFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['user_id', 'profile_user_id', 'kind', 'visibility', 'body', 'approved_at', 'image_path', 'extra_image_paths', 'photo_details', 'daily_dose_date', 'daily_dose_source'])]
 class SocialPost extends Model
@@ -16,16 +17,22 @@ class SocialPost extends Model
     /** @use HasFactory<SocialPostFactory> */
     use HasFactory;
 
-    protected static function booted(): void
+    public function delete(): ?bool
     {
-        static::deleting(function (SocialPost $post): void {
-            $paths = $post->comments()->whereNotNull('image_path')->pluck('image_path');
-            // A backfill may have published a preview since the post was loaded.
-            $current = static::query()->useWritePdo()->find($post->id, ['id', 'image_path', 'extra_image_paths', 'photo_details']);
-            $paths = $paths->merge(($current ?? $post)->storedImagePaths());
-            if ($paths->isNotEmpty()) {
-                Storage::disk()->delete($paths->all());
+        return DB::transaction(function (): ?bool {
+            // Read the current gallery under the same lock used by edits and backfills.
+            $current = static::query()->lockForUpdate()->find($this->id, ['id', 'image_path', 'extra_image_paths', 'photo_details']);
+            if (! $current) {
+                return null;
             }
+            $paths = $current->comments()->whereNotNull('image_path')->pluck('image_path')
+                ->merge($current->storedImagePaths())->all();
+            $deleted = parent::delete();
+            if ($deleted && $paths !== []) {
+                DB::afterCommit(fn () => ImageLifecycle::release($paths, $current->id));
+            }
+
+            return $deleted;
         });
     }
 

@@ -435,6 +435,7 @@ function Composer({
     const canSend = Boolean(text.trim() || file || hasImage);
     return (
         <form
+            data-unsaved-draft={!!text || !!file || imagePending || undefined}
             className="mt-2 flex flex-wrap items-center gap-2"
             onSubmit={async (event) => {
                 event.preventDefault();

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\ContentReport;
 use App\Models\Friendship;
 use App\Models\PostComment;
@@ -31,9 +32,45 @@ it('sends post comment and reaction notifications that open the original discuss
 
     $this->actingAs($owner)->getJson(route('notifications.counts'))->assertOk()->assertJsonPath('notifications', 2);
     $this->get($link)->assertInertia(fn (Assert $page) => $page
+        ->where('profile.postCount', 41)
+        ->has('profile.posts', 40)
         ->where('profile.posts.0.id', $post->id)
         ->where('profile.posts.0.focused', true)
         ->where('profile.posts.0.discussion.thread.items.0.body', 'Great update.'));
+});
+
+it('refreshes only the signed-in owners feed or profile updates after publication', function () {
+    [$owner, $viewer] = User::factory()->count(2)->create();
+    $post = SocialPost::factory()->for($owner, 'author')->create(['visibility' => 'private']);
+    $this->actingAs($owner);
+    $headers = [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request()),
+        'X-Akonni-Post-User' => (string) $owner->id,
+    ];
+    $home = route('dashboard', $owner->currentTeam->slug);
+    $profile = route('profiles.show', $owner->username);
+
+    $this->get($home, [...$headers, 'X-Inertia-Partial-Component' => 'dashboard', 'X-Inertia-Partial-Data' => 'activity'])
+        ->assertOk()->assertJsonCount(1, 'props.activity')->assertJsonPath('props.activity.0.id', $post->id)
+        ->assertJsonMissingPath('props.slamBookSuggestion')->assertJsonMissingPath('props.onlineFriends');
+    $this->get($profile, [...$headers, 'X-Inertia-Partial-Component' => 'profiles/show', 'X-Inertia-Partial-Data' => 'profile.posts,profile.postCount'])
+        ->assertOk()->assertJsonCount(1, 'props.profile.posts')->assertJsonPath('props.profile.posts.0.id', $post->id)
+        ->assertJsonPath('props.profile.postCount', 1)->assertJsonMissingPath('props.profile.soundtrack')
+        ->assertJsonMissingPath('props.profile.cover');
+    $this->actingAs($viewer)->get($profile, $headers)->assertForbidden()->assertHeader('X-Akonni-Account-Changed', '1');
+    $this->get(route('dashboard', $viewer->currentTeam->slug), $headers)->assertForbidden();
+});
+
+it('does not expose a private or deleted post through a focused profile URL', function () {
+    [$owner, $viewer] = User::factory()->count(2)->create();
+    $post = SocialPost::factory()->for($owner, 'author')->create(['visibility' => 'private']);
+    $link = route('profiles.show', ['user' => $owner->username, 'post' => $post->id]);
+    $this->actingAs($viewer)->get($link)->assertInertia(fn (Assert $page) => $page
+        ->has('profile.posts', 0)->where('profile.postCount', 0));
+    $post->delete();
+    $this->actingAs($owner)->get($link)->assertInertia(fn (Assert $page) => $page
+        ->has('profile.posts', 0)->where('profile.postCount', 0));
 });
 
 it('skips post notifications from the owner and from members hidden by privacy rules', function () {

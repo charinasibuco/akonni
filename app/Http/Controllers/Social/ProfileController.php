@@ -42,7 +42,10 @@ class ProfileController extends Controller
 
         $isOwner = $viewer?->is($user) ?? false;
         $previewing = $request->routeIs('profiles.preview');
-        if ($viewer && $request->isMethod('GET') && ! $previewing && ! $request->prefetch()) {
+        $updatesOnly = $isOwner && $request->hasHeader('X-Akonni-Post-User')
+            && $request->header('X-Inertia-Partial-Component') === 'profiles/show'
+            && $request->header('X-Inertia-Partial-Data') === 'profile.posts,profile.postCount';
+        if (! $updatesOnly && $viewer && $request->isMethod('GET') && ! $previewing && ! $request->prefetch()) {
             $activeUser = $isOwner ? $user : $viewer;
             $activeUser->forceFill(['last_active_at' => now()])->save();
 
@@ -61,15 +64,17 @@ class ProfileController extends Controller
             : null;
         $isFriend = $relationship?->status === 'accepted';
         $focusedPostId = $request->integer('post');
-        $posts = $discussions->posts()
+        $visiblePosts = $discussions->posts()
             ->with('author:id,name,username,avatar_path')
             ->where(fn ($query) => $query
                 ->where('user_id', $user->id)
-                ->orWhere('profile_user_id', $user->id))
+                ->orWhere('profile_user_id', $user->id));
+        $posts = (clone $visiblePosts)
             ->when($focusedPostId > 0, fn ($query) => $query->orderByRaw('CASE WHEN social_posts.id = ? THEN 0 ELSE 1 END', [$focusedPostId]))
             ->latest('id')
             ->limit(40)
             ->get();
+        $postCount = $posts->count() < 40 ? $posts->count() : $visiblePosts->count();
         $discussions->load($posts);
         $posts = $posts
             ->map(fn (SocialPost $post): array => [
@@ -91,6 +96,10 @@ class ProfileController extends Controller
                 ],
             ])
             ->values();
+
+        if ($updatesOnly) {
+            return Inertia::render('profiles/show', ['profile' => compact('posts', 'postCount')]);
+        }
 
         $bulletins = Bulletin::query()
             ->where('user_id', $user->id)
@@ -211,6 +220,7 @@ class ProfileController extends Controller
                 'online' => $user->show_online_status
                     && ($isOwner || $user->last_active_at?->greaterThan(now()->subMinutes(5))),
                 'posts' => $posts,
+                'postCount' => $postCount,
                 'bulletins' => $bulletins,
                 'testimonials' => $testimonials,
                 'albums' => $albums,

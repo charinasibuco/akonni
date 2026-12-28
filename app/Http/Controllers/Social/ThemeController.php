@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Social;
 use App\Http\Controllers\Controller;
 use App\Models\ProfileTheme;
 use App\Models\ProfileThemePreset;
+use App\Services\ImageLifecycle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -55,36 +55,44 @@ class ThemeController extends Controller
         $styles = $this->normalizeStyles($validated['styles']);
         $activate = $request->boolean('activate', true);
         $previous = $theme?->styles['wallpaper_url'] ?? null;
+        $themeId = $theme?->id;
         $url = $request->boolean('remove_wallpaper') ? null : $previous;
 
-        if ($request->hasFile('wallpaper')) {
-            $path = $request->file('wallpaper')->store('profiles/wallpapers');
-            if (! $path) {
-                throw ValidationException::withMessages(['wallpaper' => 'Could not store the wallpaper. Please try again.']);
-            }
-            $url = route('media.wallpaper', basename($path), false);
-        }
-        if ($url) {
-            $styles['wallpaper_url'] = $url;
-        }
         try {
-            DB::transaction(function () use ($request, $theme, $validated, $styles, $activate): void {
-                $active = $activate || $theme?->is_active;
+            if ($request->hasFile('wallpaper')) {
+                $file = $request->file('wallpaper');
+                $path = 'profiles/wallpapers/'.$file->hashName();
+                ImageLifecycle::write($path, $file->get());
+                $url = route('media.wallpaper', basename($path), false);
+            }
+            if ($url) {
+                $styles['wallpaper_url'] = $url;
+            }
+            DB::transaction(function () use ($request, $theme, $validated, $styles, $activate, $previous, &$themeId): void {
+                $record = $theme
+                    ? $request->user()->profileThemes()->lockForUpdate()->findOrFail($theme->id)
+                    : $request->user()->profileThemes()->make();
+                if (($record->styles['wallpaper_url'] ?? null) !== $previous) {
+                    throw ValidationException::withMessages(['wallpaper' => 'The wallpaper changed. Reopen the theme and try again.']);
+                }
+                $active = $activate || $record->is_active;
                 if ($activate) {
                     $request->user()->profileThemes()->where('is_active', true)->when($theme, fn ($query) => $query->whereKeyNot($theme->id))->update(['is_active' => false]);
                 }
-                $record = $theme ?? $request->user()->profileThemes()->make();
-                $record->fill(['name' => $validated['name'], 'styles' => $styles, 'is_active' => $active])->saveOrFail();
+                if (! $record->fill(['name' => $validated['name'], 'styles' => $styles, 'is_active' => $active])->save()) {
+                    throw new \RuntimeException('The theme could not be saved.');
+                }
+                $themeId = $record->id;
             });
         } catch (\Throwable $error) {
             if (isset($path)) {
-                Storage::disk()->delete($path);
+                ImageLifecycle::release([$path], themeId: $themeId);
             }
             throw $error;
         }
 
         if ($previous && $previous !== $url) {
-            Storage::disk()->delete('profiles/wallpapers/'.basename($previous));
+            DB::afterCommit(fn () => ImageLifecycle::release(['profiles/wallpapers/'.basename($previous)], themeId: $themeId));
         }
 
         return to_route('profile-themes.edit');
@@ -155,10 +163,12 @@ class ThemeController extends Controller
     {
         abort_unless($profileTheme->user_id === $request->user()->id, 403);
 
-        $profileTheme->delete();
-        if ($url = $profileTheme->styles['wallpaper_url'] ?? null) {
-            Storage::disk()->delete('profiles/wallpapers/'.basename($url));
-        }
+        DB::transaction(function () use ($request, $profileTheme): void {
+            $current = $request->user()->profileThemes()->lockForUpdate()->findOrFail($profileTheme->id);
+            if ($current->delete() && ($url = $current->styles['wallpaper_url'] ?? null)) {
+                DB::afterCommit(fn () => ImageLifecycle::release(['profiles/wallpapers/'.basename($url)], themeId: $current->id));
+            }
+        });
 
         return to_route('profile-themes.edit');
     }

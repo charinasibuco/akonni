@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\HandleClosedRegistration;
 use App\Http\Middleware\ThrottleFortifyAbuse;
 use App\Http\Middleware\VerifyTurnstile;
 use Laravel\Fortify\Features;
@@ -105,6 +106,7 @@ return [
 
     'middleware' => [
         'web',
+        HandleClosedRegistration::class,
         ThrottleFortifyAbuse::class,
         VerifyTurnstile::class,
     ],
@@ -148,6 +150,8 @@ return [
     | these features, or you can even remove all of these if you need to.
     |
     */
+
+    'registration_enabled' => filter_var(env('AKONNI_REGISTRATION_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
 
     'features' => [
         Features::registration(),

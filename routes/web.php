@@ -105,6 +105,10 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/posts', [PostController::class, 'store'])
         ->middleware('throttle:30,1')
         ->name('posts.store');
+    Route::get('/posts/submissions/{submission}', [PostController::class, 'submission'])
+        ->middleware('throttle:30,1')->whereUuid('submission')->name('posts.submissions.show');
+    Route::post('/posts/submissions/{submission}/cancel', [PostController::class, 'cancelSubmission'])
+        ->middleware('throttle:30,1')->whereUuid('submission')->name('posts.submissions.cancel');
     Route::patch('/posts/{socialPost}', [PostController::class, 'update'])->name('posts.update');
     Route::delete('/posts/{socialPost}', [PostController::class, 'destroy'])->name('posts.destroy');
     Route::prefix('posts/{socialPost}')->name('posts.')->middleware('throttle:60,1')->group(function () {

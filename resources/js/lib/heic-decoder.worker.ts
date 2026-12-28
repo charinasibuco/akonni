@@ -1,15 +1,17 @@
 import initialize from 'libheif-js/libheif-wasm/libheif-bundle.mjs';
 
 export type HeicDecoderResult = ImageBitmap | ImageData | 'decoding' | null;
+type HeicRequest = File | { file: File; maxPixels: number; maxEdge: number };
 
 self.addEventListener(
     'message',
-    async ({ data }: MessageEvent<File>) => {
+    async ({ data }: MessageEvent<HeicRequest>) => {
         try {
             const { HeifDecoder } = await initialize();
             self.postMessage('decoding');
+            const file = data instanceof File ? data : data.file;
             const images = new HeifDecoder().decode(
-                new Uint8Array(await data.arrayBuffer()),
+                new Uint8Array(await file.arrayBuffer()),
             );
             const primary =
                 images.find((image) => image.is_primary()) ?? images[0];
@@ -17,7 +19,14 @@ self.addEventListener(
 
             const width = primary.get_width();
             const height = primary.get_height();
-            if (width < 1 || height < 1 || width * height > 50_000_000) {
+            const maxPixels =
+                data instanceof File ? 50_000_000 : data.maxPixels;
+            if (
+                width < 1 ||
+                height < 1 ||
+                width * height > maxPixels ||
+                (!(data instanceof File) && Math.max(width, height) > 8192)
+            ) {
                 throw new Error('Unsupported HEIC dimensions');
             }
 
@@ -29,7 +38,8 @@ self.addEventListener(
             });
             const scale = Math.min(
                 1,
-                8192 / Math.max(width, height),
+                (data instanceof File ? 8192 : data.maxEdge) /
+                    Math.max(width, height),
                 Math.sqrt(12_000_000 / (width * height)),
             );
             const resizeWidth = Math.max(1, Math.round(width * scale));

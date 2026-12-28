@@ -5,20 +5,23 @@ import { cn } from '@/lib/utils';
 export function PhotoThumbnail({
     file,
     image = file,
+    showImage = true,
     className,
 }: {
     file: File;
     image?: Blob;
+    showImage?: boolean;
     className?: string;
 }) {
     const [preview, setPreview] = useState<{ image: Blob; url: string }>();
     const [failedUrl, setFailedUrl] = useState('');
 
     useEffect(() => {
+        if (!showImage) return;
         const url = URL.createObjectURL(image);
         setPreview({ image, url });
         return () => URL.revokeObjectURL(url);
-    }, [image]);
+    }, [image, showImage]);
 
     return (
         <span
@@ -28,9 +31,13 @@ export function PhotoThumbnail({
             )}
             title={file.name}
         >
-            {preview?.image === image && preview.url !== failedUrl ? (
+            {showImage &&
+            preview?.image === image &&
+            preview.url !== failedUrl ? (
                 <img
                     src={preview.url}
+                    loading="lazy"
+                    decoding="async"
                     alt={file.name}
                     className="absolute inset-0 size-full object-contain"
                     onError={() => setFailedUrl(preview.url)}

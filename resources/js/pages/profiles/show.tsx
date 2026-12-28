@@ -48,6 +48,7 @@ type ProfileData = ProfileIdentity & {
     location: string | null;
     cover: Cover;
     isPrivate: boolean;
+    postCount: number;
     posts: {
         id: number;
         focused: boolean;
@@ -160,14 +161,50 @@ export default function Profile({
         ? approvedTestimonialsCount + pendingTestimonialsCount
         : approvedTestimonialsCount;
     const focusedPostId = profile.posts.find((post) => post.focused)?.id;
+    const requestedPost = new URLSearchParams(
+        page.url.split('?')[1]?.split('#')[0],
+    ).get('post');
+    const unavailablePost = !!requestedPost && !focusedPostId;
     useEffect(() => {
-        if (focusedPostId) {
-            setActiveTab('updates');
-            document.getElementById(`post-${focusedPostId}`)?.scrollIntoView({
-                block: 'start',
+        if (!focusedPostId && !unavailablePost) return;
+        setActiveTab('updates');
+        setSectionHash(
+            focusedPostId ? `#post-${focusedPostId}` : '#profile-updates',
+        );
+        // Wait for the selected tab to render and for Inertia to restore its scroll region.
+        let frame = requestAnimationFrame(() => {
+            frame = requestAnimationFrame(() => {
+                const target = document.getElementById(
+                    focusedPostId
+                        ? `post-${focusedPostId}`
+                        : 'post-unavailable',
+                );
+                target?.scrollIntoView({ block: 'start', behavior: 'instant' });
+                if (
+                    !target ||
+                    !focusedPostId ||
+                    window.matchMedia('(prefers-reduced-motion: reduce)')
+                        .matches
+                )
+                    return;
+                target.animate?.(
+                    [
+                        {
+                            outline:
+                                '3px solid var(--myvibe-focus-ring, #7354b8)',
+                            outlineOffset: '3px',
+                        },
+                        {
+                            outline: '3px solid transparent',
+                            outlineOffset: '3px',
+                        },
+                    ],
+                    { duration: 1500, easing: 'ease-out' },
+                );
             });
-        }
-    }, [focusedPostId]);
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [focusedPostId, unavailablePost, page.url]);
     useEffect(() => {
         function syncTabFromHash() {
             const hash = window.location.hash;
@@ -194,6 +231,7 @@ export default function Profile({
         if (
             (!mobile && selectedSection !== 'slam-book') ||
             !sectionHash ||
+            sectionHash.startsWith('#post-') ||
             sectionHash === '#profile-top'
         )
             return;
@@ -376,7 +414,7 @@ export default function Profile({
                                     <span>
                                         Updates{' '}
                                         {(!mobile || !slamBook) &&
-                                            `(${profile.posts.length})`}
+                                            `(${profile.postCount})`}
                                     </span>
                                 </button>
                                 <button
@@ -446,6 +484,16 @@ export default function Profile({
                                     }}
                                     isOwner={isOwner}
                                 />
+                            )}
+                            {activeTab === 'updates' && unavailablePost && (
+                                <p
+                                    id="post-unavailable"
+                                    role="status"
+                                    className="myvibe-panel rounded-2xl p-4"
+                                >
+                                    This post is no longer available or you
+                                    don’t have permission to view it.
+                                </p>
                             )}
                             {activeTab === 'updates' &&
                                 !profile.posts.length && (

@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Services\AvatarVariants;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 
 test('profile page is displayed', function () {
@@ -170,7 +171,8 @@ test('deleting an account removes its uploaded profile media', function () {
     }
 });
 
-test('account deletion stops if stored media cannot be erased', function () {
+test('a failed media cleanup is reported after account deletion commits', function () {
+    Exceptions::fake();
     $user = User::factory()->create();
     $avatarPath = 'profiles/avatars/avatar.webp';
     $user->forceFill(['avatar_path' => $avatarPath])->save();
@@ -183,10 +185,11 @@ test('account deletion stops if stored media cannot be erased', function () {
 
     $this->actingAs($user)
         ->delete(route('profile.destroy'), ['password' => 'password'])
-        ->assertServerError();
+        ->assertRedirect(route('home'));
 
-    $this->assertAuthenticatedAs($user);
-    expect($user->fresh())->not->toBeNull();
+    $this->assertGuest();
+    expect($user->fresh())->toBeNull();
+    Exceptions::assertReported(fn (RuntimeException $error) => $error->getMessage() === 'Unreferenced image cleanup failed.');
 });
 
 test('correct password must be provided to delete account', function () {

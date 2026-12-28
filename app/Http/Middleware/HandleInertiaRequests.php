@@ -6,6 +6,7 @@ use App\Services\FriendDirectory;
 use Closure;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Laravel\Fortify\Features;
 use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
@@ -18,9 +19,10 @@ class HandleInertiaRequests extends Middleware
         $expectedUser = match (true) {
             $request->routeIs('messages.index', 'messages.show', 'notifications.counts', 'friends.presence') => $request->header('X-Akonni-Poll-User'),
             $request->routeIs('messages.store', 'messages.update', 'messages.destroy', 'messages.react') => $request->header('X-Akonni-Message-User'),
+            $request->routeIs('dashboard', 'profiles.show') => $request->header('X-Akonni-Post-User'),
             default => null,
         };
-        if ($expectedUser !== null && (string) $request->user()->id !== $expectedUser) {
+        if ($expectedUser !== null && (string) $request->user()?->id !== $expectedUser) {
             return response()->json(['message' => 'Account changed.'], 403)
                 ->header('X-Akonni-Account-Changed', '1');
         }
@@ -83,6 +85,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'canRegister' => config('fortify.registration_enabled') && Features::enabled(Features::registration()),
             'photoLimits' => [
                 'profile' => min(5 * 1024 * 1024, $photoLimit),
                 'attachment' => min(2 * 1024 * 1024, $photoLimit),

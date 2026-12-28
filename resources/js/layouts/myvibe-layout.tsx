@@ -1,6 +1,7 @@
 import { edit as socialProfileEdit } from '@/routes/profile-settings';
 import { index as musicIndex } from '@/routes/music';
 import MemberAvatar from '@/components/member-avatar';
+import { PostUploadProvider } from '@/components/post-upload-provider';
 import { index as friendsIndex } from '@/routes/friends';
 import MessageSoundSwitch from '@/components/message-sound-switch';
 import { Link, usePage } from '@inertiajs/react';
@@ -34,7 +35,7 @@ import { useInitials } from '@/hooks/use-initials';
 import { useProfilePreview } from '@/hooks/use-profile-preview';
 import { useProfileMotion } from '@/hooks/use-profile-motion';
 import { backgroundMotion, getProfileThemeStyle } from '@/lib/profile-theme';
-import { dashboard, login, logout } from '@/routes';
+import { dashboard, login, logout, register } from '@/routes';
 import { index as albumsIndex } from '@/routes/albums';
 import { index as messagesIndex } from '@/routes/messages';
 import { index as notificationsIndex } from '@/routes/notifications';
@@ -360,12 +361,14 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                             >
                                 Sign in
                             </Link>
-                            <Link
-                                href="/register"
-                                className="rounded-full bg-[#ffcf70] px-4 py-2 text-sm font-bold text-[#292550]"
-                            >
-                                Join AkonNi
-                            </Link>
+                            {page.props.canRegister && (
+                                <Link
+                                    href={register()}
+                                    className="rounded-full bg-[#ffcf70] px-4 py-2 text-sm font-bold text-[#292550]"
+                                >
+                                    Join AkonNi
+                                </Link>
+                            )}
                         </div>
                     )}
                     {user && <MessageSoundSwitch compact />}
@@ -579,7 +582,13 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
     );
 
     return (
-        <>
+        <PostUploadProvider
+            key={user?.id}
+            theme={theme}
+            userId={user?.id ?? 0}
+            username={user?.username ?? ''}
+            activity={activity}
+        >
             {verifying && (
                 <main role="status" className="p-6 text-center">
                     {sessionIssue === 'checking'
@@ -588,6 +597,6 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                 </main>
             )}
             {layout}
-        </>
+        </PostUploadProvider>
     );
 }

@@ -60,7 +60,7 @@ function layoutKeys(page) {
         content.key,
         'The sidebar and polling provider must have distinct sibling keys',
     );
-    return { sidebar: sidebar.key, provider: content.key };
+    return { sidebar: sidebar.key, provider: content.key, uploads: layout.key };
 }
 
 void test('member navigation replaces the sidebar while retaining the signed-in polling context', () => {
@@ -80,6 +80,8 @@ void test('member navigation replaces the sidebar while retaining the signed-in 
             isOwner: false,
         },
     });
+    assert.equal(home.uploads, '1');
+    assert.equal(home.uploads, member.uploads);
     assert.notEqual(member.sidebar, home.sidebar);
     assert.equal(member.provider, home.provider);
 });
@@ -101,6 +103,7 @@ void test('the polling context resets on account change even when viewing the sa
         ...page,
         props: { ...page.props, auth: { user: { id: 3 } } },
     });
+    assert.notEqual(first.uploads, second.uploads);
     assert.equal(first.sidebar, second.sidebar);
     assert.notEqual(first.provider, second.provider);
 });

@@ -1302,6 +1302,39 @@ html:has(.myvibe-site-header) {
     container-type: inline-size;
 }
 
+.post-upload-progress {
+    --upload-fill: linear-gradient(
+        90deg,
+        var(--myvibe-primary-color, #514a88),
+        var(--myvibe-accent-color, #c02b71)
+    );
+    accent-color: var(--myvibe-primary-color, #514a88);
+    overflow: hidden;
+    border: 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+@media (forced-colors: none) {
+    .post-upload-progress[value] {
+        appearance: none;
+    }
+
+    .post-upload-progress::-webkit-progress-bar {
+        background: transparent;
+    }
+
+    .post-upload-progress::-webkit-progress-value {
+        border-radius: inherit;
+        background: var(--upload-fill);
+    }
+
+    .post-upload-progress::-moz-progress-bar {
+        border-radius: inherit;
+        background: var(--upload-fill);
+    }
+}
+
 @container (width < 20rem) {
     .post-composer-actions > button[type='submit'] {
         width: 100%;
@@ -2926,6 +2959,10 @@ html:has(.myvibe-site-header) {
     display: grid;
     align-content: start;
     gap: 1rem;
+}
+
+.myvibe-profile-activity [id^='post-'] {
+    scroll-margin-top: 1rem;
 }
 
 .myvibe-profile-canvas [id^='profile-'],

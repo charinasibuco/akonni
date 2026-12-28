@@ -6,9 +6,13 @@ use App\Enums\TeamRole;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -17,6 +21,95 @@ class RegistrationTest extends TestCase
     use RefreshDatabase;
 
     private const TURNSTILE_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+
+    public function test_registration_links_follow_the_flag_on_home_and_login(): void
+    {
+        foreach ([false, true] as $enabled) {
+            config(['fortify.registration_enabled' => $enabled]);
+
+            foreach (['home', 'login'] as $route) {
+                $this->get(route($route))->assertOk()
+                    ->assertInertia(fn (Assert $page) => $page->where('canRegister', $enabled));
+            }
+        }
+    }
+
+    public function test_closed_registration_shows_the_notice_and_keeps_the_invitation_for_login(): void
+    {
+        config(['fortify.registration_enabled' => false]);
+        $invitation = TeamInvitation::factory()->create();
+
+        $this->get(route('register', ['invitation' => $invitation->code]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('auth/registration-closed')
+                ->where('canRegister', false)
+                ->where('teamInvitation.code', $invitation->code)
+                ->missing('teamInvitation.teamName')
+                ->missing('ageGateCountries')
+                ->missing('turnstileSiteKey'));
+    }
+
+    public function test_closed_registration_rejects_direct_and_invited_posts_before_turnstile(): void
+    {
+        config([
+            'fortify.registration_enabled' => false,
+            'services.turnstile.site_key' => 'test-site-key',
+            'services.turnstile.secret' => 'test-secret-key',
+        ]);
+        Http::fake();
+        $invitation = TeamInvitation::factory()->create();
+        $users = User::count();
+        $teams = Team::count();
+        $details = [
+            'name' => 'Test User',
+            'email' => $invitation->email,
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'country_code' => 'FR',
+            'date_of_birth' => '2000-01-01',
+            'age_attestation' => '1',
+            'cf-turnstile-response' => 'valid-turnstile-token',
+        ];
+
+        $this->post(route('register.store'), $details)->assertForbidden()
+            ->assertInertia(fn (Assert $page) => $page->component('auth/registration-closed'));
+        $this->postJson(route('register.store', ['invitation' => $invitation->code]), $details)
+            ->assertForbidden()->assertJsonPath('message', 'Registration is temporarily closed.');
+        $this->post(route('invitations.accept', $invitation))->assertRedirect(route('login'));
+
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', $users);
+        $this->assertDatabaseCount('teams', $teams);
+        $this->assertNull($invitation->fresh()->accepted_at);
+        Http::assertNothingSent();
+    }
+
+    public function test_existing_accounts_can_log_in_verify_email_log_out_and_request_a_reset_while_closed(): void
+    {
+        config([
+            'fortify.registration_enabled' => false,
+            'services.turnstile.site_key' => null,
+            'services.turnstile.secret' => null,
+        ]);
+        Notification::fake();
+        $user = User::factory()->unverified()->create();
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])->assertRedirect();
+        $this->assertAuthenticatedAs($user);
+        $this->postJson(route('verification.send'))->assertAccepted();
+        Notification::assertSentTo($user, VerifyEmail::class);
+        $this->get(URL::temporarySignedRoute('verification.verify', now()->addMinutes(10), [
+            'id' => $user->id,
+            'hash' => sha1($user->email),
+        ]))->assertRedirect();
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+
+        $this->post(route('logout'))->assertRedirect();
+        $this->assertGuest();
+        $this->post(route('password.email'), ['email' => $user->email])->assertRedirect();
+        Notification::assertSentTo($user, ResetPassword::class);
+    }
 
     public function test_registration_screen_can_be_rendered()
     {

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\ProfileBio;
 use App\Services\AvatarVariants;
+use App\Services\ImageLifecycle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -239,7 +240,9 @@ class ProfileSettingsController extends Controller
                 return $previous;
             });
         } catch (Throwable $exception) {
-            Storage::disk()->delete(array_values($stored));
+            // A failed acknowledgement can follow a successful commit. Check the
+            // locked writer record before releasing any newly uploaded files.
+            ImageLifecycle::release(array_values($stored), userId: $user->id);
             if ($exception instanceof \ValueError) {
                 report($exception);
 
@@ -250,6 +253,6 @@ class ProfileSettingsController extends Controller
             throw $exception;
         }
 
-        Storage::disk()->delete($previous);
+        DB::afterCommit(fn () => ImageLifecycle::release($previous, userId: $user->id));
     }
 }

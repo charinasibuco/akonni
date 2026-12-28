@@ -122,7 +122,12 @@ export default function Messages({
     return (
         <>
             <Head title={contact ? contact.name + ' · Messages' : 'Messages'} />
-            <div className="message-workspace grid min-w-0 grid-cols-1 grid-rows-1 gap-4 lg:grid-cols-[minmax(16rem,34%)_minmax(0,1fr)]">
+            <div
+                data-unsaved-draft={
+                    Object.values(drafts).some(Boolean) || undefined
+                }
+                className="message-workspace grid min-w-0 grid-cols-1 grid-rows-1 gap-4 lg:grid-cols-[minmax(16rem,34%)_minmax(0,1fr)]"
+            >
                 <section
                     aria-label="Inbox"
                     className={

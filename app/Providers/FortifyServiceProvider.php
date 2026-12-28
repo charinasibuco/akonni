@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Inertia\Response;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Contracts\FailedPasswordResetResponse as FailedPasswordResetResponseContract;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
@@ -84,18 +85,25 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureViews(): void
     {
-        Fortify::registerView(fn (Request $request) => Inertia::render('auth/register', [
-            'teamInvitation' => $this->teamInvitation($request),
-            'ageGateCountries' => array_map(static fn (array $country): array => [
-                ...$country,
-                'latest_birth_date' => today()->subYears($country['minimum_age'])->toDateString(),
-            ], config('age_gate.countries')),
-            'turnstileSiteKey' => config('services.turnstile.site_key'),
-        ]));
+        Fortify::registerView(function (Request $request): Response {
+            $invitation = $this->teamInvitation($request);
+
+            if (! config('fortify.registration_enabled')) {
+                return Inertia::render('auth/registration-closed', ['teamInvitation' => $invitation]);
+            }
+
+            return Inertia::render('auth/register', [
+                'teamInvitation' => $invitation,
+                'ageGateCountries' => array_map(static fn (array $country): array => [
+                    ...$country,
+                    'latest_birth_date' => today()->subYears($country['minimum_age'])->toDateString(),
+                ], config('age_gate.countries')),
+                'turnstileSiteKey' => config('services.turnstile.site_key'),
+            ]);
+        });
 
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
-            'canRegister' => Features::enabled(Features::registration()),
             'status' => $request->session()->get('status'),
             'teamInvitation' => $this->teamInvitation($request),
             'turnstileSiteKey' => config('services.turnstile.site_key'),

@@ -845,6 +845,7 @@ function PersonalQuestion({
             )}
             {editing && (
                 <form
+                    data-unsaved-draft={form.isDirty || undefined}
                     className="mt-2 grid gap-2"
                     onSubmit={(event) => {
                         event.preventDefault();

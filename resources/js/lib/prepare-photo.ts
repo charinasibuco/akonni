@@ -1,4 +1,5 @@
 import type { HeicDecoderResult } from './heic-decoder.worker';
+import { encodePhoto as encode } from './photo-canvas';
 
 const mebibyte = 1024 * 1024;
 export const photoAccept =
@@ -20,32 +21,12 @@ export type PhotoPreparationUpdate = {
 };
 type ReportPreparation = (update: PhotoPreparationUpdate) => void;
 
-function encode(canvas: HTMLCanvasElement, type: string, quality: number) {
-    return new Promise<Blob | null>((resolve, reject) => {
-        const timer = setTimeout(
-            () =>
-                reject(
-                    new Error(
-                        'The photo took too long to prepare. Try again or choose a smaller copy.',
-                    ),
-                ),
-            30_000,
-        );
-        canvas.toBlob(
-            (blob) => {
-                clearTimeout(timer);
-                resolve(blob);
-            },
-            type,
-            quality,
-        );
-    });
-}
-
-async function decodeHeic(
+export async function decodeHeic(
     file: File,
     report?: ReportPreparation,
+    options?: { signal: AbortSignal; maxPixels: number; maxEdge: number },
 ): Promise<ImageBitmap | ImageData> {
+    options?.signal.throwIfAborted();
     report?.({ message: 'Loading HEIC converter…' });
     const worker = new Worker(
         new URL('./heic-decoder.worker.ts', import.meta.url),
@@ -54,9 +35,12 @@ async function decodeHeic(
         },
     );
     let timeout: ReturnType<typeof setTimeout> | undefined;
+    let cancel: (() => void) | undefined;
 
     try {
         return await new Promise<ImageBitmap | ImageData>((resolve, reject) => {
+            cancel = () => reject(options?.signal.reason);
+            options?.signal.addEventListener('abort', cancel, { once: true });
             const fail = () =>
                 reject(
                     new Error(
@@ -80,10 +64,20 @@ async function decodeHeic(
                     ),
                 30_000,
             );
-            worker.postMessage(file);
+            worker.postMessage(
+                options
+                    ? {
+                          file,
+                          maxPixels: options.maxPixels,
+                          maxEdge: options.maxEdge,
+                      }
+                    : file,
+            );
         });
     } finally {
         clearTimeout(timeout);
+        if (cancel) options?.signal.removeEventListener('abort', cancel);
+        worker.onmessage = null;
         worker.terminate();
     }
 }

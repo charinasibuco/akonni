@@ -123,6 +123,8 @@ void test('sign-out stops reads and same-account sign-in keeps the expired compo
     const transport = accountChannels();
     const { activity, advance, event, stop } = browser(t, transport);
     const visit = accountTab(t);
+    let signOuts = 0;
+    const unsubscribe = activity.subscribeSignOut(() => signOuts++);
     const router = messageRouter();
     const poll = startMessagePolling(activity, router, true, () => false);
     visit(1, 'initial');
@@ -135,6 +137,8 @@ void test('sign-out stops reads and same-account sign-in keeps the expired compo
     event('click');
     await advance(idleAfter);
     assert.deepEqual(transport.messages, [1, null, 1]);
+    assert.equal(signOuts, 1);
+    unsubscribe();
     assert.equal(activity.getSessionIssue(), 'expired');
     assert.equal(router.requests.length, 1);
     poll.stop();

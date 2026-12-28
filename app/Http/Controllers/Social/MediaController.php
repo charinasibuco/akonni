@@ -34,7 +34,12 @@ class MediaController extends Controller
 
         $path = $socialPost->imagePaths()[$index] ?? null;
         if ($path && $request->boolean('thumbnail')) {
-            $path = $socialPost->photo_details[$index]['thumbnail'] ?? $path;
+            $thumbnail = $socialPost->photo_details[$index]['thumbnail'] ?? null;
+            if (is_string($thumbnail) && str_starts_with($thumbnail, $path.'.preview.')
+                && str_ends_with($thumbnail, '.webp') && ! str_contains(substr($thumbnail, strlen($path)), '/')
+                && Storage::disk()->exists($thumbnail)) {
+                return $this->fileResponse($thumbnail, verified: true);
+            }
         }
 
         return $this->discussionImage($path);
@@ -148,10 +153,10 @@ class MediaController extends Controller
     /**
      * @param  array<string, string>  $headers
      */
-    private function fileResponse(string $path, array $headers = []): StreamedResponse
+    private function fileResponse(string $path, array $headers = [], bool $verified = false): StreamedResponse
     {
         $disk = Storage::disk();
-        abort_unless($disk->exists($path), 404);
+        abort_unless($verified || $disk->exists($path), 404);
 
         return $disk->response($path, headers: [
             'Cache-Control' => 'private, no-store',

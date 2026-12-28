@@ -6,17 +6,24 @@ import { Pencil } from 'lucide-react';
 export function PostPhotoPreview({
     file,
     image,
+    showImage,
     remove,
     edit,
 }: {
     file: File;
     image?: Blob;
+    showImage?: boolean;
     remove?: () => void;
     edit?: () => void;
 }) {
     return (
         <li className="relative size-20 shrink-0 overflow-hidden rounded-lg">
-            <PhotoThumbnail file={file} image={image} className="size-20" />
+            <PhotoThumbnail
+                file={file}
+                image={image}
+                showImage={showImage}
+                className="size-20"
+            />
             {(edit || remove) && (
                 <>
                     {edit && (
