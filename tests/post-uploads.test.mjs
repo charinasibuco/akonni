@@ -22,6 +22,8 @@ const { selectPostPhotos } =
     await import('../resources/js/lib/post-selection.ts');
 const { PostUploadManager } =
     await import('../resources/js/lib/post-uploads.ts');
+const { photoTooLarge } =
+    await import('../resources/js/lib/photo-optimizer.ts');
 const { postRequest } = await import('../resources/js/lib/post-request.ts');
 loader.deregister();
 
@@ -235,6 +237,42 @@ function processor(prepare) {
 const home = (id) => ({
     component: 'dashboard',
     props: { auth: { user: { id } } },
+});
+
+void test('photo three failure preserves all four photos and suggests recovery for the selected mode', async () => {
+    for (const [mode, advice] of [
+        ['post', /smaller copy/],
+        ['detail', /Standard quality/],
+        ['screenshot', /Standard for a PNG/],
+    ]) {
+        const original = {
+            ...draft('Keep this caption'),
+            images: ['a', 'b', 'c', 'd'].map((name) => jpeg(name + '.jpg')),
+            large: [],
+            visibility: 'private',
+            mode,
+        };
+        const manager = new PostUploadManager(
+            7,
+            async () => assert.fail('Unexpected publication'),
+            processor(async (_, { onProgress }) => {
+                onProgress({ index: 3, total: 4, stage: 'encoding' });
+                throw new Error(photoTooLarge);
+            }),
+        );
+        manager.enqueue(original);
+        await tick();
+        const job = manager.snapshot()[0];
+        assert.equal(job.state, 'failed');
+        assert.equal(job.sent, false);
+        assert.match(job.message, /Photo 3 of 4/);
+        assert.match(job.message, advice);
+        manager.requestRestore(job.id, home(7));
+        assert.deepEqual(
+            manager.restore(job.id, false, () => false),
+            original,
+        );
+    }
 });
 
 void test('one restore transfers the ordered original files and settings without sending a post', async () => {

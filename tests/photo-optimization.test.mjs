@@ -21,6 +21,8 @@ const loader = registerHooks({
         return next(specifier, context);
     },
 });
+const { optimizePhoto } =
+    await import('../resources/js/lib/photo-optimizer.ts');
 const { PhotoProcessor } =
     await import('../resources/js/lib/optimize-photos.ts');
 const { preparePhoto, preparePostPhotos } =
@@ -100,6 +102,33 @@ function gif() {
     );
 }
 
+function canvasBlob(type, width, height, size) {
+    if (type === 'image/jpeg')
+        return jpeg(width, height, false, size - jpeg(width, height).size);
+    const bytes = Buffer.alloc(size);
+    if (type === 'image/png') {
+        const header = Buffer.from(
+            '89504e470d0a1a0a0000000d494844520000000000000000080600000000000000',
+            'hex',
+        );
+        header.copy(bytes);
+        bytes.writeUInt32BE(width, 16);
+        bytes.writeUInt32BE(height, 20);
+        bytes.writeUInt32BE(size - 57, 33);
+        bytes.write('IDAT', 37);
+        bytes.write('IEND', size - 8);
+    } else {
+        bytes.write('RIFF', 0);
+        bytes.writeUInt32LE(size - 8, 4);
+        bytes.write('WEBPVP8 ', 8);
+        bytes.writeUInt32LE(size - 20, 16);
+        bytes.set([0x9d, 0x01, 0x2a], 23);
+        bytes.writeUInt16LE(width, 26);
+        bytes.writeUInt16LE(height, 28);
+    }
+    return new Blob([bytes], { type });
+}
+
 function fakeBrowser(t, sizes = []) {
     const draws = [];
     const encodes = [];
@@ -138,14 +167,21 @@ function fakeBrowser(t, sizes = []) {
                 width: 0,
                 height: 0,
                 getContext: () => ({
+                    canvas,
                     drawImage: (_, x, y, w, h) => draws.push([w, h]),
                 }),
                 toBlob: (done, type, quality) => {
                     encodes.push([type, quality]);
+                    const result = sizes.length ? sizes.shift() : 1234;
                     done(
-                        new Blob([new Uint8Array(sizes.shift() ?? 1234)], {
-                            type,
-                        }),
+                        typeof result === 'number'
+                            ? canvasBlob(
+                                  type,
+                                  canvas.width,
+                                  canvas.height,
+                                  result,
+                              )
+                            : result,
                     );
                 },
             };
@@ -365,10 +401,13 @@ void test('normalizes orientation before resizing and strips metadata by encodin
 });
 
 void test('tries a bounded quality and size fallback and never returns an oversized source', async (t) => {
-    const browser = fakeBrowser(
-        t,
-        [1100000, 1050000, 700000, 390000, 1100000, 1050000, 1100000, 1010000],
-    );
+    const browser = fakeBrowser(t, [
+        1100000,
+        1050000,
+        700000,
+        390000,
+        ...Array(7).fill(1000001),
+    ]);
     const processor = new PhotoProcessor(7);
     const [image] = await processor.prepare([jpeg(4000, 3000)], {
         feature: 'post',
@@ -382,11 +421,226 @@ void test('tries a bounded quality and size fallback and never returns an oversi
         processor.prepare([jpeg(4000, 3000)], { feature: 'post' }),
         /acceptable quality/,
     );
-    assert.equal(browser.encodes.length, 8);
+    assert.equal(browser.encodes.length, 11);
     assert.equal(browser.closed.length, 2);
     assert.ok(
         browser.canvases.every((canvas) => !canvas.width && !canvas.height),
     );
+});
+
+void test('four camera photos keep their first WebP encodes and original order', async (t) => {
+    const browser = fakeBrowser(t, [320000, 350000, 390000, 370000]);
+    const originals = [2400000, 2500000, 2600000, 2900000].map((size) =>
+        jpeg(4032, 3024, false, size),
+    );
+    const results = await new PhotoProcessor(7).prepare(originals, {
+        feature: 'post',
+    });
+    assert.deepEqual(
+        results.map((file) => file.size),
+        [320000, 350000, 390000, 370000],
+    );
+    assert.deepEqual(browser.encodes, Array(4).fill(['image/webp', 0.85]));
+    assert.deepEqual(browser.closed, originals);
+    assert.ok(
+        browser.canvases.every(
+            (canvas) => canvas.width === 0 && canvas.height === 0,
+        ),
+    );
+});
+
+void test('genuine oversized WebP gets bounded extra quality and dimension attempts', async (t) => {
+    const browser = fakeBrowser(t, [...Array(5).fill(1100000), 790000]);
+    const [image] = await new PhotoProcessor(7).prepare([jpeg(4032, 3024)], {
+        feature: 'post',
+        postMode: 'detail',
+    });
+    assert.deepEqual(
+        browser.encodes.map(([, quality]) => quality),
+        [0.9, 0.8, 0.9, 0.8, 0.75, 0.8],
+    );
+    assert.deepEqual(browser.draws, [
+        [2048, 1536],
+        [1638, 1229],
+        [1433, 1075],
+    ]);
+    assert.equal(image.type, 'image/webp');
+    assert.equal(image.size, 790000);
+});
+
+void test('opaque photos use verified JPEG when WebP is unavailable or mislabeled', async (t) => {
+    const pngFallback = canvasBlob('image/png', 1920, 1440, 3100000);
+    const wrongSignature = new Blob([png()], { type: 'image/webp' });
+    const browser = fakeBrowser(t, [
+        pngFallback,
+        520000,
+        450000,
+        null,
+        390000,
+        wrongSignature,
+        380000,
+    ]);
+    const files = [jpeg(4032, 3024), jpeg(4032, 3024), jpeg(4032, 3024)];
+    const results = await new PhotoProcessor(7).prepare(files, {
+        feature: 'post',
+    });
+    assert.deepEqual(
+        results.map((file) => file.type),
+        Array(3).fill('image/jpeg'),
+    );
+    assert.deepEqual(
+        results.map((file) => file.size),
+        [520000, 390000, 380000],
+    );
+    for (const file of results) {
+        assert.equal(file.name, 'test.jpg');
+        assert.equal((await inspectPhoto(file)).format, 'jpeg');
+    }
+    assert.deepEqual(
+        browser.encodes.map(([type]) => type),
+        [
+            'image/webp',
+            'image/jpeg',
+            'image/jpeg',
+            'image/webp',
+            'image/jpeg',
+            'image/webp',
+            'image/jpeg',
+        ],
+    );
+});
+
+void test('transparent photos and screenshots only retry PNG after oversized PNG output', async (t) => {
+    const original = new File(
+        [canvasBlob('image/png', 3200, 2400, 4200000)],
+        'screen.png',
+        { type: 'image/png' },
+    );
+    const browser = fakeBrowser(t, [
+        canvasBlob('image/png', 1920, 1440, 2000000),
+        1500000,
+        810000,
+        3800000,
+        2500000,
+        1300000,
+        780000,
+    ]);
+    const processor = new PhotoProcessor(7);
+    const [transparent] = await processor.prepare([original], {
+        feature: 'post',
+    });
+    const [screen] = await processor.prepare([original], {
+        feature: 'post',
+        postMode: 'screenshot',
+    });
+    assert.equal((await inspectPhoto(transparent)).transparent, true);
+    assert.equal((await inspectPhoto(screen)).transparent, true);
+    assert.deepEqual(browser.draws, [
+        [1920, 1440],
+        [1536, 1152],
+        [1344, 1008],
+        [2560, 1920],
+        [1920, 1440],
+        [1408, 1056],
+        [1024, 768],
+    ]);
+    assert.deepEqual(
+        browser.encodes.map(([type]) => type),
+        ['image/webp', ...Array(6).fill('image/png')],
+    );
+    assert.equal(screen.size, 780000);
+});
+
+void test('HEIC fallback checks decoded opacity in strips before permitting JPEG', async (t) => {
+    const browser = fakeBrowser(t, [null, 300000, null, 300000]);
+    const file = new File(
+        [Buffer.from('000000146674797068656963000000006d696631', 'hex')],
+        'sample.heic',
+        { type: 'image/heic' },
+    );
+    const info = await inspectPhoto(file);
+    for (const opaque of [true, false]) {
+        const reads = [];
+        const original = globalThis.document.createElement.bind(
+            globalThis.document,
+        );
+        const create = () => {
+            const canvas = original();
+            const context = canvas.getContext('2d');
+            context.getImageData = (_, y, width, height) => {
+                reads.push(height);
+                const data = new Uint8ClampedArray(width * height * 4).fill(
+                    255,
+                );
+                if (!opaque && y === 32) data[3] = 0;
+                return { data };
+            };
+            canvas.getContext = () => context;
+            return canvas;
+        };
+        const mock = t.mock.method(
+            globalThis.document,
+            'createElement',
+            create,
+        );
+        const result = await optimizePhoto(
+            {
+                file,
+                info,
+                policy: photoPolicy('post'),
+                decoded: { width: 128, height: 65, close() {} },
+            },
+            () => {},
+        );
+        mock.mock.restore();
+        assert.deepEqual(reads, opaque ? [32, 32, 1] : [32, 32]);
+        assert.equal(result.type, opaque ? 'image/jpeg' : 'image/png');
+    }
+    assert.ok(browser.canvases.every((canvas) => canvas.width === 0));
+});
+
+void test('an exhausted screenshot stays lossless and never upscales a small source', async (t) => {
+    const browser = fakeBrowser(t, Array(5).fill(1000001));
+    const source = new File(
+        [canvasBlob('image/png', 800, 600, 1100000)],
+        'screen.png',
+        { type: 'image/png' },
+    );
+    await assert.rejects(
+        new PhotoProcessor(7).prepare([source], {
+            feature: 'post',
+            postMode: 'screenshot',
+        }),
+        /acceptable quality/,
+    );
+    assert.deepEqual(browser.draws, [
+        [800, 600],
+        [600, 450],
+        [440, 330],
+        [320, 240],
+        [256, 192],
+    ]);
+    assert.ok(browser.encodes.every(([type]) => type === 'image/png'));
+    assert.equal(browser.canvases[0].width, 0);
+});
+
+void test('cancellation during a fallback releases the canvas and stops the gallery', async (t) => {
+    const browser = fakeBrowser(t, Array(7).fill(1100000));
+    const processor = new PhotoProcessor(7);
+    let attempts = 0;
+    await assert.rejects(
+        processor.prepare([jpeg(4032, 3024), jpeg()], {
+            feature: 'post',
+            onProgress: ({ stage }) => {
+                if (stage === 'resizing' && ++attempts === 3)
+                    processor.cancel();
+            },
+        }),
+        { name: 'AbortError' },
+    );
+    assert.equal(browser.encodes.length, 5);
+    assert.equal(browser.closed.length, 1);
+    assert.equal(browser.canvases[0].height, 0);
 });
 
 void test('terminates the worker and ignores late replies when the account changes', async (t) => {

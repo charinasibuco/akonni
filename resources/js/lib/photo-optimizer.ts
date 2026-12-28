@@ -1,4 +1,4 @@
-import type { PhotoInfo } from './photo-inspection';
+import { inspectPhoto, type PhotoInfo } from './photo-inspection';
 import { encodePhoto } from './photo-canvas';
 import { scaledDimensions, type PhotoPolicy } from './photo-policy';
 
@@ -22,8 +22,8 @@ export type PhotoReply =
     | { unsupported: true };
 
 type Surface = HTMLCanvasElement | OffscreenCanvas;
-const tooLarge =
-    'This photo cannot fit the upload limit at acceptable quality. Choose a smaller image.';
+export const photoTooLarge =
+    'This photo cannot fit the upload limit at acceptable quality.';
 const invalid = 'This image could not be decoded. Choose a different file.';
 
 function surface(width: number, height: number): Surface {
@@ -35,21 +35,68 @@ function surface(width: number, height: number): Surface {
     return canvas;
 }
 
+function isOpaque(
+    context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+    info: PhotoInfo,
+) {
+    if (info.transparent) return false;
+    if (info.format !== 'heic') return true;
+
+    // HEIC inspection cannot establish opacity. Read bounded strips only on fallback.
+    const { width, height } = context.canvas;
+    for (let y = 0; y < height; y += 32) {
+        const { data } = context.getImageData(
+            0,
+            y,
+            width,
+            Math.min(32, height - y),
+        );
+        for (let i = 3; i < data.length; i += 4) {
+            if (data[i] !== 255) return false;
+        }
+    }
+    return true;
+}
+
 async function encode(
     canvas: Surface,
     type: string,
     quality: number,
+    limit: number,
     signal?: AbortSignal,
 ) {
-    const blob = await encodePhoto(canvas, type, quality, signal);
-    if (!blob?.size)
-        throw new Error('This browser could not encode the photo.');
-    // Some browsers silently substitute PNG for an unsupported WebP encoder.
+    let blob: Blob | null;
+    try {
+        blob = await encodePhoto(canvas, type, quality, signal);
+    } catch (error) {
+        if (
+            error instanceof DOMException &&
+            ['NotSupportedError', 'EncodingError'].includes(error.name)
+        )
+            return null;
+        throw error;
+    }
+    signal?.throwIfAborted();
     if (
-        blob.type !== type &&
-        !(type === 'image/webp' && blob.type === 'image/png')
+        !blob?.size ||
+        (blob.type !== type &&
+            !(type === 'image/webp' && blob.type === 'image/png'))
     )
-        throw new Error('This browser cannot save the requested image format.');
+        return null;
+    if (blob.size <= limit) {
+        // Check the bytes of a candidate before trusting its MIME type or extension.
+        const output = await inspectPhoto(new File([blob], 'master')).catch(
+            () => null,
+        );
+        signal?.throwIfAborted();
+        if (
+            !output ||
+            'image/' + output.format !== blob.type ||
+            output.width !== canvas.width ||
+            output.height !== canvas.height
+        )
+            return null;
+    }
     return blob;
 }
 
@@ -62,12 +109,16 @@ async function compress(
     signal?: AbortSignal,
 ) {
     const lossless = info.format === 'png' && policy.preservePng;
-    const type = lossless ? 'image/png' : 'image/webp';
+    let type = lossless ? 'image/png' : 'image/webp';
     const canvas = surface(1, 1);
     let best: Blob | undefined;
     try {
-        const sizes = [policy.maxEdge, Math.floor(policy.maxEdge * 0.8)];
-        for (const edge of sizes) {
+        const edge = Math.min(policy.maxEdge, Math.max(width, height));
+        const sizes = lossless
+            ? [edge, edge * 0.75, edge * 0.55, edge * 0.4, edge * 0.32]
+            : [edge, policy.maxEdge * 0.8, edge * 0.7, edge * 0.6];
+        for (const [attempt, target] of sizes.entries()) {
+            const edge = Math.floor(target);
             const size = scaledDimensions(width, height, edge);
             if (canvas.width === size.width && canvas.height === size.height)
                 continue;
@@ -82,13 +133,33 @@ async function compress(
             context.imageSmoothingQuality = 'high';
             context.drawImage(source, 0, 0, size.width, size.height);
             stage('encoding');
-            const first = await encode(
+            const quality =
+                attempt < 2 || lossless ? policy.quality / 100 : 0.8;
+            let first = await encode(
                 canvas,
                 type,
-                policy.quality / 100,
+                quality,
+                policy.maxBytes,
                 signal,
             );
-            signal?.throwIfAborted();
+            if (
+                type === 'image/webp' &&
+                (!first ||
+                    (first.type === 'image/png' &&
+                        first.size > policy.maxBytes))
+            ) {
+                type = isOpaque(context, info) ? 'image/jpeg' : 'image/png';
+                if (type === 'image/png') sizes.push(edge * 0.45);
+                if (type === 'image/jpeg' || !first)
+                    first = await encode(
+                        canvas,
+                        type,
+                        quality,
+                        policy.maxBytes,
+                        signal,
+                    );
+            }
+            if (!first) break;
             if (first.size <= policy.maxBytes) {
                 best = first;
                 if (
@@ -97,22 +168,41 @@ async function compress(
                 )
                     break;
             }
-            if (first.type === 'image/webp' && policy.quality > 80) {
-                const smaller = await encode(canvas, type, 0.8, signal);
-                signal?.throwIfAborted();
+            if (first.type !== 'image/png' && quality > 0.8) {
+                const smaller = await encode(
+                    canvas,
+                    type,
+                    0.8,
+                    policy.maxBytes,
+                    signal,
+                );
                 if (
+                    smaller &&
                     smaller.size <= policy.maxBytes &&
                     (!best || smaller.size <= policy.preferredBytes)
                 )
                     best = smaller;
             }
-            if (best || lossless) break;
+            if (best) break;
+            if (attempt === 1 && type !== 'image/png') {
+                const smaller = await encode(
+                    canvas,
+                    type,
+                    0.75,
+                    policy.maxBytes,
+                    signal,
+                );
+                if (smaller && smaller.size <= policy.maxBytes) {
+                    best = smaller;
+                    break;
+                }
+            }
         }
     } finally {
         canvas.width = canvas.height = 0;
     }
-    if (!best) throw new Error(tooLarge);
-    const extension = best.type === 'image/webp' ? 'webp' : 'png';
+    if (!best) throw new Error(photoTooLarge);
+    const extension = best.type === 'image/jpeg' ? 'jpg' : best.type.slice(6);
     return new File(
         [best],
         file.name.replace(/\.[^.]+$/, '') + '.' + extension,

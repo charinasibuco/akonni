@@ -1,4 +1,5 @@
 import { PhotoProcessor } from './optimize-photos';
+import { photoTooLarge } from './photo-optimizer';
 import { maxPostPhotos, type PostPhotoMode } from './photo-policy';
 import { maxRetainedBytes, sourceBytes } from './post-selection';
 
@@ -56,6 +57,28 @@ const maxJobs = 3;
 const failed = 'Couldn’t prepare photos. Retry or restore your draft.';
 const offline = 'You’re offline. Reconnect and retry.';
 const uncertain = 'Publication unconfirmed. Check and retry.';
+
+function preparationError(message: string, draft: PostDraft, index: number) {
+    const photo = `Photo ${index} of ${draft.images.length}`;
+    if (message === photoTooLarge) {
+        const advice = {
+            post: 'Restore draft and choose a smaller copy of this photo.',
+            detail: 'Restore draft and try Standard quality.',
+            screenshot:
+                'Restore draft and try Standard for a PNG, or choose a smaller copy.',
+        };
+        return `${photo} couldn’t fit the upload limit. ${advice[draft.mode]}`;
+    }
+    if (message.startsWith('The photos exceed the combined upload limit'))
+        return message;
+    if (
+        /^(This HEIC photo could not be converted|Choose a photo up to)/.test(
+            message,
+        )
+    )
+        return `${photo}: ${message}`;
+    return `${photo}: ${failed}`;
+}
 
 export function canRestore(job: Upload) {
     return (
@@ -176,6 +199,7 @@ export class PostUploadManager {
 
     private async run(job: Upload, signal: AbortSignal) {
         const { id, draft } = job;
+        let photoIndex = 1;
         const update = (changes: Partial<Upload>) => {
             if (!signal.aborted) this.patch(id, changes);
         };
@@ -192,7 +216,10 @@ export class PostUploadManager {
                     uploadLimit: draft!.attachment,
                     totalLimit: draft!.postTotal,
                     signal,
-                    onProgress: ({ index }) => update({ index }),
+                    onProgress: ({ index }) => {
+                        photoIndex = index;
+                        update({ index });
+                    },
                 });
                 signal.throwIfAborted();
                 job = { ...job, prepared };
@@ -261,11 +288,7 @@ export class PostUploadManager {
                 state: 'failed',
                 message: job.prepared
                     ? uncertain
-                    : /^(The photos exceed the combined upload limit|This photo cannot fit|This HEIC photo could not be converted|Choose a photo up to)/.test(
-                            message,
-                        )
-                      ? message
-                      : failed,
+                    : preparationError(message, draft!, photoIndex),
             });
         }
     }
