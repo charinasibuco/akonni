@@ -24,6 +24,7 @@ import {
 import { show } from '@/routes/profiles';
 import {
     reactions,
+    reactionPickerPosition,
     reactionTypes as types,
     summarizeReactions,
     type Reaction,
@@ -246,40 +247,69 @@ function ReactionPicker({
     busy,
     reaction,
     choose,
+    setOpen,
 }: {
     trigger: RefObject<HTMLButtonElement | null>;
     pickerId: string;
     busy: boolean;
     reaction: Reaction | null;
     choose: (type: Reaction) => void;
+    setOpen: (open: boolean) => void;
 }) {
     const picker = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
         const popup = picker.current;
         const anchor = trigger.current;
         if (!popup || !anchor) return;
+        const viewport = window.visualViewport;
         popup.showPopover();
 
         function position() {
             if (!popup || !anchor) return;
-            const bounds = anchor.getBoundingClientRect();
-            const top = bounds.top - popup.offsetHeight - 8;
-            popup.style.left = `${Math.max(8, Math.min(bounds.left, window.innerWidth - popup.offsetWidth - 8))}px`;
-            popup.style.top = `${top >= 8 ? top : bounds.bottom + 8}px`;
-            popup.style.visibility =
-                bounds.bottom > 0 && bounds.top < window.innerHeight
-                    ? 'visible'
-                    : 'hidden';
+            const width = viewport?.width ?? window.innerWidth;
+            const height = viewport?.height ?? window.innerHeight;
+            popup.style.maxWidth = `${width - 16}px`;
+            popup.style.maxHeight = `${height - 16}px`;
+            const { left, top, visible } = reactionPickerPosition(
+                anchor.getBoundingClientRect(),
+                popup.getBoundingClientRect(),
+                {
+                    left: viewport?.offsetLeft ?? 0,
+                    top: viewport?.offsetTop ?? 0,
+                    width,
+                    height,
+                },
+            );
+            popup.style.left = `${left}px`;
+            popup.style.top = `${top}px`;
+            popup.style.visibility = visible ? 'visible' : 'hidden';
         }
+
+        function dismissOutside(event: PointerEvent) {
+            if (!(event.target instanceof Node)) return;
+            if (
+                !popup?.contains(event.target) &&
+                !anchor?.contains(event.target)
+            ) {
+                setOpen(false);
+            }
+        }
+
         position();
+        document.addEventListener('pointerdown', dismissOutside, true);
         window.addEventListener('resize', position);
         window.addEventListener('scroll', position, true);
+        viewport?.addEventListener('resize', position);
+        viewport?.addEventListener('scroll', position);
         return () => {
+            document.removeEventListener('pointerdown', dismissOutside, true);
             window.removeEventListener('resize', position);
             window.removeEventListener('scroll', position, true);
+            viewport?.removeEventListener('resize', position);
+            viewport?.removeEventListener('scroll', position);
             if (popup.matches(':popover-open')) popup.hidePopover();
         };
-    }, [trigger]);
+    }, [trigger, setOpen]);
 
     return (
         <div
@@ -354,8 +384,9 @@ function CommentReactions({
                         item.author.name +
                         (selected ? ', ' + selected.label + ' selected' : '')
                     }
+                    onMouseDown={(event) => event.preventDefault()}
                     onClick={(event) => {
-                        event.currentTarget.focus();
+                        event.currentTarget.focus({ preventScroll: true });
                         setOpen(!open);
                     }}
                 >
@@ -376,6 +407,7 @@ function CommentReactions({
             {open && (
                 <ReactionPicker
                     trigger={trigger}
+                    setOpen={setOpen}
                     pickerId={pickerId}
                     busy={busy}
                     reaction={item.reaction}
@@ -967,9 +999,12 @@ export default function PostDiscussion({
                             aria-expanded={open}
                             aria-controls={open ? pickerId : undefined}
                             className={selected ? 'myvibe-secondary' : ''}
+                            onMouseDown={(event) => event.preventDefault()}
                             onClick={(event) => {
                                 if (!busy) {
-                                    event.currentTarget.focus();
+                                    event.currentTarget.focus({
+                                        preventScroll: true,
+                                    });
                                     setOpen(!open);
                                 }
                             }}
@@ -984,6 +1019,7 @@ export default function PostDiscussion({
                         {open && (
                             <ReactionPicker
                                 trigger={trigger}
+                                setOpen={setOpen}
                                 pickerId={pickerId}
                                 busy={busy}
                                 reaction={discussion.reaction}

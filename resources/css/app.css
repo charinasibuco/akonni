@@ -2390,6 +2390,8 @@ html:has(.myvibe-site-header) {
     inset: auto;
     margin: 0;
     width: min(20rem, 100vw - 1rem);
+    /* WebKit can stretch the native popover's intrinsic height to the viewport. */
+    height: auto;
     padding: 0.3rem;
     color: var(--discussion-text);
     background: var(--discussion-surface);
