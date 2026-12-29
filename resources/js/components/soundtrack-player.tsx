@@ -1,14 +1,9 @@
 import { usePage } from '@inertiajs/react';
 import { useMessageSound } from '@/hooks/use-message-sound';
-import {
-    ChevronDown,
-    Disc3,
-    Music2,
-    Pause,
-    Play,
-} from 'lucide-react';
+import { ChevronDown, Disc3, Music2, Move, Pause, Play, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useFloatingVideo } from '@/hooks/use-floating-video';
 import YouTubeSoundtrackFrame, {
     type YouTubeResumePosition,
 } from '@/components/youtube-soundtrack-frame';
@@ -52,6 +47,7 @@ export function YouTubePlayer({
     compact = false,
     onPlaybackChange,
     resumePosition,
+    onDismiss,
 }: {
     id: string;
     title: string;
@@ -60,6 +56,7 @@ export function YouTubePlayer({
     compact?: boolean;
     onPlaybackChange?: (playing: boolean) => void;
     resumePosition?: YouTubeResumePosition;
+    onDismiss?: () => void;
 }) {
     const [opened, setOpened] = useState(startOpened);
     const slot = useRef<HTMLDivElement>(null);
@@ -79,6 +76,7 @@ export function YouTubePlayer({
                 attempted.current
             ) {
                 setOpened(false);
+                onDismiss?.();
             }
         }
         window.addEventListener('akonni:media-playback', stopForOtherPlayer);
@@ -88,7 +86,7 @@ export function YouTubePlayer({
                 'akonni:media-playback',
                 stopForOtherPlayer,
             );
-    }, [owner, startOpened]);
+    }, [owner, startOpened, onDismiss]);
 
     useEffect(() => {
         const area = slot.current;
@@ -140,10 +138,10 @@ export function YouTubePlayer({
                 className={
                     compact
                         ? opened || autoplay
-                            ? 'grid aspect-video w-full min-w-0 items-center'
+                            ? 'grid aspect-video min-h-[200px] w-full min-w-[200px] items-center'
                             : 'grid'
                         : autoplay || opened
-                          ? 'grid aspect-video w-full min-w-0 grid-cols-1 items-center'
+                          ? 'grid aspect-video min-h-[200px] w-full min-w-[200px] grid-cols-1 items-center'
                           : 'grid'
                 }
             >
@@ -230,6 +228,58 @@ export function TrackPlayer({ track }: { track: Track }) {
     );
 }
 
+type DiskDragHandlers = ReturnType<typeof useFloatingVideo>['record'];
+
+function SoundtrackDisk({
+    label,
+    playing,
+    expanded,
+    onClick,
+    drag,
+}: {
+    label: string;
+    playing: boolean;
+    expanded?: boolean;
+    onClick: () => void;
+    drag?: DiskDragHandlers;
+}) {
+    return (
+        <button
+            type="button"
+            className="relative grid size-11 cursor-grab place-items-center rounded-full active:cursor-grabbing"
+            aria-label={label}
+            aria-expanded={expanded}
+            aria-pressed={playing}
+            title={expanded === undefined ? label : 'Drag to move'}
+            onClick={onClick}
+            {...drag}
+        >
+            <span
+                className="profile-record profile-audio-record"
+                data-playing={playing ? '' : undefined}
+                aria-hidden="true"
+            >
+                <SoundtrackRecordGlyph size={29} />
+            </span>
+            <Move
+                aria-hidden="true"
+                size={16}
+                className="soundtrack-move-icon"
+            />
+            <span
+                aria-hidden="true"
+                className="absolute right-0 bottom-0 grid size-4 place-items-center rounded-full bg-slate-950 text-white"
+            >
+                {(expanded ?? playing) ? (
+                    <Pause size={10} fill="currentColor" />
+                ) : (
+                    <Play size={10} fill="currentColor" />
+                )}
+            </span>
+        </button>
+    );
+}
+
 export default function SoundtrackPlayer({
     song,
     preview,
@@ -239,7 +289,9 @@ export default function SoundtrackPlayer({
     onPlaybackChange,
     onPlaybackToggleReady,
     recordOnly = false,
+    recordDrag,
     resumePosition,
+    onDismiss,
 }: {
     song: Soundtrack;
     preview: boolean;
@@ -249,7 +301,9 @@ export default function SoundtrackPlayer({
     onPlaybackChange?: (playing: boolean) => void;
     onPlaybackToggleReady?: (togglePlayback: (() => void) | null) => void;
     recordOnly?: boolean;
+    recordDrag?: DiskDragHandlers;
     resumePosition?: YouTubeResumePosition;
+    onDismiss?: () => void;
 }) {
     const viewer = usePage().props.auth.user;
     const { muted: soundOff, toggleSound } = useMessageSound(viewer?.id);
@@ -353,6 +407,7 @@ export default function SoundtrackPlayer({
                         compact={compact}
                         onPlaybackChange={onPlaybackChange}
                         resumePosition={resumePosition}
+                        onDismiss={onDismiss}
                     />
                 )
             ) : (
@@ -393,33 +448,12 @@ export default function SoundtrackPlayer({
                         }}
                     />
                     {recordOnly && (
-                        <button
-                            type="button"
+                        <SoundtrackDisk
                             onClick={toggleAudio}
-                            aria-label={`${playing && !muted ? 'Pause' : 'Play'} ${track.title}`}
-                            title={`${playing && !muted ? 'Pause' : 'Play'} ${track.title}`}
-                            className="relative grid size-11 place-items-center rounded-full"
-                        >
-                            <span
-                                className="profile-record profile-audio-record"
-                                data-playing={
-                                    playing && !muted ? '' : undefined
-                                }
-                                aria-hidden="true"
-                            >
-                                <SoundtrackRecordGlyph size={29} />
-                            </span>
-                            <span
-                                aria-hidden="true"
-                                className="absolute right-0 bottom-0 grid size-4 place-items-center rounded-full bg-slate-950 text-white"
-                            >
-                                {playing && !muted ? (
-                                    <Pause size={10} fill="currentColor" />
-                                ) : (
-                                    <Play size={10} fill="currentColor" />
-                                )}
-                            </span>
-                        </button>
+                            label={`${playing && !muted ? 'Pause' : 'Play'} ${track.title}`}
+                            playing={playing && !muted}
+                            drag={recordDrag}
+                        />
                     )}
                     {failed && (
                         <p
@@ -489,7 +523,6 @@ export function ProfileSoundtrackDock({
     hasPresence: boolean;
     onExpandedChange: (expanded: boolean) => void;
 }) {
-    const [host, setHost] = useState<HTMLElement | null>(null);
     const [playing, setPlaying] = useState(false);
     const resumePosition = useRef<{ id: string; seconds: number } | null>(null);
     const audioToggle = useRef<(() => void) | null>(null);
@@ -500,21 +533,28 @@ export function ProfileSoundtrackDock({
         [],
     );
 
+    const [host, setHost] = useState<HTMLElement | null>(null);
+    const preferredSize = useRef({ width: 200, height: 200 });
     useEffect(() => {
         setHost(document.getElementById('profile-soundtrack-dock'));
     }, []);
+    const video = song.tracks[0]?.youtubeId;
+    const close = useCallback(() => {
+        setPlaying(false);
+        onExpandedChange(false);
+    }, [onExpandedChange]);
+    const floating = useFloatingVideo(
+        !!video && expanded,
+        close,
+        preferredSize,
+        host,
+    );
 
     if (!host) return null;
-    const video = song.tracks[0]?.youtubeId;
-
     function toggleRecord() {
         if (video) {
-            if (expanded) {
-                setPlaying(false);
-                onExpandedChange(false);
-            } else {
-                onExpandedChange(true);
-            }
+            if (expanded) close();
+            else onExpandedChange(true);
             return;
         }
         audioToggle.current?.();
@@ -534,47 +574,22 @@ export function ProfileSoundtrackDock({
         </button>
     );
     const videoRecord = (
-        <button
-            type="button"
-            className="relative grid size-11 place-items-center rounded-full"
-            aria-label={
+        <SoundtrackDisk
+            label={
                 expanded
-                    ? playing
-                        ? 'Stop profile YouTube soundtrack'
-                        : 'Close profile YouTube soundtrack'
+                    ? 'Close YouTube soundtrack'
                     : 'Play YouTube soundtrack'
             }
-            aria-expanded={expanded}
-            aria-pressed={playing}
-            title={
-                expanded
-                    ? playing
-                        ? 'Stop profile YouTube soundtrack'
-                        : 'Close profile YouTube soundtrack'
-                    : 'Play YouTube soundtrack'
-            }
+            expanded={expanded}
+            playing={playing}
             onClick={toggleRecord}
-        >
-            <span
-                className="profile-record profile-audio-record"
-                data-playing={playing ? '' : undefined}
-                aria-hidden="true"
-            >
-                <SoundtrackRecordGlyph size={29} />
-            </span>
-            {!expanded && (
-                <span
-                    aria-hidden="true"
-                    className="absolute right-0 bottom-0 grid size-4 place-items-center rounded-full bg-slate-950 text-white"
-                >
-                    <Play size={10} fill="currentColor" />
-                </span>
-            )}
-        </button>
+            drag={floating.record}
+        />
     );
 
     return createPortal(
         <aside
+            ref={floating.disk}
             aria-label="Floating profile soundtrack"
             className="myvibe-panel profile-soundtrack-dock"
             data-collapsed={!expanded || undefined}
@@ -582,7 +597,41 @@ export function ProfileSoundtrackDock({
             data-presence={hasPresence || undefined}
         >
             {video && expanded && (
-                <div className="myvibe-panel profile-soundtrack-video-popup">
+                <aside
+                    ref={floating.panel}
+                    aria-label="Move YouTube player using the frame or arrow keys"
+                    tabIndex={0}
+                    className="profile-soundtrack-video-popup"
+                    {...floating.frame}
+                >
+                    <button
+                        type="button"
+                        aria-label="Close YouTube player"
+                        title="Close YouTube player"
+                        className="video-corner top-0"
+                        onClick={close}
+                    >
+                        <X size={16} aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        aria-label="Resize YouTube player"
+                        title="Drag to resize"
+                        className="video-corner bottom-0 cursor-nwse-resize"
+                        {...floating.resize}
+                    >
+                        <svg
+                            viewBox="0 0 16 16"
+                            width="14"
+                            height="14"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            aria-hidden="true"
+                        >
+                            <path d="M3 13 13 3M8 13l5-5" />
+                        </svg>
+                    </button>
                     <SoundtrackPlayer
                         song={song}
                         preview={false}
@@ -590,9 +639,11 @@ export function ProfileSoundtrackDock({
                         startOnMount={manuallyOpened}
                         onPlaybackChange={setPlaying}
                         resumePosition={resumePosition}
+                        onDismiss={close}
                     />
-                </div>
+                </aside>
             )}
+
             {expanded && !video && (
                 <div className="soundtrack-dock-header flex items-center gap-1">
                     {record}
@@ -615,18 +666,17 @@ export function ProfileSoundtrackDock({
             {video ? (
                 videoRecord
             ) : (
-                <>
-                    <SoundtrackPlayer
-                        song={song}
-                        preview={false}
-                        compact
-                        startOnMount={manuallyOpened}
-                        onPlaybackChange={setPlaying}
-                        onPlaybackToggleReady={registerAudioToggle}
-                        recordOnly={!expanded}
-                        resumePosition={resumePosition}
-                    />
-                </>
+                <SoundtrackPlayer
+                    song={song}
+                    preview={false}
+                    compact
+                    startOnMount={manuallyOpened}
+                    onPlaybackChange={setPlaying}
+                    onPlaybackToggleReady={registerAudioToggle}
+                    recordOnly={!expanded}
+                    recordDrag={floating.record}
+                    resumePosition={resumePosition}
+                />
             )}
         </aside>,
         host,

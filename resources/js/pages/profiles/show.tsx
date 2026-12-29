@@ -5,7 +5,7 @@ import { PostPhotos, type GalleryPhoto } from '@/components/post-photos';
 import MentionText from '@/components/mention-text';
 import PostActions from '@/components/post-actions';
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
     BookOpenText,
     ImagePlus,
@@ -298,12 +298,16 @@ export default function Profile({
     } | null>(null);
     const currentDockChoice =
         dockChoice?.key === soundtrackKey ? dockChoice : null;
+    if (dockChoice && !currentDockChoice) setDockChoice(null);
     const videoSoundtrack = !!song?.tracks[0]?.youtubeId;
     const soundtrackExpanded =
         currentDockChoice?.expanded ?? (videoSoundtrack && !!song?.autoplay);
-    function setSoundtrackExpanded(expanded: boolean) {
-        setDockChoice({ key: soundtrackKey, expanded });
-    }
+    const setSoundtrackExpanded = useCallback(
+        (expanded: boolean) => {
+            setDockChoice({ key: soundtrackKey, expanded });
+        },
+        [soundtrackKey],
+    );
     const playlists = profile.playlists
         .map((playlist) => {
             if (playlist.id !== song?.playlistId) return playlist;
@@ -641,7 +645,7 @@ export default function Profile({
                                             >
                                                 {videoSoundtrack
                                                     ? soundtrackExpanded
-                                                        ? 'Minimize player'
+                                                        ? 'Close player'
                                                         : 'Open soundtrack player'
                                                     : soundtrackExpanded
                                                       ? 'Hide audio controls'

@@ -167,10 +167,16 @@ function FeedPost({
                 const roomBelow = window.innerHeight - bounds.bottom;
                 const requiredSpace = Math.min(320, window.innerHeight * 0.7);
                 setPopupWidth(
-                    Math.max(
-                        1,
-                        Math.min(188, window.innerWidth - 16, bounds.right - 8),
-                    ),
+                    post.soundtrack?.tracks[0]?.youtubeId
+                        ? 208
+                        : Math.max(
+                              1,
+                              Math.min(
+                                  188,
+                                  window.innerWidth - 16,
+                                  bounds.right - 8,
+                              ),
+                          ),
                 );
                 setPopupSide(
                     roomBelow >= requiredSpace || roomBelow >= roomAbove

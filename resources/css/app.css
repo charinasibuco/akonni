@@ -3732,14 +3732,15 @@ html:has(.post-photo-viewer[open]) {
 }
 
 #profile-soundtrack-dock {
-    flex-shrink: 0;
+    position: absolute;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
 .myvibe-theme-scope .profile-soundtrack-dock {
     position: fixed;
     z-index: 35;
-    left: 1rem;
-    bottom: 1rem;
+    right: calc(1rem + env(safe-area-inset-right, 0px));
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     box-sizing: content-box;
     width: 260px;
     max-width: calc(100vw - 12px);
@@ -3759,19 +3760,75 @@ html:has(.post-photo-viewer[open]) {
     border-radius: 9999px;
 }
 
+.myvibe-theme-scope .profile-soundtrack-dock[data-collapsed],
+.myvibe-theme-scope .profile-soundtrack-dock[data-video],
 .myvibe-theme-scope .profile-soundtrack-video-popup {
-    position: absolute;
-    bottom: calc(100% + 0.5rem);
-    left: 0;
-    z-index: 1;
-    width: min(188px, calc(100vw - 1rem));
-    max-height: calc(100dvh - 2rem);
-    overflow: auto;
-    padding: 3px;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
 }
 
+.myvibe-theme-scope .profile-soundtrack-dock[data-collapsed]:active,
+.myvibe-theme-scope .profile-soundtrack-dock[data-video]:active,
+.myvibe-theme-scope .profile-soundtrack-video-popup:active {
+    cursor: grabbing;
+}
+
+.myvibe-theme-scope .profile-soundtrack-video-popup {
+    position: absolute;
+    bottom: calc(100% + 1px);
+    right: -1px;
+    box-sizing: content-box;
+    width: 200px;
+    height: 200px;
+    padding: 6px 22px 6px 6px;
+    border: 0;
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--myvibe-panel-color, white) 60%, transparent);
+    box-shadow: 0 4px 12px #20133424;
+}
+
+.profile-soundtrack-video-popup .video-corner {
+    position: absolute;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    color: var(--myvibe-text-color, #26213f);
+}
+
+.profile-soundtrack-video-popup[data-dragging] iframe {
+    pointer-events: none;
+}
+
+.profile-soundtrack-video-popup .video-corner:hover {
+    background: var(--myvibe-panel-color, white);
+    border-radius: 50%;
+}
+
+.soundtrack-move-icon {
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    box-sizing: content-box;
+    padding: 2px;
+    border-radius: 50%;
+    color: var(--myvibe-text-color, #26213f);
+    background: var(--myvibe-panel-color, white);
+    box-shadow: 0 1px 4px #20133430;
+}
+
+.myvibe-theme-scope .profile-soundtrack-video-popup [data-video-slot] {
+    height: 100%;
+    width: 100%;
+    aspect-ratio: auto;
+}
+
+.myvibe-theme-scope .profile-soundtrack-video-popup > .myvibe-player > div,
 .myvibe-theme-scope .profile-soundtrack-video-popup > .myvibe-player {
     width: 100%;
+    height: 100%;
     min-width: 0;
     padding: 0;
     border: 0;
@@ -3788,6 +3845,7 @@ html:has(.post-photo-viewer[open]) {
 
 .myvibe-theme-scope .profile-soundtrack-dock[data-collapsed] {
     width: max-content;
+    overflow: visible;
     padding: 1px;
     border-radius: 9999px;
 }
@@ -3866,28 +3924,9 @@ html:has(.post-photo-viewer[open]) {
 
 @media (max-width: 767px) {
     .myvibe-theme-scope .profile-soundtrack-dock {
-        --soundtrack-bottom: calc(var(--mobile-nav-height, 0px) + 0.55rem);
-        left: auto;
-        right: 0.55rem;
-        bottom: var(--soundtrack-bottom);
-        max-height: calc(100dvh - var(--soundtrack-bottom) - 0.75rem);
-    }
-
-    .myvibe-theme-scope .profile-soundtrack-dock[data-presence] {
-        --soundtrack-bottom: calc(var(--mobile-nav-height, 0px) + 3.75rem);
-    }
-
-    .myvibe-theme-scope .profile-soundtrack-dock[data-video] {
-        --soundtrack-bottom: calc(var(--mobile-nav-height, 0px) + 0.55rem);
-    }
-
-    .myvibe-theme-scope .profile-soundtrack-dock[data-collapsed] {
-        --soundtrack-bottom: calc(var(--mobile-nav-height, 0px) + 0.55rem);
-    }
-
-    .myvibe-theme-scope .profile-soundtrack-video-popup {
-        right: 0;
-        left: auto;
+        right: calc(0.55rem + env(safe-area-inset-right, 0px));
+        bottom: calc(var(--mobile-nav-height, 0px) + 0.55rem);
+        max-height: calc(100dvh - var(--mobile-nav-height, 0px) - 1.3rem);
     }
 }
 

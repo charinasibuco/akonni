@@ -1,0 +1,271 @@
+import {
+    useLayoutEffect,
+    useRef,
+    type KeyboardEvent,
+    type PointerEvent,
+    type RefObject,
+} from 'react';
+import {
+    playerPosition,
+    type Gesture,
+    playerArea,
+    playerSize,
+    type Point,
+    type Size,
+} from '@/lib/floating-video';
+import { usePostUploads } from '@/components/post-upload-provider';
+
+type Action = Gesture['action'];
+
+export function useFloatingVideo(
+    open: boolean,
+    close: () => void,
+    preferred: RefObject<Size>,
+    host: HTMLElement | null,
+) {
+    const panel = useRef<HTMLElement>(null);
+    const disk = useRef<HTMLElement>(null);
+
+    const drag = useRef<{
+        id: number;
+        start: Point;
+        gesture: Gesture;
+        moved: boolean;
+    } | null>(null);
+    const suppressClick = useRef(false);
+    const move = useRef<(gesture?: Gesture, delta?: Point) => void>(() => {});
+    const { jobs } = usePostUploads();
+    const hasUploads = jobs.length > 0;
+
+    useLayoutEffect(() => {
+        const record = disk.current;
+        const player = panel.current;
+
+        if (!record || !host) return;
+        const viewport = window.visualViewport;
+        const header = document.querySelector('.myvibe-site-header');
+        const navigation = document.querySelector('.akonni-bottom-nav');
+        const uploads = document.querySelector('[aria-label="Photo uploads"]');
+
+        move.current = (gesture, delta = { x: 0, y: 0 }) => {
+            const visible = {
+                x: viewport?.offsetLeft ?? 0,
+                y: viewport?.offsetTop ?? 0,
+                width: Math.min(
+                    viewport?.width ?? window.innerWidth,
+                    document.documentElement.getBoundingClientRect().width,
+                ),
+                height: viewport?.height ?? window.innerHeight,
+            };
+            const safe = getComputedStyle(host);
+            const left = parseFloat(safe.paddingLeft);
+            const right = parseFloat(safe.paddingRight);
+            const top = parseFloat(safe.paddingTop);
+            const bottom = parseFloat(safe.paddingBottom);
+            visible.x += left;
+            visible.y += top;
+            visible.width -= left + right;
+            visible.height -= top + bottom;
+            const nav = navigation?.getBoundingClientRect();
+            const recordBox = record.getBoundingClientRect();
+            const area = playerArea(
+                visible,
+                Math.max(
+                    0,
+                    (header?.getBoundingClientRect().bottom ?? 0) - visible.y,
+                ),
+                nav?.height
+                    ? Math.max(0, visible.y + visible.height - nav.top)
+                    : 0,
+                recordBox,
+                uploads?.getBoundingClientRect(),
+                !!player,
+            );
+
+            const resizing = gesture?.action === 'resize';
+            if (player) {
+                const size = playerSize(
+                    resizing
+                        ? {
+                              width: gesture.origin.width + delta.x,
+                              height: gesture.origin.height + delta.y,
+                          }
+                        : preferred.current,
+                    area,
+                    recordBox,
+                );
+                if (!size) {
+                    close();
+                    return;
+                }
+                if (resizing) preferred.current = size;
+                player.style.width = `${size.width}px`;
+                player.style.height = `${size.height}px`;
+            }
+            const panelBox = player?.getBoundingClientRect();
+            const size = {
+                width: panelBox?.width ?? recordBox.width,
+                height: recordBox.height + (panelBox?.height ?? 0),
+            };
+            const next = playerPosition(recordBox, size, area, gesture, delta);
+            record.style.left = `${next.x}px`;
+            record.style.top = `${next.y}px`;
+            record.style.right = 'auto';
+            record.style.bottom = 'auto';
+        };
+        function fit() {
+            move.current();
+        }
+        function stopIfHidden() {
+            if (document.hidden && open) close();
+        }
+        fit();
+        const observer = new ResizeObserver(fit);
+        for (const element of [record, header, navigation, uploads]) {
+            if (element) observer.observe(element);
+        }
+        window.addEventListener('resize', fit);
+        viewport?.addEventListener('resize', fit);
+        viewport?.addEventListener('scroll', fit);
+        document.addEventListener('visibilitychange', stopIfHidden);
+        stopIfHidden();
+        return () => {
+            drag.current = null;
+            observer.disconnect();
+            window.removeEventListener('resize', fit);
+            viewport?.removeEventListener('resize', fit);
+            viewport?.removeEventListener('scroll', fit);
+            document.removeEventListener('visibilitychange', stopIfHidden);
+        };
+    }, [open, close, hasUploads, preferred, host]);
+
+    function startGesture(action: Action): Gesture | undefined {
+        const element = action === 'resize' ? panel.current : disk.current;
+        if (!element) return;
+        const bounds = element.getBoundingClientRect();
+        const content =
+            action === 'resize'
+                ? element
+                      .querySelector('[data-video-slot]')
+                      ?.getBoundingClientRect()
+                : bounds;
+        if (!content) return;
+        return {
+            action,
+            origin: {
+                x: bounds.x,
+                y: bounds.y,
+                width: content.width,
+                height: content.height,
+            },
+        };
+    }
+
+    function handle(action: Action) {
+        return {
+            onPointerDown(event: PointerEvent<HTMLElement>) {
+                if (
+                    event.button !== 0 ||
+                    !event.isPrimary ||
+                    (action === 'player' &&
+                        event.target !== event.currentTarget)
+                )
+                    return;
+                const gesture = startGesture(action);
+                if (!gesture) return;
+                if (action !== 'disk') event.preventDefault();
+                event.currentTarget.setPointerCapture(event.pointerId);
+                // A pointer crossing the iframe before capture takes effect can
+                // otherwise lose its first move and release to the embedded page.
+                if (panel.current) panel.current.dataset.dragging = '';
+                suppressClick.current = false;
+                drag.current = {
+                    id: event.pointerId,
+                    start: { x: event.clientX, y: event.clientY },
+                    gesture,
+                    moved: false,
+                };
+            },
+            onPointerMove(event: PointerEvent<HTMLElement>) {
+                const state = drag.current;
+                // The resize button is nested in the draggable frame.
+                if (
+                    state?.id !== event.pointerId ||
+                    state.gesture.action !== action
+                )
+                    return;
+                const dx = event.clientX - state.start.x;
+                const dy = event.clientY - state.start.y;
+                if (!state.moved && Math.hypot(dx, dy) < 5) return;
+                state.moved = true;
+                suppressClick.current = action === 'disk';
+                move.current(state.gesture, { x: dx, y: dy });
+            },
+            onPointerCancel() {
+                drag.current = null;
+                suppressClick.current = true;
+                panel.current?.removeAttribute('data-dragging');
+            },
+            onPointerUp() {
+                panel.current?.removeAttribute('data-dragging');
+            },
+            onLostPointerCapture() {
+                drag.current = null;
+                panel.current?.removeAttribute('data-dragging');
+            },
+            onKeyDown(event: KeyboardEvent<HTMLElement>) {
+                if (action === 'player' && event.target !== event.currentTarget)
+                    return;
+                const gesture = startGesture(action);
+                if (!gesture || !event.key.startsWith('Arrow')) return;
+                event.preventDefault();
+                const x =
+                    event.key === 'ArrowLeft'
+                        ? -1
+                        : event.key === 'ArrowRight'
+                          ? 1
+                          : 0;
+                const y =
+                    event.key === 'ArrowUp'
+                        ? -1
+                        : event.key === 'ArrowDown'
+                          ? 1
+                          : 0;
+                move.current(gesture, {
+                    x: x * 16,
+                    y: y * 16,
+                });
+            },
+        };
+    }
+
+    return {
+        panel,
+        disk,
+        frame: handle('player'),
+        resize: handle('resize'),
+        record: {
+            ...handle('disk'),
+            onPointerUp(event: PointerEvent<HTMLElement>) {
+                panel.current?.removeAttribute('data-dragging');
+                const state = drag.current;
+                if (
+                    event.pointerType !== 'touch' ||
+                    state?.id !== event.pointerId ||
+                    state.moved
+                )
+                    return;
+                // Browsers can drop the native click on a tap directly after a swipe.
+                // Use the button's existing action and ignore a subsequent compatibility click.
+                suppressClick.current = true;
+                event.currentTarget.click();
+            },
+            onClickCapture(event: React.MouseEvent<HTMLElement>) {
+                if (suppressClick.current && event.detail > 0) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+            },
+        },
+    };
+}
