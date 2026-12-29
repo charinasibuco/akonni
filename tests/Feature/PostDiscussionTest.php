@@ -11,12 +11,13 @@ use App\Models\UserBlock;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('sends post comment and reaction notifications that open the original discussion', function () {
     [$owner, $viewer] = User::factory()->count(2)->create();
     $post = SocialPost::factory()->for($owner, 'author')->create(['visibility' => 'public']);
-    SocialPost::factory()->for($owner, 'author')->count(40)->create();
+    $newer = SocialPost::factory()->for($owner, 'author')->count(40)->create();
     $link = route('profiles.show', ['user' => $owner->username, 'post' => $post->id]).'#post-'.$post->id;
 
     $this->actingAs($viewer)->postJson(route('posts.react', $post), ['type' => 'haha'])->assertOk();
@@ -34,9 +35,11 @@ it('sends post comment and reaction notifications that open the original discuss
     $this->get($link)->assertInertia(fn (Assert $page) => $page
         ->where('profile.postCount', 41)
         ->has('profile.posts', 40)
-        ->where('profile.posts.0.id', $post->id)
-        ->where('profile.posts.0.focused', true)
-        ->where('profile.posts.0.discussion.thread.items.0.body', 'Great update.'));
+        ->where('profile.posts.0.id', $newer->last()->id)
+        ->where('profile.posts.38.id', $newer[1]->id)
+        ->where('profile.posts.39.id', $post->id)
+        ->where('profile.posts.39.focused', true)
+        ->where('profile.posts.39.discussion.thread.items.0.body', 'Great update.'));
 });
 
 it('refreshes only the signed-in owners feed or profile updates after publication', function () {
@@ -60,6 +63,53 @@ it('refreshes only the signed-in owners feed or profile updates after publicatio
         ->assertJsonMissingPath('props.profile.cover');
     $this->actingAs($viewer)->get($profile, $headers)->assertForbidden()->assertHeader('X-Akonni-Account-Changed', '1');
     $this->get(route('dashboard', $viewer->currentTeam->slug), $headers)->assertForbidden();
+});
+
+it('keeps new publications above the focused post during a profile refresh', function () {
+    Storage::fake();
+    $owner = User::factory()->create();
+    $this->actingAs($owner);
+    $older = SocialPost::factory()->for($owner, 'author')->create(['created_at' => now()->subDay()]);
+    $profile = route('profiles.show', ['user' => $owner->username, 'post' => $older->id]);
+    $headers = ['X-Akonni-Post-User' => (string) $owner->id];
+    $published = $this->post(route('posts.store'), [
+        'visibility' => 'private', 'images' => [UploadedFile::fake()->image('photo.jpg')],
+    ], [...$headers, 'Accept' => 'application/json', 'X-Akonni-Image-Workflow' => 'master-v1',
+        'X-Akonni-Submission-Id' => (string) Str::uuid()])->assertCreated();
+
+    $this->get($profile, [
+        ...$headers,
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request()),
+        'X-Inertia-Partial-Component' => 'profiles/show',
+        'X-Inertia-Partial-Data' => 'profile.posts,profile.postCount',
+    ])->assertOk()
+        ->assertJsonPath('props.profile.postCount', 2)
+        ->assertJsonPath('props.profile.posts.0.id', $published->json('id'))
+        ->assertJsonPath('props.profile.posts.1.id', $older->id)
+        ->assertJsonPath('props.profile.posts.1.focused', true);
+});
+
+it('orders posts and wall notes by creation time then ID even after edits and reactions', function () {
+    [$owner, $friend] = User::factory()->count(2)->create();
+    Friendship::factory()->create(['requester_id' => $owner->id, 'addressee_id' => $friend->id, 'status' => 'accepted']);
+    $this->freezeSecond();
+    $newer = SocialPost::factory()->for($owner, 'author')->create(['visibility' => 'public']);
+    $older = SocialPost::factory()->for($owner, 'author')->create(['visibility' => 'public', 'created_at' => now()->subDay()]);
+    $note = SocialPost::factory()->for($friend, 'author')->create(['kind' => 'shoutout', 'profile_user_id' => $owner->id]);
+    $this->travel(1)->minute();
+    $this->actingAs($friend)->postJson(route('posts.react', $older), ['type' => 'love'])->assertOk();
+    $this->postJson(route('posts.comments.store', $older), ['body' => 'A comment'])->assertCreated();
+    $this->actingAs($owner)->patch(route('posts.update', $older), ['body' => 'Edited caption', 'visibility' => 'public'])->assertSessionHasNoErrors();
+
+    $this->get(route('profiles.show', $owner->username))->assertInertia(fn (Assert $page) => $page
+        ->has('profile.posts', 3)
+        ->where('profile.posts.0.id', $note->id)
+        ->where('profile.posts.1.id', $newer->id)
+        ->where('profile.posts.2.id', $older->id)
+        ->where('profile.posts.2.body', 'Edited caption')
+        ->where('profile.posts.2.discussion.commentCount', 1)
+        ->where('profile.posts.2.discussion.counts.love', 1));
 });
 
 it('does not expose a private or deleted post through a focused profile URL', function () {

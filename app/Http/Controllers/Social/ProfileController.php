@@ -70,11 +70,19 @@ class ProfileController extends Controller
                 ->where('user_id', $user->id)
                 ->orWhere('profile_user_id', $user->id));
         $posts = (clone $visiblePosts)
-            ->when($focusedPostId > 0, fn ($query) => $query->orderByRaw('CASE WHEN social_posts.id = ? THEN 0 ELSE 1 END', [$focusedPostId]))
+            ->latest('created_at')
             ->latest('id')
             ->limit(40)
             ->get();
         $postCount = $posts->count() < 40 ? $posts->count() : $visiblePosts->count();
+        if ($focusedPostId > 0 && $postCount > $posts->count() && ! $posts->contains($focusedPostId)) {
+            // Keep older permalinks reachable without promoting them above newer updates.
+            $focused = $visiblePosts->find($focusedPostId);
+            if ($focused) {
+                $posts->pop();
+                $posts->push($focused);
+            }
+        }
         $discussions->load($posts);
         $posts = $posts
             ->map(fn (SocialPost $post): array => [
