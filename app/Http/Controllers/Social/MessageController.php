@@ -33,7 +33,7 @@ class MessageController extends Controller
         $viewer = $request->user();
         abort_unless($access->canMessage($viewer, $user), 403);
 
-        return $this->inbox($viewer, $user);
+        return $this->inbox($viewer, $user, markRead: ! $request->hasHeader('X-Akonni-History-User'));
     }
 
     /** @return array{id:int, name:string, username:string, avatarUrl:?string} */
@@ -47,7 +47,7 @@ class MessageController extends Controller
         ];
     }
 
-    private function inbox(User $viewer, ?User $contact = null): Response
+    private function inbox(User $viewer, ?User $contact = null, bool $markRead = true): Response
     {
         $messages = collect();
         if ($contact) {
@@ -56,7 +56,7 @@ class MessageController extends Controller
                 ->orWhere(fn ($query) => $query->where('sender_id', $contact->id)->where('recipient_id', $viewer->id))
                 ->latest('id')->limit(100)->get()->reverse()->values();
 
-            if ($messages->isNotEmpty()) {
+            if ($markRead && $messages->isNotEmpty()) {
                 DirectMessage::query()
                     ->where('sender_id', $contact->id)
                     ->where('recipient_id', $viewer->id)

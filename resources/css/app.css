@@ -7,6 +7,112 @@
 
 @custom-variant dark (&:is(.dark *));
 
+html[data-private-check] body > :not(#private-check) {
+    display: none !important;
+}
+
+html[data-private-check],
+html[data-private-check] body {
+    background: #f7f6fb;
+    color-scheme: light;
+}
+
+.recovery-screen {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 1rem;
+    text-align: center;
+    background: #f7f6fb;
+    color: #373260;
+    font: 1rem/1.5 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+}
+
+.recovery-card {
+    width: min(100%, 26rem);
+    padding: clamp(1.5rem, 6vw, 2.5rem);
+    background: white;
+    border: 1px solid #e8e5f2;
+    border-radius: 1.5rem;
+    box-shadow: 0 12px 40px rgb(55 50 96 / 8%);
+}
+
+.recovery-brand, .recovery-symbol {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.recovery-brand {
+    gap: 0.4rem;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+
+.recovery-symbol {
+    width: 3.25rem;
+    height: 3.25rem;
+    margin: 1.75rem auto 0.75rem;
+    background: #f3efff;
+    border-radius: 50%;
+    color: #6954af;
+}
+
+.recovery-code {
+    color: #a52c6a;
+    font-size: 0.8125rem;
+    font-weight: 650;
+}
+
+.recovery-card h1 {
+    margin-top: 0.25rem;
+    font-size: 1.375rem;
+    line-height: 1.3;
+    font-weight: 700;
+}
+
+.recovery-card p {
+    margin-top: 0.65rem;
+    color: #615d78;
+    font-size: 0.9375rem;
+}
+
+.recovery-actions {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+}
+
+.recovery-actions :is(a, button) {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    padding: 0.625rem;
+    border-radius: 0.875rem;
+    color: #554393;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.recovery-actions a:first-child {
+    color: white;
+    background: #6954af;
+    text-decoration: none;
+}
+
+.recovery-actions a:first-child:hover {
+    background: #554393;
+}
+
+.recovery-actions :focus-visible {
+    outline: 3px solid #b53779;
+    outline-offset: 3px;
+}
+
 @theme {
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif,

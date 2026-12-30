@@ -7,15 +7,25 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import MyVibeLayout from '@/layouts/myvibe-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { watchHistoryPrivacy } from '@/lib/history-privacy';
 import { watchAccountChanges } from '@/lib/polling';
+import { dashboard, login } from '@/routes';
 
 const appName = 'AkonNi';
 
+const stopWatchingHistory = watchHistoryPrivacy(router, {
+    dashboard: (slug) => dashboard.url(slug),
+    login: login.url(),
+});
 const stopWatchingAccounts = watchAccountChanges(router);
 import.meta.hot?.dispose(stopWatchingAccounts);
+import.meta.hot?.dispose(stopWatchingHistory);
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title) =>
+        title && !document.querySelector('.recovery-screen')
+            ? `${title} - ${appName}`
+            : appName,
     layout: (name) => {
         switch (true) {
             case name === 'welcome':

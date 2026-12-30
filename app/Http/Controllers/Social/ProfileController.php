@@ -45,7 +45,8 @@ class ProfileController extends Controller
         $updatesOnly = $isOwner && $request->hasHeader('X-Akonni-Post-User')
             && $request->header('X-Inertia-Partial-Component') === 'profiles/show'
             && $request->header('X-Inertia-Partial-Data') === 'profile.posts,profile.postCount';
-        if (! $updatesOnly && $viewer && $request->isMethod('GET') && ! $previewing && ! $request->prefetch()) {
+        if (! $updatesOnly && $viewer && $request->isMethod('GET') && ! $previewing && ! $request->prefetch()
+            && ! $request->hasHeader('X-Akonni-History-User')) {
             $activeUser = $isOwner ? $user : $viewer;
             $activeUser->forceFill(['last_active_at' => now()])->save();
 

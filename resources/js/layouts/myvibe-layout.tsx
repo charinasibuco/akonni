@@ -5,7 +5,8 @@ import { PostUploadProvider } from '@/components/post-upload-provider';
 import { index as friendsIndex } from '@/routes/friends';
 import MessageSoundSwitch from '@/components/message-sound-switch';
 import { Link, usePage } from '@inertiajs/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { recoverPrivatePage, recoveryCard } from '@/lib/history-privacy';
 import {
     Bell,
     ChevronDown,
@@ -41,6 +42,62 @@ import { index as messagesIndex } from '@/routes/messages';
 import { index as notificationsIndex } from '@/routes/notifications';
 import { edit as profileEdit } from '@/routes/profile';
 import type { AppLayoutProps } from '@/types';
+
+function SessionRecovery({
+    activity,
+    sessionIssue,
+}: ReturnType<typeof usePollingActivity>) {
+    const recovery = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        if (!sessionIssue || !recovery.current) return;
+        const home = { href: login.url(), label: 'Go to Home' };
+        let card: HTMLElement;
+        if (sessionIssue === 'expired') {
+            card = recoveryCard(
+                undefined,
+                [{ href: login.url(), label: 'Sign in again (new tab)' }],
+                ['Your session expired.', 'Sign in again to continue.'],
+            );
+            const link = card.querySelector('a')!;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            const resume = document.createElement('button');
+            resume.type = 'button';
+            resume.textContent = 'Continue after signing in';
+            resume.onclick = () =>
+                activity && recoverPrivatePage(activity.resumeVerifiedSession);
+            link.after(resume);
+        } else if (sessionIssue === 'changed') {
+            card = recoveryCard(
+                undefined,
+                [home],
+                [
+                    'Your account has changed.',
+                    'Open Home to continue with your current account.',
+                ],
+            );
+        } else if (sessionIssue === 'checking') {
+            card = recoveryCard(
+                undefined,
+                [],
+                ['Checking your account…', 'Please wait a moment.'],
+            );
+        } else {
+            card = recoveryCard(
+                undefined,
+                [{ href: window.location.href, label: 'Try again' }, home],
+                [
+                    'Access could not be verified.',
+                    'Try opening this page again or return Home.',
+                ],
+            );
+        }
+        recovery.current.replaceChildren(card);
+        document.title = 'AkonNi';
+        return () => card.remove();
+    }, [activity, sessionIssue]);
+    return <div ref={recovery} role="status" />;
+}
 
 export default function MyVibeLayout({ children }: AppLayoutProps) {
     const header = useRef<HTMLElement>(null);
@@ -197,19 +254,11 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
         </PollingContext.Provider>
     );
 
-    if (sessionIssue === 'changed') {
-        return (
-            <main role="alert" className="p-6 text-center">
-                Your account changed.{' '}
-                <a className="underline" href="/">
-                    Continue to AkonNi
-                </a>
-            </main>
-        );
-    }
-
-    const verifying =
-        sessionIssue === 'checking' || sessionIssue === 'unverified';
+    const verifying = !!sessionIssue;
+    const recovery = sessionIssue && (
+        <SessionRecovery activity={activity} sessionIssue={sessionIssue} />
+    );
+    if (sessionIssue === 'changed') return recovery;
     const layout = (
         <div
             style={verifying ? { display: 'none' } : theme}
@@ -385,24 +434,6 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                     id="profile-soundtrack-dock"
                     className="myvibe-theme-scope"
                 />
-            )}
-            {sessionIssue === 'expired' && (
-                <div
-                    role="alert"
-                    className="shrink-0 bg-white px-4 py-2 text-center text-sm text-[#292550]"
-                >
-                    Your session expired.{' '}
-                    <a
-                        className="font-bold underline"
-                        href={login.url()}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        Sign in again (new tab)
-                    </a>
-                    {page.component === 'social/messages' &&
-                        ' Copy any draft before reloading this tab.'}
-                </div>
             )}
             <main
                 id="main-content"
@@ -588,14 +619,9 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
             userId={user?.id ?? 0}
             username={user?.username ?? ''}
             activity={activity}
+            concealed={verifying}
         >
-            {verifying && (
-                <main role="status" className="p-6 text-center">
-                    {sessionIssue === 'checking'
-                        ? 'Checking your account…'
-                        : 'Could not verify your account. Return to this tab to try again.'}
-                </main>
-            )}
+            {recovery}
             {layout}
         </PostUploadProvider>
     );

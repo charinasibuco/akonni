@@ -75,7 +75,11 @@ export function createActivity(userId: number) {
     function check() {
         const remaining = lastInteraction + idleAfter - Date.now();
         const available =
-            !document.hidden && !offline && !suspended && !sessionIssue;
+            !document.hidden &&
+            !offline &&
+            !suspended &&
+            !sessionIssue &&
+            !document.documentElement?.hasAttribute('data-recovery');
         if (!available || remaining <= 0) {
             window.clearTimeout(idleTimer);
             idleTimer = undefined;
@@ -176,6 +180,7 @@ export function createActivity(userId: number) {
             interact();
         }
         const channel = openAccountChannel();
+        window.addEventListener('akonni:recovery', check, options);
         if (channel) {
             channel.onmessage = ({ data }) => receiveAccount(data);
         } else {
@@ -283,6 +288,12 @@ export function createActivity(userId: number) {
         userId,
         getSessionIssue: () => sessionIssue,
         endSession,
+        resumeVerifiedSession: () => {
+            if (sessionIssue !== 'expired') return;
+            sessionIssue = undefined;
+            for (const listener of sessionListeners) listener();
+            interact();
+        },
         subscribeSignOut: (listener: () => void) => {
             signOutListeners.add(listener);
             return () => {

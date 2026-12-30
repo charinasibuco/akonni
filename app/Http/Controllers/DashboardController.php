@@ -23,7 +23,7 @@ class DashboardController extends Controller
         $feedOnly = $request->hasHeader('X-Akonni-Post-User')
             && $request->header('X-Inertia-Partial-Component') === 'dashboard'
             && $request->header('X-Inertia-Partial-Data') === 'activity';
-        if (! $feedOnly) {
+        if (! $feedOnly && ! $request->hasHeader('X-Akonni-History-User')) {
             $user->forceFill(['last_active_at' => now()])->save();
         }
         $friendIds = $discussions->friendIds();

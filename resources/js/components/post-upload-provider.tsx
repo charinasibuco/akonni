@@ -272,12 +272,14 @@ export function PostUploadProvider({
     username,
     theme,
     activity,
+    concealed,
     children,
 }: {
     userId: number;
     username: string;
     theme?: CSSProperties;
     activity: Activity | null;
+    concealed: boolean;
     children: ReactNode;
 }) {
     const [manager] = useState(() => new PostUploadManager(userId, send));
@@ -330,7 +332,9 @@ export function PostUploadProvider({
     return (
         <UploadContext.Provider value={manager}>
             {children}
-            <UploadIndicator username={username} theme={theme} />
+            {!concealed && (
+                <UploadIndicator username={username} theme={theme} />
+            )}
         </UploadContext.Provider>
     );
 }

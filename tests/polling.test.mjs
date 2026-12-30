@@ -251,6 +251,22 @@ void test('a same-account return retains the expired composer and a later accoun
     assert.equal(activity.check(), false);
 });
 
+void test('a recovery screen suspends social activity even during user interaction', (t) => {
+    const { activity, event } = browser(t);
+    let recovering = false;
+    document.documentElement = {
+        hasAttribute: (name) => name === 'data-recovery' && recovering,
+    };
+    assert.equal(activity.check(), true);
+    recovering = true;
+    event('akonni:recovery');
+    event('click');
+    assert.equal(activity.check(), false);
+    recovering = false;
+    event('akonni:recovery');
+    assert.equal(activity.check(), true);
+});
+
 void test('a failed account check keeps the page concealed until another genuine return', async (t) => {
     const { activity, advance, hide } = browser(t, {}, '/notifications/counts');
     activity.endSession('expired');

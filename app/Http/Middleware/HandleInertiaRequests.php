@@ -5,6 +5,8 @@ namespace App\Http\Middleware;
 use App\Services\FriendDirectory;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 use Inertia\Middleware;
 use Laravel\Fortify\Features;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,6 +17,22 @@ class HandleInertiaRequests extends Middleware
 
     public function handle(Request $request, Closure $next): Response
     {
+        $viewer = $request->user()?->id;
+        $historyViewer = $request->header('X-Akonni-History-User');
+        if ($historyViewer !== null && (string) ($viewer ?? 0) !== $historyViewer) {
+            if ($viewer === null) {
+                return response()->json(['message' => 'Sign in again.'], 401);
+            }
+
+            return response()->json(['message' => 'Account changed.'], 403)
+                ->header('X-Akonni-Account-Changed', '1');
+        }
+
+        Inertia::encryptHistory($viewer !== null);
+        if ($viewer !== null && Auth::guard('web')->viaRemember()) {
+            Inertia::clearHistory();
+        }
+
         // A tab can outlive the account that opened it.
         $expectedUser = match (true) {
             $request->routeIs('messages.index', 'messages.show', 'notifications.counts', 'friends.presence') => $request->header('X-Akonni-Poll-User'),
@@ -32,7 +50,15 @@ class HandleInertiaRequests extends Middleware
             return response()->noContent()->header('Cache-Control', 'private, no-store');
         }
 
-        return parent::handle($request, $next);
+        $response = parent::handle($request, $next);
+
+        // Fortify and account deletion invalidate the old session before redirecting.
+        if ($request->routeIs('login.store', 'two-factor.login.store', 'register.store', 'logout', 'profile.destroy')
+            && $viewer !== $request->user()?->id) {
+            Inertia::clearHistory();
+        }
+
+        return $response;
     }
 
     /**

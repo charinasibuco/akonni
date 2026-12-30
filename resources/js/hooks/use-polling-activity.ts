@@ -1,4 +1,11 @@
-import { createContext, useEffect, useMemo, useSyncExternalStore } from 'react';
+import {
+    createContext,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useSyncExternalStore,
+} from 'react';
+import { lockPrivateHistory } from '@/lib/history-privacy';
 import { createActivity, type Activity } from '@/lib/polling';
 import { counts } from '@/routes/notifications';
 
@@ -16,11 +23,26 @@ export function usePollingActivity(userId: number | undefined) {
         () => (userId ? createActivity(userId) : null),
         [userId],
     );
-    useEffect(() => activity?.start(counts.url()), [activity]);
+    useEffect(() => {
+        if (!activity) return;
+        const stop = activity.start(counts.url());
+        const unsubscribe = activity.subscribeSignOut(() => {
+            activity.endSession('changed');
+        });
+        return () => {
+            unsubscribe();
+            stop();
+        };
+    }, [activity]);
     const sessionIssue = useSyncExternalStore(
         activity?.subscribeSession ?? noSubscription,
         activity?.getSessionIssue ?? noSessionIssue,
         noSessionIssue,
     );
+    useLayoutEffect(() => {
+        if (sessionIssue === 'expired' || sessionIssue === 'changed') {
+            lockPrivateHistory();
+        }
+    }, [sessionIssue]);
     return { activity, sessionIssue };
 }

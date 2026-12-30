@@ -44,5 +44,8 @@
     </head>
     <body class="font-sans antialiased">
         <x-inertia::app />
+        <template id="recovery-card">
+            @include('errors.card', ['status' => null])
+        </template>
     </body>
 </html>
