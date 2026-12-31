@@ -11,6 +11,7 @@ use App\Models\ProfileTheme;
 use App\Models\SocialPost;
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Services\AudioDelivery;
 use App\Services\AvatarVariants;
 use App\Services\PostDiscussions;
 use App\Services\ProfileAccess;
@@ -127,13 +128,13 @@ class MediaController extends Controller
         return $this->fileResponse($path);
     }
 
-    public function audio(Request $request, PlaylistTrack $playlistTrack, ProfileAccess $access): StreamedResponse
+    public function audio(Request $request, PlaylistTrack $playlistTrack, ProfileAccess $access, AudioDelivery $delivery): Response
     {
         $playlist = $playlistTrack->playlist;
         $path = $playlistTrack->audio_path;
         abort_unless($path && $access->canViewContent($playlist->user, $playlist->is_public ? 'public' : 'private', $request->user()), 404);
 
-        return $this->fileResponse($path, ['Content-Type' => 'audio/mpeg']);
+        return $delivery->respond($request, $playlistTrack);
     }
 
     public function photo(Request $request, ProfilePhoto $profilePhoto, ProfileAccess $access): StreamedResponse

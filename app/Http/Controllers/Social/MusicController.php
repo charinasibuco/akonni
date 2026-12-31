@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Social;
 use App\Http\Controllers\Controller;
 use App\Models\Playlist;
 use App\Models\PlaylistTrack;
+use App\Services\ImageLifecycle;
+use App\Services\Mp3Optimizer;
 use App\Services\ProfileSoundtrack;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -79,7 +81,7 @@ class MusicController extends Controller
         return back();
     }
 
-    public function storeTrack(Request $request, ?Playlist $playlist = null): RedirectResponse
+    public function storeTrack(Request $request, Mp3Optimizer $optimizer, ?Playlist $playlist = null): RedirectResponse
     {
         $user = $request->user();
         abort_if($playlist && $playlist->user_id !== $user->id, 403);
@@ -100,11 +102,14 @@ class MusicController extends Controller
             isset($data['audio']) => '',
             default => ProfileSoundtrack::validatedUrl($data['url']),
         };
-        $path = $request->file('audio')?->store('profile-audio/'.$user->id);
+        $path = isset($data['audio']) ? $optimizer->store($data['audio'], $user->id) : null;
         abort_if($path === false, 500);
 
         try {
             DB::transaction(function () use ($playlist, $user, $request, $data, $url, $path): void {
+                if ($path) {
+                    $user->newQuery()->lockForUpdate()->findOrFail($user->id);
+                }
                 $playlist ??= $user->playlists()->firstOrCreate(['name' => 'Profile Soundtrack', 'is_public' => true]);
                 $track = $playlist->tracks()->create([
                     'title' => $data['title'],
@@ -125,7 +130,7 @@ class MusicController extends Controller
             });
         } catch (Throwable $exception) {
             if ($path) {
-                Storage::disk()->delete($path);
+                ImageLifecycle::release([$path], userId: $user->id);
             }
             throw $exception;
         }

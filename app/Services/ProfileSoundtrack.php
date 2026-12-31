@@ -70,7 +70,9 @@ class ProfileSoundtrack
                 'id' => $track->id,
                 'title' => $track->title,
                 'artist' => $track->artist,
-                'url' => $track->audio_path ? route('media.audio', $track) : $track->url,
+                'url' => $track->audio_path
+                    ? route('media.audio', ['playlistTrack' => $track, 'v' => $track->audioVersion()])
+                    : $track->url,
                 'youtubeId' => self::youtubeId($track->url),
                 'position' => $track->position,
             ]),

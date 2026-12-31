@@ -33,7 +33,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/media/profiles/{user:username}/cover', [MediaController::class, 'cover'])->name('media.cover');
     Route::get('/media/wallpapers/{filename}', [MediaController::class, 'wallpaper'])
         ->where('filename', '[A-Za-z0-9]{40}\.(?:jpg|jpeg|png|webp)')->name('media.wallpaper');
-    Route::get('/media/audio/{playlistTrack}', [MediaController::class, 'audio'])->name('media.audio');
+    Route::get('/media/audio/{playlistTrack}', [MediaController::class, 'audio'])
+        ->withoutMiddleware('cache.headers:private;no_store')
+        ->name('media.audio');
     Route::get('/media/bulletins/{bulletin}/image', [MediaController::class, 'bulletinImage'])->name('media.bulletin-image');
     Route::get('/media/posts/{socialPost}/image/{index?}', [MediaController::class, 'postImage'])->whereNumber('index')->name('media.post-image');
     Route::get('/media/posts/{socialPost}/comments/{comment}/image', [MediaController::class, 'commentImage'])->whereNumber('comment')->name('media.comment-image');

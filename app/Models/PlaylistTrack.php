@@ -14,6 +14,12 @@ class PlaylistTrack extends Model
     /** @use HasFactory<PlaylistTrackFactory> */
     use HasFactory;
 
+    public function audioVersion(): string
+    {
+        // Each upload has a fresh, immutable object key. Never expose the key itself.
+        return hash('sha256', $this->id.':'.$this->audio_path);
+    }
+
     public function playlist(): BelongsTo
     {
         return $this->belongsTo(Playlist::class);
