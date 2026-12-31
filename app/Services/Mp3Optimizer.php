@@ -20,7 +20,7 @@ final class Mp3Optimizer
         $directory = 'profile-audio/'.$userId;
         // A new key on every write keeps previously issued validators immutable.
         $name = Str::random(40).'.mp3';
-        $candidate = $this->optimize($upload);
+        $candidate = config('mp3.compression_enabled') ? $this->optimize($upload) : null;
         if ($candidate === null) {
             return $upload->storeAs($directory, $name);
         }

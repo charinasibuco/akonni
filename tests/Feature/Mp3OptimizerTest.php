@@ -26,7 +26,22 @@ beforeEach(function () {
     app()->instance(ExecutableFinder::class, $this->finder);
 });
 
+it('stores the original without looking up or running either binary when compression is disabled', function () {
+    config(['mp3.compression_enabled' => false]);
+    $this->finder->shouldNotReceive('find');
+    Process::fake();
+
+    $this->post(route('music.tracks'), $this->upload)->assertRedirect()->assertSessionHasNoErrors();
+
+    Process::assertNothingRan();
+    $track = PlaylistTrack::sole();
+    expect(Storage::get($track->audio_path))->toBe($this->source);
+    $this->get(route('media.audio', $track), ['Range' => 'bytes=0-5'])
+        ->assertStatus(206)->assertStreamedContent('source');
+});
+
 it('stores the upload unchanged when the binaries are unavailable', function () {
+    config(['mp3.compression_enabled' => true]);
     $this->finder->shouldReceive('find')->andReturn(null);
     Process::fake();
     $this->post(route('music.tracks'), $this->upload)->assertRedirect()->assertSessionHasNoErrors();
@@ -35,6 +50,7 @@ it('stores the upload unchanged when the binaries are unavailable', function () 
 });
 
 it('skips re-encoding already optimized audio', function (int $bitrate) {
+    config(['mp3.compression_enabled' => true]);
     $this->finder->shouldReceive('find')->andReturn('ffmpeg', 'ffprobe');
     Process::fake(fn () => json_encode(['streams' => [['codec_name' => 'mp3', 'bit_rate' => $bitrate, 'duration' => 60]]]));
     $this->post(route('music.tracks'), $this->upload)->assertRedirect()->assertSessionHasNoErrors();
@@ -44,6 +60,7 @@ it('skips re-encoding already optimized audio', function (int $bitrate) {
 })->with([64000, 96000]);
 
 it('publishes only a smaller, complete 96 kbps candidate and retains the old song', function (string $outcome) {
+    config(['mp3.compression_enabled' => true]);
     $previousUpload = UploadedFile::fake()->createWithContent('previous.mp3', 'previous audio')->mimeType('audio/mpeg');
     $this->finder->shouldReceive('find')->andReturn(null, null, 'ffmpeg', 'ffprobe');
     $this->post(route('music.tracks'), ['title' => 'Previous', 'audio' => $previousUpload, 'use_as_song' => 1])->assertRedirect();
@@ -84,7 +101,7 @@ it('publishes only a smaller, complete 96 kbps candidate and retains the old son
 })->with(['success', 'failure', 'timeout', 'larger', 'truncated']);
 
 it('uses distinct immutable keys even if an upload instance is reused', function () {
-    $this->finder->shouldReceive('find')->andReturn(null);
+    config(['mp3.compression_enabled' => false]);
     $optimizer = app(Mp3Optimizer::class);
     $first = $optimizer->store($this->upload['audio'], $this->owner->id);
     $second = $optimizer->store($this->upload['audio'], $this->owner->id);
@@ -95,7 +112,7 @@ it('uses distinct immutable keys even if an upload instance is reused', function
 });
 
 it('only cleans up a failed upload when its lack of references can be verified', function (bool $verificationFails) {
-    $this->finder->shouldReceive('find')->andReturn(null);
+    config(['mp3.compression_enabled' => false]);
     $this->post(route('music.tracks'), $this->upload)->assertRedirect();
     $previous = PlaylistTrack::sole();
     PlaylistTrack::created(fn () => throw new RuntimeException('Upload rolled back'));
@@ -117,7 +134,7 @@ it('only cleans up a failed upload when its lack of references can be verified',
 })->with([false, true]);
 
 it('preserves the committed audio when the transaction acknowledgement is lost', function () {
-    $this->finder->shouldReceive('find')->andReturn(null);
+    config(['mp3.compression_enabled' => false]);
     $initialLevel = DB::transactionLevel();
     $thrown = false;
     Event::listen(TransactionCommitted::class, function () use (&$thrown, $initialLevel): void {
