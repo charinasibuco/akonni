@@ -6,6 +6,8 @@ import {
     type RefObject,
 } from 'react';
 import {
+    audioControlsPosition,
+    place,
     playerPosition,
     type Gesture,
     playerArea,
@@ -22,9 +24,12 @@ export function useFloatingVideo(
     close: () => void,
     preferred: RefObject<Size>,
     host: HTMLElement | null,
+    audioExpanded?: boolean,
 ) {
     const panel = useRef<HTMLElement>(null);
     const disk = useRef<HTMLElement>(null);
+    const audioControls = useRef<HTMLDivElement>(null);
+    const preferredDisk = useRef<Point | null>(null);
 
     const drag = useRef<{
         id: number;
@@ -40,6 +45,7 @@ export function useFloatingVideo(
     useLayoutEffect(() => {
         const record = disk.current;
         const player = panel.current;
+        const controls = audioControls.current;
 
         if (!record || !host) return;
         const viewport = window.visualViewport;
@@ -107,11 +113,38 @@ export function useFloatingVideo(
                 width: panelBox?.width ?? recordBox.width,
                 height: recordBox.height + (panelBox?.height ?? 0),
             };
-            const next = playerPosition(recordBox, size, area, gesture, delta);
+            let next = playerPosition(recordBox, size, area, gesture, delta);
+            if (audioExpanded !== undefined) {
+                // Only a drag or keyboard move changes the saved disk anchor.
+                if (gesture || !preferredDisk.current)
+                    preferredDisk.current = next;
+                next = place(preferredDisk.current, recordBox, area);
+            }
             record.style.left = `${next.x}px`;
             record.style.top = `${next.y}px`;
             record.style.right = 'auto';
             record.style.bottom = 'auto';
+            if (controls) {
+                controls.style.maxWidth = `${area.width}px`;
+                const placement = audioControlsPosition(
+                    {
+                        ...next,
+                        width: recordBox.width,
+                        height: recordBox.height,
+                    },
+                    {
+                        width: controls.offsetWidth,
+                        height:
+                            controls.scrollHeight +
+                            controls.offsetHeight -
+                            controls.clientHeight,
+                    },
+                    area,
+                );
+                controls.style.maxHeight = `${placement.maxHeight}px`;
+                controls.style.left = `${placement.x - next.x - record.clientLeft}px`;
+                controls.style.top = `${placement.y - next.y - record.clientTop}px`;
+            }
         };
         function fit() {
             move.current();
@@ -121,7 +154,7 @@ export function useFloatingVideo(
         }
         fit();
         const observer = new ResizeObserver(fit);
-        for (const element of [record, header, navigation, uploads]) {
+        for (const element of [record, controls, header, navigation, uploads]) {
             if (element) observer.observe(element);
         }
         window.addEventListener('resize', fit);
@@ -137,7 +170,7 @@ export function useFloatingVideo(
             viewport?.removeEventListener('scroll', fit);
             document.removeEventListener('visibilitychange', stopIfHidden);
         };
-    }, [open, close, hasUploads, preferred, host]);
+    }, [open, close, hasUploads, preferred, host, audioExpanded]);
 
     function startGesture(action: Action): Gesture | undefined {
         const element = action === 'resize' ? panel.current : disk.current;
@@ -242,6 +275,7 @@ export function useFloatingVideo(
     return {
         panel,
         disk,
+        audioControls,
         frame: handle('player'),
         resize: handle('resize'),
         record: {

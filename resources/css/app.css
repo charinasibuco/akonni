@@ -3859,11 +3859,44 @@ html:has(.post-photo-viewer[open]) {
     box-shadow: 0 8px 28px #20133440;
 }
 
-.myvibe-theme-scope .profile-soundtrack-dock[data-video] {
+.myvibe-theme-scope .profile-soundtrack-dock[data-video],
+.myvibe-theme-scope .profile-soundtrack-dock[data-audio] {
     width: max-content;
     overflow: visible;
     padding: 1px;
     border-radius: 9999px;
+}
+
+.myvibe-theme-scope .profile-soundtrack-dock[data-audio] > button {
+    touch-action: none;
+    user-select: none;
+}
+
+.myvibe-theme-scope .profile-audio-controls {
+    position: absolute;
+    width: 268px;
+    overflow: auto;
+}
+
+.myvibe-theme-scope .profile-audio-controls button {
+    touch-action: manipulation;
+}
+
+.myvibe-theme-scope .profile-volume-slider {
+    display: block;
+    writing-mode: vertical-lr;
+    direction: rtl;
+    width: 44px;
+    height: clamp(88px, 30dvh, 132px);
+    margin: 0 2px 6px auto;
+    padding: 8px 0;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.myvibe-theme-scope .profile-audio-controls input[type='range'] {
+    accent-color: var(--myvibe-primary-color);
+    touch-action: none;
 }
 
 .myvibe-theme-scope .profile-soundtrack-dock[data-collapsed],
@@ -3942,7 +3975,19 @@ html:has(.post-photo-viewer[open]) {
     background: transparent;
 }
 
-.myvibe-theme-scope .profile-soundtrack-dock > .myvibe-player {
+.myvibe-theme-scope .profile-audio-panel,
+.myvibe-theme-scope .profile-volume-slider {
+    border-width: 1px;
+    border-radius: 4px;
+    background: var(--myvibe-panel-color, white);
+    box-shadow: 0 8px 28px #20133440;
+}
+
+.myvibe-theme-scope .profile-audio-panel {
+    padding: 3px;
+}
+
+.myvibe-theme-scope .profile-audio-controls > .myvibe-player {
     padding: 0;
     border: 0;
     border-radius: 0;

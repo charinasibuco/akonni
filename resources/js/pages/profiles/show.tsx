@@ -634,23 +634,21 @@ export default function Profile({
                                             <p className="font-bold">
                                                 {song.tracks[0]?.title}
                                             </p>
-                                            <button
-                                                type="button"
-                                                className="myvibe-secondary w-fit rounded-full px-3 py-2 text-sm font-bold"
-                                                onClick={() =>
-                                                    setSoundtrackExpanded(
-                                                        !soundtrackExpanded,
-                                                    )
-                                                }
-                                            >
-                                                {videoSoundtrack
-                                                    ? soundtrackExpanded
+                                            {videoSoundtrack && (
+                                                <button
+                                                    type="button"
+                                                    className="myvibe-secondary w-fit rounded-full px-3 py-2 text-sm font-bold"
+                                                    onClick={() =>
+                                                        setSoundtrackExpanded(
+                                                            !soundtrackExpanded,
+                                                        )
+                                                    }
+                                                >
+                                                    {soundtrackExpanded
                                                         ? 'Close player'
-                                                        : 'Open soundtrack player'
-                                                    : soundtrackExpanded
-                                                      ? 'Hide audio controls'
-                                                      : 'Show audio controls'}
-                                            </button>
+                                                        : 'Open soundtrack player'}
+                                                </button>
+                                            )}
                                         </div>
                                     ) : (
                                         <p className="myvibe-muted text-sm">

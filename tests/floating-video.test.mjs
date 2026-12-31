@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     anchoredPosition,
+    audioControlsPosition,
     place,
     playerArea,
     playerPosition,
@@ -11,6 +12,54 @@ import {
 const disk = { width: 48, height: 48 };
 const phone = { x: 0, y: 0, width: 390, height: 844 };
 const group = { width: 228, height: 260 };
+
+test('audio controls fit beside the disk without changing the saved anchor', () => {
+    const area = playerArea(phone, 65, 66, disk, undefined, false);
+    const controls = { width: 268, height: 110 };
+    const preferred = { x: 333, y: 715 };
+    const above = audioControlsPosition(
+        { ...preferred, ...disk },
+        controls,
+        area,
+    );
+    assert.equal(above.y + controls.height, preferred.y - 8);
+    assert.equal(above.x + controls.width, preferred.x + disk.width);
+    const nearTop = { x: area.x, y: area.y, ...disk };
+    const below = audioControlsPosition(nearTop, controls, area);
+    assert.equal(below.y, nearTop.y + disk.height + 8);
+    assert.equal(below.x, area.x);
+
+    const landscape = playerArea(
+        { ...phone, width: 844, height: 390 },
+        65,
+        66,
+        disk,
+        undefined,
+        false,
+    );
+    const constrained = place(preferred, disk, landscape);
+    assert.ok(constrained.y < preferred.y);
+    assert.deepEqual(place(preferred, disk, area), preferred);
+    const tall = audioControlsPosition(
+        { ...constrained, ...disk },
+        { ...controls, height: 400 },
+        landscape,
+    );
+    assert.equal(tall.y, landscape.y);
+    assert.equal(tall.maxHeight, landscape.height);
+    assert.equal(tall.x, constrained.x - controls.width - 8);
+});
+
+test('a short landscape viewport places the open volume slider and controls beside the disk', () => {
+    const area = { x: 8, y: 80, width: 624, height: 185 };
+    const record = { x: 56, y: 98, ...disk };
+    const panel = { width: 268, height: 174 };
+    const result = audioControlsPosition(record, panel, area);
+    assert.equal(result.x, record.x + record.width + 8);
+    assert.ok(result.y >= area.y);
+    assert.ok(result.y + panel.height <= area.y + area.height);
+    assert.ok(result.maxHeight >= panel.height);
+});
 
 test('resizing keeps the opposite corner fixed and never treats dimensions as coordinates', () => {
     const area = playerArea(phone, 65, 66, disk);

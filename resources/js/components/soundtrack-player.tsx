@@ -1,6 +1,8 @@
 import { usePage } from '@inertiajs/react';
 import { useMessageSound } from '@/hooks/use-message-sound';
-import { ChevronDown, Disc3, Music2, Move, Pause, Play, X } from 'lucide-react';
+import CompactAudioControls from '@/components/compact-audio-controls';
+import { setAudioPlayback } from '@/lib/audio-controls';
+import { Disc3, Music2, Move, Pause, Play, X } from 'lucide-react';
 import {
     useCallback,
     useContext,
@@ -282,12 +284,14 @@ function SoundtrackDisk({
     label,
     playing,
     expanded,
+    video = false,
     onClick,
     drag,
 }: {
     label: string;
     playing: boolean;
     expanded?: boolean;
+    video?: boolean;
     onClick: () => void;
     drag?: DiskDragHandlers;
 }) {
@@ -318,7 +322,7 @@ function SoundtrackDisk({
                 aria-hidden="true"
                 className="absolute right-0 bottom-0 grid size-4 place-items-center rounded-full bg-slate-950 text-white"
             >
-                {(expanded ?? playing) ? (
+                {(video ? expanded : playing) ? (
                     <Pause size={10} fill="currentColor" />
                 ) : (
                     <Play size={10} fill="currentColor" />
@@ -336,8 +340,7 @@ export default function SoundtrackPlayer({
     compact = false,
     onPlaybackChange,
     onPlaybackToggleReady,
-    recordOnly = false,
-    recordDrag,
+    onCollapse,
     resumePosition,
     onDismiss,
 }: {
@@ -347,9 +350,10 @@ export default function SoundtrackPlayer({
     startOnMount?: boolean;
     compact?: boolean;
     onPlaybackChange?: (playing: boolean) => void;
-    onPlaybackToggleReady?: (togglePlayback: (() => void) | null) => void;
-    recordOnly?: boolean;
-    recordDrag?: DiskDragHandlers;
+    onPlaybackToggleReady?: (
+        togglePlayback: ((play: boolean) => void) | null,
+    ) => void;
+    onCollapse?: () => void;
     resumePosition?: YouTubeResumePosition;
     onDismiss?: () => void;
 }) {
@@ -360,28 +364,34 @@ export default function SoundtrackPlayer({
     const [index, setIndex] = useState(0);
     const [failed, setFailed] = useState(false);
     const [autoplayBlocked, setAutoplayBlocked] = useState(false);
-    const [playing, setPlaying] = useState(false);
     const track = song.tracks[index] ?? song.tracks[0];
     const audio = useSoundtrackAudio(allowed && !track.youtubeId);
     const count = song.tracks.length;
     const wantsPlayback = useRef((startOnMount || song.autoplay) && !preview);
     const volume = useRef(song.volume / 100);
+    const listenerMuted = useRef(false);
+    const floatingAudio = !!onPlaybackToggleReady;
 
     useEffect(() => {
         const player = audio.current;
         if (!player || !allowed || !playbackAllowed()) return;
         player.volume = volume.current;
-        player.muted = muted;
+        player.muted = muted || listenerMuted.current;
         let active = true;
-        if (wantsPlayback.current && !muted)
+        if (muted) player.pause();
+        else if (wantsPlayback.current && player.paused)
             void player.play().catch(() => {
                 if (active && playbackAllowed()) setAutoplayBlocked(true);
             });
         return () => {
             active = false;
-            player.pause();
         };
     }, [track.url, track.id, muted, allowed]);
+
+    useEffect(() => {
+        const player = audio.current;
+        return () => player?.pause();
+    }, [track.url, track.id]);
 
     function change(offset: number) {
         if (!allowed || !playbackAllowed()) return;
@@ -392,32 +402,29 @@ export default function SoundtrackPlayer({
     }
 
     function playbackChanged(isPlaying: boolean) {
-        setPlaying(isPlaying);
         onPlaybackChange?.(isPlaying);
     }
 
-    const toggleAudio = useCallback(() => {
-        const player = audio.current;
-        if (!player || !allowed || !playbackAllowed()) return;
-        if (!player.paused) {
-            wantsPlayback.current = false;
-            player.pause();
-            return;
-        }
-        wantsPlayback.current = true;
-        if (muted) {
-            toggleSound();
-            player.muted = false;
-        }
-        if (player.error) {
-            setFailed(false);
-            player.load();
-        }
-        void player.play().catch(() => {
-            if (audio.current === player && playbackAllowed())
-                setAutoplayBlocked(true);
-        });
-    }, [muted, toggleSound, allowed]);
+    const toggleAudio = useCallback(
+        (play: boolean) => {
+            const player = audio.current;
+            if (!player || !allowed || !playbackAllowed()) return;
+            wantsPlayback.current = play;
+            if (play && muted) {
+                toggleSound();
+                player.muted = listenerMuted.current;
+            }
+            if (play && player.error) {
+                setFailed(false);
+                player.load();
+            }
+            void setAudioPlayback(player, play)?.catch(() => {
+                if (audio.current === player && playbackAllowed())
+                    setAutoplayBlocked(true);
+            });
+        },
+        [muted, toggleSound, allowed],
+    );
 
     useEffect(() => {
         if (!allowed) return;
@@ -428,7 +435,7 @@ export default function SoundtrackPlayer({
     if (!allowed) return null;
     return (
         <section aria-label={label} className="myvibe-player min-w-0 text-sm">
-            {!recordOnly && (!compact || !track.youtubeId) && (
+            {!floatingAudio && (!compact || !track.youtubeId) && (
                 <p
                     title={track.title}
                     className={
@@ -440,7 +447,7 @@ export default function SoundtrackPlayer({
                     {track.title}
                 </p>
             )}
-            {track.artist && !compact && !recordOnly && (
+            {track.artist && !compact && (
                 <p className="text-xs">{track.artist}</p>
             )}
             {track.youtubeId ? (
@@ -470,12 +477,12 @@ export default function SoundtrackPlayer({
                     <audio
                         data-soundtrack=""
                         ref={audio}
-                        controls={!recordOnly}
+                        controls={!floatingAudio}
                         preload="none"
                         aria-label={track.title}
                         className={
-                            recordOnly
-                                ? 'sr-only'
+                            floatingAudio
+                                ? 'hidden'
                                 : compact
                                   ? 'h-9 w-full'
                                   : 'mt-2 h-10 w-full'
@@ -503,6 +510,8 @@ export default function SoundtrackPlayer({
                             volume.current = e.currentTarget.volume;
                             if (muted && !e.currentTarget.muted)
                                 e.currentTarget.muted = true;
+                            if (!muted && floatingAudio)
+                                listenerMuted.current = e.currentTarget.muted;
                         }}
                         onEnded={(event) => {
                             if (
@@ -514,23 +523,27 @@ export default function SoundtrackPlayer({
                             if (index + 1 < count || song.repeat) change(1);
                         }}
                     />
-                    {recordOnly && (
-                        <SoundtrackDisk
-                            onClick={toggleAudio}
-                            label={`${playing && !muted ? 'Pause' : 'Play'} ${track.title}`}
-                            playing={playing && !muted}
-                            drag={recordDrag}
+                    {onCollapse && (
+                        <CompactAudioControls
+                            audio={audio}
+                            title={track.title}
+                            onPlayback={toggleAudio}
+                            onCollapse={onCollapse}
                         />
                     )}
                     {failed && (
                         <p
                             role="alert"
-                            className={recordOnly ? 'sr-only' : undefined}
+                            className={
+                                floatingAudio && !onCollapse
+                                    ? 'sr-only'
+                                    : undefined
+                            }
                         >
                             Audio unavailable. Try another track.
                         </p>
                     )}
-                    {muted && !recordOnly && (
+                    {muted && !floatingAudio && (
                         <button
                             type="button"
                             className="myvibe-primary mt-2 rounded-lg px-3 py-2 text-sm font-bold"
@@ -542,7 +555,7 @@ export default function SoundtrackPlayer({
                     {!muted && autoplayBlocked && !failed && (
                         <p
                             className={
-                                recordOnly
+                                floatingAudio && !onCollapse
                                     ? 'sr-only'
                                     : 'myvibe-muted mt-1 text-xs'
                             }
@@ -550,7 +563,7 @@ export default function SoundtrackPlayer({
                             Tap play to start the soundtrack.
                         </p>
                     )}
-                    {count > 1 && !recordOnly && (
+                    {count > 1 && (!floatingAudio || onCollapse) && (
                         <div className="mt-1 flex items-center justify-between text-xs">
                             <button
                                 type="button"
@@ -593,9 +606,9 @@ export function ProfileSoundtrackDock({
     const allowed = usePlaybackAccess();
     const [playing, setPlaying] = useState(false);
     const resumePosition = useRef<{ id: string; seconds: number } | null>(null);
-    const audioToggle = useRef<(() => void) | null>(null);
+    const audioToggle = useRef<((play: boolean) => void) | null>(null);
     const registerAudioToggle = useCallback(
-        (togglePlayback: (() => void) | null) => {
+        (togglePlayback: ((play: boolean) => void) | null) => {
             audioToggle.current = togglePlayback;
         },
         [],
@@ -616,6 +629,7 @@ export function ProfileSoundtrackDock({
         close,
         preferredSize,
         host,
+        video ? undefined : expanded,
     );
 
     if (!host || !allowed) return null;
@@ -626,42 +640,17 @@ export function ProfileSoundtrackDock({
             else onExpandedChange(true);
             return;
         }
-        audioToggle.current?.();
+        audioToggle.current?.(!expanded);
+        onExpandedChange(!expanded);
     }
-
-    const record = (
-        <button
-            type="button"
-            className="profile-record cursor-pointer"
-            data-playing={playing ? '' : undefined}
-            aria-label={`${playing ? 'Stop' : 'Play'} profile soundtrack`}
-            aria-pressed={playing}
-            title={`${playing ? 'Stop' : 'Play'} profile soundtrack`}
-            onClick={toggleRecord}
-        >
-            <SoundtrackRecordGlyph />
-        </button>
-    );
-    const videoRecord = (
-        <SoundtrackDisk
-            label={
-                expanded
-                    ? 'Close YouTube soundtrack'
-                    : 'Play YouTube soundtrack'
-            }
-            expanded={expanded}
-            playing={playing}
-            onClick={toggleRecord}
-            drag={floating.record}
-        />
-    );
 
     return createPortal(
         <aside
             ref={floating.disk}
             aria-label="Floating profile soundtrack"
             className="myvibe-panel profile-soundtrack-dock"
-            data-collapsed={!expanded || undefined}
+            data-collapsed={video && !expanded ? true : undefined}
+            data-audio={!video || undefined}
             data-video={!!video || undefined}
             data-presence={hasPresence || undefined}
         >
@@ -713,39 +702,39 @@ export function ProfileSoundtrackDock({
                 </aside>
             )}
 
-            {expanded && !video && (
-                <div className="soundtrack-dock-header flex items-center gap-1">
-                    {record}
-                    <h2 className="min-w-0 flex-1 truncate text-xs font-bold">
-                        Soundtrack
-                    </h2>
-                    <button
-                        type="button"
-                        className="myvibe-secondary grid size-8 shrink-0 place-items-center rounded-full"
-                        aria-label="Hide audio controls"
-                        title="Hide audio controls"
-                        onClick={() => {
-                            onExpandedChange(false);
-                        }}
-                    >
-                        <ChevronDown size={18} aria-hidden="true" />
-                    </button>
+            <SoundtrackDisk
+                video={!!video}
+                label={
+                    video
+                        ? expanded
+                            ? 'Close YouTube soundtrack'
+                            : 'Play YouTube soundtrack'
+                        : expanded
+                          ? 'Pause and hide audio controls'
+                          : 'Open audio controls'
+                }
+                expanded={expanded}
+                playing={playing}
+                onClick={toggleRecord}
+                drag={floating.record}
+            />
+            {!video && (
+                <div
+                    ref={expanded ? floating.audioControls : undefined}
+                    className="profile-audio-controls"
+                    hidden={!expanded}
+                >
+                    <SoundtrackPlayer
+                        song={song}
+                        preview={false}
+                        compact
+                        onPlaybackChange={setPlaying}
+                        onPlaybackToggleReady={registerAudioToggle}
+                        onCollapse={
+                            expanded ? () => onExpandedChange(false) : undefined
+                        }
+                    />
                 </div>
-            )}
-            {video ? (
-                videoRecord
-            ) : (
-                <SoundtrackPlayer
-                    song={song}
-                    preview={false}
-                    compact
-                    startOnMount={manuallyOpened}
-                    onPlaybackChange={setPlaying}
-                    onPlaybackToggleReady={registerAudioToggle}
-                    recordOnly={!expanded}
-                    recordDrag={floating.record}
-                    resumePosition={resumePosition}
-                />
             )}
         </aside>,
         host,

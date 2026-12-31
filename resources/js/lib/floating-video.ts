@@ -84,6 +84,46 @@ export function anchoredPosition(disk: Rect, group: Size): Point {
     };
 }
 
+export function audioControlsPosition(disk: Rect, controls: Size, area: Rect) {
+    const above = disk.y - area.y - gap;
+    const below = area.y + area.height - disk.y - disk.height - gap;
+    // In short landscape viewports, use the space alongside the disk so the
+    // volume slider and transport controls can stay visible together.
+    if (Math.max(above, below) < controls.height) {
+        const left = disk.x - area.x - gap;
+        const right = area.x + area.width - disk.x - disk.width - gap;
+        if (Math.max(left, right) >= controls.width) {
+            const height = Math.min(controls.height, area.height);
+            return {
+                ...place(
+                    {
+                        x:
+                            left >= controls.width
+                                ? disk.x - gap - controls.width
+                                : disk.x + disk.width + gap,
+                        y: disk.y + disk.height - height,
+                    },
+                    { width: controls.width, height },
+                    area,
+                ),
+                maxHeight: area.height,
+            };
+        }
+    }
+    const openAbove = above >= controls.height || above >= below;
+    const maxHeight = Math.max(0, openAbove ? above : below);
+    const height = Math.min(controls.height, maxHeight);
+    const position = place(
+        {
+            x: disk.x + disk.width - controls.width,
+            y: openAbove ? disk.y - height - gap : disk.y + disk.height + gap,
+        },
+        { width: controls.width, height },
+        area,
+    );
+    return { ...position, maxHeight };
+}
+
 export function playerPosition(
     disk: Rect,
     group: Size,
