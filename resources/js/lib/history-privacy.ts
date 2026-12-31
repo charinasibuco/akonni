@@ -48,6 +48,35 @@ type HistoryRouter = Pick<
 
 const lockEvent = 'akonni:lock-private-page';
 const recoveryEvent = 'akonni:recover-private-page';
+const playbackEvent = 'akonni:playback-access';
+
+export function playbackAllowed() {
+    return !document.documentElement.hasAttribute('data-private-check');
+}
+
+export function subscribePlaybackAccess(update: () => void) {
+    const target = window;
+    target.addEventListener(playbackEvent, update);
+    return () => target.removeEventListener(playbackEvent, update);
+}
+
+export function discardSoundtrack(audio: HTMLAudioElement) {
+    audio.pause();
+    if (!audio.hasAttribute('src')) return;
+    // Abort pending play promises and discard buffered private media.
+    audio.removeAttribute('src');
+    audio.load();
+}
+
+function stopPrivatePlayback() {
+    for (const audio of document.querySelectorAll('audio')) {
+        if (audio.hasAttribute('data-soundtrack')) discardSoundtrack(audio);
+        else audio.pause();
+    }
+    window.dispatchEvent(
+        new CustomEvent('akonni:media-playback', { detail: null }),
+    );
+}
 
 export function lockPrivateHistory() {
     window.dispatchEvent(new Event(lockEvent));
@@ -63,6 +92,8 @@ export function recoverPrivatePage(onVerified: () => void) {
 function concealPage(card: HTMLElement, failed = false) {
     const root = document.documentElement;
     root.setAttribute('data-private-check', '');
+    stopPrivatePlayback();
+    window.dispatchEvent(new Event(playbackEvent));
     document.title = 'AkonNi';
     document.getElementById('private-check')?.remove();
     card.id = 'private-check';
@@ -70,10 +101,6 @@ function concealPage(card: HTMLElement, failed = false) {
     if (failed) {
         root.setAttribute('data-recovery', '');
         window.dispatchEvent(new Event('akonni:recovery'));
-        document.querySelectorAll('audio').forEach((audio) => audio.pause());
-        window.dispatchEvent(
-            new CustomEvent('akonni:media-playback', { detail: null }),
-        );
     }
 }
 
@@ -90,6 +117,7 @@ function checking() {
 function revealPage() {
     document.getElementById('private-check')?.remove();
     document.documentElement.removeAttribute('data-private-check');
+    window.dispatchEvent(new Event(playbackEvent));
     if (document.documentElement.hasAttribute('data-recovery')) {
         document.documentElement.removeAttribute('data-recovery');
         window.dispatchEvent(new Event('akonni:recovery'));
@@ -141,6 +169,7 @@ export function watchHistoryPrivacy(
             inertia.clearHistory();
             inertia.cancelAll({ prefetch: true });
             document.title = 'AkonNi';
+            if (!pending) stopPrivatePlayback();
             if (pending) {
                 concealPage(
                     recoveryCard(

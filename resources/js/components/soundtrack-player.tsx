@@ -1,7 +1,21 @@
 import { usePage } from '@inertiajs/react';
 import { useMessageSound } from '@/hooks/use-message-sound';
 import { ChevronDown, Disc3, Music2, Move, Pause, Play, X } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+    useCallback,
+    useContext,
+    useEffect,
+    useId,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from 'react';
+import { PollingContext } from '@/hooks/use-polling-activity';
+import {
+    discardSoundtrack,
+    playbackAllowed,
+    subscribePlaybackAccess,
+} from '@/lib/history-privacy';
 import { createPortal } from 'react-dom';
 import { useFloatingVideo } from '@/hooks/use-floating-video';
 import YouTubeSoundtrackFrame, {
@@ -39,6 +53,28 @@ export function SoundtrackRecordGlyph({ size = 20 }: { size?: number }) {
     );
 }
 
+function usePlaybackAccess() {
+    const { sessionIssue } = useContext(PollingContext);
+    const allowed = useSyncExternalStore(
+        subscribePlaybackAccess,
+        playbackAllowed,
+        () => true,
+    );
+    return allowed && !sessionIssue;
+}
+
+function useSoundtrackAudio(enabled: boolean) {
+    const audio = useRef<HTMLAudioElement>(null);
+    useEffect(() => {
+        const player = audio.current;
+        return () => {
+            // Account changes can detach the element before the history lock runs.
+            if (player && !player.isConnected) discardSoundtrack(player);
+        };
+    }, [enabled]);
+    return audio;
+}
+
 export function YouTubePlayer({
     id,
     title,
@@ -58,12 +94,14 @@ export function YouTubePlayer({
     resumePosition?: YouTubeResumePosition;
     onDismiss?: () => void;
 }) {
+    const allowed = usePlaybackAccess();
     const [opened, setOpened] = useState(startOpened);
     const slot = useRef<HTMLDivElement>(null);
     const attempted = useRef(startOpened);
     const owner = useId();
 
     function openVideo() {
+        if (!allowed || !playbackAllowed()) return;
         attempted.current = true;
         claimPlayback(owner);
         setOpened(true);
@@ -80,17 +118,18 @@ export function YouTubePlayer({
             }
         }
         window.addEventListener('akonni:media-playback', stopForOtherPlayer);
-        if (startOpened) claimPlayback(owner);
+        if (startOpened && allowed && playbackAllowed()) claimPlayback(owner);
         return () =>
             window.removeEventListener(
                 'akonni:media-playback',
                 stopForOtherPlayer,
             );
-    }, [owner, startOpened, onDismiss]);
+    }, [owner, startOpened, onDismiss, allowed]);
 
     useEffect(() => {
         const area = slot.current;
         if (
+            !allowed ||
             !autoplay ||
             !area ||
             attempted.current ||
@@ -125,7 +164,8 @@ export function YouTubePlayer({
                 observeVisiblePage,
             );
         };
-    }, [autoplay]);
+    }, [autoplay, allowed]);
+    if (!allowed) return null;
     return (
         <div
             className={
@@ -209,18 +249,26 @@ function claimPlayback(owner: string | null, current?: HTMLAudioElement) {
 }
 
 export function TrackPlayer({ track }: { track: Track }) {
+    const allowed = usePlaybackAccess();
     const [failed, setFailed] = useState(false);
+    const audio = useSoundtrackAudio(allowed && !track.youtubeId);
+    if (!allowed) return null;
     if (track.youtubeId)
         return <YouTubePlayer id={track.youtubeId} title={track.title} />;
     return (
         <>
             <audio
+                data-soundtrack=""
+                ref={audio}
                 controls
                 preload="none"
                 className="mt-1 w-full"
                 src={track.url}
                 aria-label={track.title}
-                onPlay={(e) => claimPlayback(null, e.currentTarget)}
+                onPlay={(e) => {
+                    if (!playbackAllowed()) e.currentTarget.pause();
+                    else claimPlayback(null, e.currentTarget);
+                }}
                 onError={() => setFailed(true)}
             />
             {failed && <p role="alert">This audio could not be played.</p>}
@@ -305,6 +353,7 @@ export default function SoundtrackPlayer({
     resumePosition?: YouTubeResumePosition;
     onDismiss?: () => void;
 }) {
+    const allowed = usePlaybackAccess();
     const viewer = usePage().props.auth.user;
     const { muted: soundOff, toggleSound } = useMessageSound(viewer?.id);
     const muted = !!viewer && soundOff;
@@ -312,29 +361,30 @@ export default function SoundtrackPlayer({
     const [failed, setFailed] = useState(false);
     const [autoplayBlocked, setAutoplayBlocked] = useState(false);
     const [playing, setPlaying] = useState(false);
-    const audio = useRef<HTMLAudioElement>(null);
     const track = song.tracks[index] ?? song.tracks[0];
+    const audio = useSoundtrackAudio(allowed && !track.youtubeId);
     const count = song.tracks.length;
     const wantsPlayback = useRef((startOnMount || song.autoplay) && !preview);
     const volume = useRef(song.volume / 100);
 
     useEffect(() => {
         const player = audio.current;
-        if (!player) return;
+        if (!player || !allowed || !playbackAllowed()) return;
         player.volume = volume.current;
         player.muted = muted;
         let active = true;
         if (wantsPlayback.current && !muted)
             void player.play().catch(() => {
-                if (active) setAutoplayBlocked(true);
+                if (active && playbackAllowed()) setAutoplayBlocked(true);
             });
         return () => {
             active = false;
             player.pause();
         };
-    }, [track.url, track.id, muted]);
+    }, [track.url, track.id, muted, allowed]);
 
     function change(offset: number) {
+        if (!allowed || !playbackAllowed()) return;
         wantsPlayback.current = true;
         setFailed(false);
         setAutoplayBlocked(false);
@@ -348,7 +398,7 @@ export default function SoundtrackPlayer({
 
     const toggleAudio = useCallback(() => {
         const player = audio.current;
-        if (!player) return;
+        if (!player || !allowed || !playbackAllowed()) return;
         if (!player.paused) {
             wantsPlayback.current = false;
             player.pause();
@@ -363,14 +413,19 @@ export default function SoundtrackPlayer({
             setFailed(false);
             player.load();
         }
-        void player.play().catch(() => setAutoplayBlocked(true));
-    }, [muted, toggleSound]);
+        void player.play().catch(() => {
+            if (audio.current === player && playbackAllowed())
+                setAutoplayBlocked(true);
+        });
+    }, [muted, toggleSound, allowed]);
 
     useEffect(() => {
+        if (!allowed) return;
         onPlaybackToggleReady?.(toggleAudio);
         return () => onPlaybackToggleReady?.(null);
-    }, [onPlaybackToggleReady, toggleAudio]);
+    }, [onPlaybackToggleReady, toggleAudio, allowed]);
 
+    if (!allowed) return null;
     return (
         <section aria-label={label} className="myvibe-player min-w-0 text-sm">
             {!recordOnly && (!compact || !track.youtubeId) && (
@@ -413,6 +468,7 @@ export default function SoundtrackPlayer({
             ) : (
                 <>
                     <audio
+                        data-soundtrack=""
                         ref={audio}
                         controls={!recordOnly}
                         preload="none"
@@ -427,10 +483,16 @@ export default function SoundtrackPlayer({
                         src={track.url}
                         loop={count === 1 && song.repeat}
                         onPlay={(e) => {
+                            if (!playbackAllowed()) {
+                                e.currentTarget.pause();
+                                return;
+                            }
                             claimPlayback(null, e.currentTarget);
                             setAutoplayBlocked(false);
                         }}
-                        onPlaying={() => playbackChanged(true)}
+                        onPlaying={() => {
+                            if (playbackAllowed()) playbackChanged(true);
+                        }}
                         onWaiting={() => playbackChanged(false)}
                         onPause={() => playbackChanged(false)}
                         onError={() => {
@@ -442,7 +504,12 @@ export default function SoundtrackPlayer({
                             if (muted && !e.currentTarget.muted)
                                 e.currentTarget.muted = true;
                         }}
-                        onEnded={() => {
+                        onEnded={(event) => {
+                            if (
+                                event.currentTarget !== audio.current ||
+                                !playbackAllowed()
+                            )
+                                return;
                             playbackChanged(false);
                             if (index + 1 < count || song.repeat) change(1);
                         }}
@@ -523,6 +590,7 @@ export function ProfileSoundtrackDock({
     hasPresence: boolean;
     onExpandedChange: (expanded: boolean) => void;
 }) {
+    const allowed = usePlaybackAccess();
     const [playing, setPlaying] = useState(false);
     const resumePosition = useRef<{ id: string; seconds: number } | null>(null);
     const audioToggle = useRef<(() => void) | null>(null);
@@ -550,8 +618,9 @@ export function ProfileSoundtrackDock({
         host,
     );
 
-    if (!host) return null;
+    if (!host || !allowed) return null;
     function toggleRecord() {
+        if (!playbackAllowed()) return;
         if (video) {
             if (expanded) close();
             else onExpandedChange(true);

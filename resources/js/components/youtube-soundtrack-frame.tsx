@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
+import { playbackAllowed } from '@/lib/history-privacy';
+
 export type YouTubeResumePosition = RefObject<{
     id: string;
     seconds: number;
@@ -88,7 +90,7 @@ export default function YouTubeSoundtrackFrame({
 
     useLayoutEffect(() => {
         const container = host.current;
-        if (!container) return;
+        if (!container || !playbackAllowed()) return;
         const iframe = document.createElement('iframe');
         iframe.title = title;
         iframe.className = 'size-full min-w-0';
@@ -114,7 +116,7 @@ export default function YouTubeSoundtrackFrame({
         let player: YouTubePlayer | undefined;
         let started = false;
         function playback(playing: boolean) {
-            if (active) onPlaybackChange(playing);
+            if (active && playbackAllowed()) onPlaybackChange(playing);
         }
 
         function remember(target: YouTubePlayer, state: number) {
@@ -136,7 +138,8 @@ export default function YouTubeSoundtrackFrame({
 
         function rememberCurrentPosition() {
             try {
-                if (player) remember(player, player.getPlayerState());
+                if (player && playbackAllowed())
+                    remember(player, player.getPlayerState());
             } catch {
                 // Keep the last known position if the player is unavailable.
             }
@@ -148,17 +151,17 @@ export default function YouTubeSoundtrackFrame({
 
         void loadYouTubeApi()
             .then((api) => {
-                if (!active) return;
+                if (!active || !playbackAllowed()) return;
                 player = new api.Player(iframe, {
                     events: {
                         onReady: ({ target }) => {
-                            if (!active) return;
+                            if (!active || !playbackAllowed()) return;
                             const state = target.getPlayerState();
                             remember(target, state);
                             playback(state === 1);
                         },
                         onStateChange: ({ data, target }) => {
-                            if (!active) return;
+                            if (!active || !playbackAllowed()) return;
                             remember(target, data);
                             playback(data === 1);
                         },

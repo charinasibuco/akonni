@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     lockPrivateHistory,
+    playbackAllowed,
+    subscribePlaybackAccess,
     recoverPrivatePage,
     watchHistoryPrivacy,
 } from '../resources/js/lib/history-privacy.ts';
@@ -10,6 +12,7 @@ function browser(t, navigation = 'navigate') {
     const listeners = new Map();
     const visits = [];
     const attributes = new Set();
+    const audio = [];
     let status;
     let cleared = 0;
     const page = (id, component = 'social/messages', url = location.href) => ({
@@ -45,7 +48,7 @@ function browser(t, navigation = 'navigate') {
         },
         body: { append: (node) => (status = node) },
         getElementById: (id) => (id === 'private-check' ? status : null),
-        querySelectorAll: () => [],
+        querySelectorAll: (selector) => (selector === 'audio' ? audio : []),
         createElement: () => ({
             children: [],
             append(...children) {
@@ -88,6 +91,7 @@ function browser(t, navigation = 'navigate') {
     return {
         page,
         visits,
+        audio,
         history,
         location,
         action: () => status?.children[0],
@@ -291,4 +295,75 @@ test('a fresh document discards stale state and a cached document is hidden befo
     assert.equal(tab.hidden(), true);
     tab.visits[0].options.onSuccess(tab.page(1));
     assert.equal(tab.hidden(), false);
+});
+
+test('verification stops audio and cancels pending media before the history request can complete', (t) => {
+    const tab = browser(t);
+    const actions = [];
+    let source = 'private.mp3';
+    tab.audio.push({
+        hasAttribute: (name) =>
+            name === 'data-soundtrack' || (name === 'src' && source !== null),
+        pause() {
+            assert.equal(playbackAllowed(), false);
+            actions.push('pause');
+        },
+        removeAttribute(name) {
+            assert.equal(name, 'src');
+            source = null;
+        },
+        load() {
+            assert.equal(source, null);
+            actions.push('cancel');
+        },
+    });
+    window.addEventListener('akonni:media-playback', (event) => {
+        assert.equal(event.detail, null);
+        actions.push('stop-video');
+    });
+    const unsubscribe = subscribePlaybackAccess(() => {
+        actions.push(playbackAllowed() ? 'allowed' : 'blocked');
+    });
+    t.after(unsubscribe);
+
+    const visit = tab.back();
+    assert.deepEqual(actions, ['pause', 'cancel', 'stop-video', 'blocked']);
+    assert.equal(source, null);
+    assert.equal(playbackAllowed(), false);
+    visit.onSuccess(tab.page(1));
+    assert.equal(playbackAllowed(), true);
+    assert.equal(actions.at(-1), 'allowed');
+});
+
+test('denial, an account switch and a late success cannot reopen playback', (t) => {
+    const tab = browser(t);
+    const changes = [];
+    t.after(subscribePlaybackAccess(() => changes.push(playbackAllowed())));
+    const expired = tab.back();
+    expired.onHttpException({ status: 404, headers: {} });
+    expired.onSuccess(tab.page(1));
+    assert.equal(playbackAllowed(), false);
+    const replaced = tab.back();
+    lockPrivateHistory();
+    replaced.onSuccess(tab.page(1));
+    assert.equal(playbackAllowed(), false);
+    assert.ok(changes.length > 0);
+    assert.ok(changes.every((value) => !value));
+});
+
+test('pagehide suspends playback without discarding unrelated message attachments', (t) => {
+    const tab = browser(t);
+    let paused = false;
+    tab.audio.push({
+        hasAttribute: () => false,
+        pause() {
+            paused = true;
+        },
+    });
+    tab.dispatch('pagehide', { persisted: true });
+    assert.equal(paused, true);
+    assert.equal(playbackAllowed(), false);
+    tab.dispatch('pageshow', { persisted: true });
+    tab.visits[0].options.onNetworkError();
+    assert.equal(playbackAllowed(), false);
 });
