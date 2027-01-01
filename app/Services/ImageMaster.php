@@ -17,6 +17,7 @@ final readonly class ImageMaster
         public int $format,
         public int $orientation,
         public GdImage $image,
+        public bool $recoveredOrientation,
     ) {}
 
     public static function fromUpload(UploadedFile $upload, ImagePolicy $policy): self
@@ -56,7 +57,7 @@ final readonly class ImageMaster
     }
 
     /** Existing album sources predate the compressed-master upload limits. */
-    public static function fromStoredAlbum(string $path): self
+    public static function fromStoredAlbum(string $path, bool $recoverLegacyOrientation = false): self
     {
         $length = filesize($path);
         $info = @getimagesize($path);
@@ -75,22 +76,23 @@ final readonly class ImageMaster
             throw new InvalidArgumentException(self::INVALID);
         }
 
-        return self::readFile($path, $length, $width, $height, $format, $extension);
+        return self::readFile($path, $length, $width, $height, $format, $extension, $recoverLegacyOrientation);
     }
 
-    private static function readFile(string $path, int $length, int $width, int $height, int $format, string $extension): self
+    private static function readFile(string $path, int $length, int $width, int $height, int $format, string $extension, bool $recoverLegacyOrientation = false): self
     {
         $bytes = file_get_contents($path, false, null, 0, $length + 1);
         if (! is_string($bytes) || strlen($bytes) !== $length) {
             throw new InvalidArgumentException(self::INVALID);
         }
         $orientation = 1;
+        $recovered = false;
         switch ($format) {
             case IMAGETYPE_JPEG:
                 if (! function_exists('exif_read_data') || ! str_ends_with($bytes, "\xff\xd9")) {
                     throw new InvalidArgumentException(self::INVALID);
                 }
-                $orientation = self::jpegOrientation($path);
+                [$orientation, $recovered] = self::readJpegOrientation($path, $recoverLegacyOrientation ? $bytes : null);
                 if ($orientation < 1 || $orientation > 8) {
                     throw new InvalidArgumentException('The JPEG orientation is invalid.');
                 }
@@ -111,7 +113,7 @@ final readonly class ImageMaster
             throw new InvalidArgumentException(self::INVALID);
         }
 
-        return new self($bytes, $extension, $format, $orientation, $image);
+        return new self($bytes, $extension, $format, $orientation, $image, $recovered);
     }
 
     public static function decode(string $bytes): GdImage
@@ -236,69 +238,127 @@ final readonly class ImageMaster
 
     public static function jpegOrientation(string $path): int
     {
-        $exif = @exif_read_data($path, 'IFD0');
-        $decoded = $exif['Orientation'] ?? 1;
-        if (! is_int($decoded) || $decoded < 0 || $decoded > 8) {
-            return 0;
+        return self::readJpegOrientation($path)[0];
+    }
+
+    /** @return array{int, bool} Effective orientation and whether album recovery was used. */
+    private static function readJpegOrientation(string $path, ?string $legacyJpeg = null): array
+    {
+        // Check the raw directory before PHP's EXIF reader can follow a bad pointer.
+        $directory = self::jpegDirectory($path);
+        if ($directory === null) {
+            return [0, false];
+        }
+        if ($directory['invalidNext'] !== null) {
+            if ($legacyJpeg === null || $directory['orientation'] !== 0
+                || ! self::verifyLegacyZero($legacyJpeg, $directory['invalidNext'])) {
+                return [0, false];
+            }
+
+            return [1, true];
         }
 
-        // PHP can coerce different TIFF types to the same integer. Check the original
-        // entry and look past unrelated APP1 segments for competing EXIF directories.
+        $exif = @exif_read_data($path, 'IFD0');
+        $decoded = $exif['Orientation'] ?? 1;
+        if (! is_int($decoded) || $decoded < 0 || $decoded > 8
+            || ($directory['orientation'] !== null && $exif === false)
+            || ($directory['orientation'] ?? 1) !== $decoded) {
+            return [0, false];
+        }
+
+        return [max(1, $decoded), false];
+    }
+
+    /** @return array{orientation: ?int, invalidNext: ?int}|null */
+    private static function jpegDirectory(string $path): ?array
+    {
         $file = @fopen($path, 'rb');
         if (! $file) {
-            return 0;
+            return null;
         }
         try {
             if (fread($file, 2) !== "\xff\xd8") {
-                return 0;
+                return null;
             }
-            $orientation = null;
+            $directory = ['orientation' => null, 'invalidNext' => null];
             while (fgetc($file) === "\xff") {
                 do {
                     $marker = fgetc($file);
                 } while ($marker === "\xff");
                 if ($marker === "\xda" || $marker === "\xd9") {
-                    return ($orientation ?? 1) === $decoded ? max(1, $decoded) : 0;
+                    return $directory;
                 }
                 $length = fread($file, 2);
                 if (strlen($length) !== 2) {
-                    return 0;
+                    return null;
                 }
                 $size = unpack('n', $length)[1] - 2;
                 if ($size < 0) {
-                    return 0;
+                    return null;
                 }
                 if ($marker !== "\xe1") {
                     if (fseek($file, $size, SEEK_CUR) !== 0) {
-                        return 0;
+                        return null;
                     }
 
                     continue;
                 }
+                $start = ftell($file);
                 $segment = $size > 0 ? fread($file, $size) : '';
-                if (strlen($segment) !== $size) {
-                    return 0;
+                if ($start === false || strlen($segment) !== $size) {
+                    return null;
                 }
                 if (! str_starts_with($segment, 'Exif')) {
                     continue;
                 }
-                if ($orientation !== null || $exif === false || ! str_starts_with($segment, "Exif\0\0")) {
-                    return 0;
+                if ($directory['orientation'] !== null || ! str_starts_with($segment, "Exif\0\0")) {
+                    return null;
                 }
-                $orientation = self::ifdOrientation(substr($segment, 6));
-                if ($orientation === null) {
-                    return 0;
+                $directory = self::ifdOrientation(substr($segment, 6), $start + 6);
+                if ($directory === null) {
+                    return null;
                 }
             }
 
-            return 0;
+            return null;
         } finally {
             fclose($file);
         }
     }
 
-    /** Return the encoded orientation, defaulting to 1 for an absent tag and null for invalid IFD0. */
-    private static function ifdOrientation(string $tiff): ?int
+    private static function verifyLegacyZero(string $bytes, int $pointer): bool
+    {
+        // Only the four bytes of the invalid link are cleared, in a disposable memory stream.
+        // The original JPEG remains the input to GD and is never rewritten.
+        if ($pointer < 0 || $pointer > strlen($bytes) - 4) {
+            return false;
+        }
+        $stream = fopen('php://memory', 'w+b');
+        if (! $stream) {
+            return false;
+        }
+        try {
+            if (fwrite($stream, substr_replace($bytes, "\0\0\0\0", $pointer, 4)) !== strlen($bytes)) {
+                return false;
+            }
+            set_error_handler(static fn (): never => throw new InvalidArgumentException(self::INVALID));
+            try {
+                rewind($stream);
+                $flat = exif_read_data($stream, 'IFD0');
+                rewind($stream);
+                $grouped = exif_read_data($stream, 'IFD0', true);
+
+                return ($flat['Orientation'] ?? null) === 0 && ($grouped['IFD0']['Orientation'] ?? null) === 0;
+            } finally {
+                restore_error_handler();
+            }
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    /** @return array{orientation: int, invalidNext: ?int}|null */
+    private static function ifdOrientation(string $tiff, int $start): ?array
     {
         $order = substr($tiff, 0, 4);
         if (strlen($tiff) < 8 || ! in_array($order, ["II\x2a\0", "MM\0\x2a"], true)) {
@@ -317,13 +377,14 @@ final readonly class ImageMaster
             return null;
         }
         $next = unpack($long, $tiff, $end)[1];
-        if ($next !== 0 && ($next < 8 || $next % 2 !== 0 || $next > strlen($tiff) - 6
-            || ($next >= $offset && $next < $end + 4))) {
-            return null;
-        }
+        $invalidNext = $next !== 0 && ($next < 8 || $next % 2 !== 0 || $next > strlen($tiff) - 6
+            || ($next >= $offset && $next < $end + 4));
         $orientation = null;
         for ($index = 0; $index < $count; $index++) {
             $entry = $offset + 2 + $index * 12;
+            if ($invalidNext && ! self::validLegacyEntry($tiff, $entry, $short, $long, $offset, $end + 4)) {
+                return null;
+            }
             if (unpack($short, $tiff, $entry)[1] !== 0x0112) {
                 continue;
             }
@@ -334,7 +395,37 @@ final readonly class ImageMaster
             $orientation = $tag['value'];
         }
 
-        return $orientation ?? 1;
+        return ['orientation' => $orientation ?? 1, 'invalidNext' => $invalidNext ? $start + $end : null];
+    }
+
+    /** Reject a second structural fault even when PHP silently ignores the affected tag. */
+    private static function validLegacyEntry(string $tiff, int $entry, string $short, string $long, int $directory, int $end): bool
+    {
+        $tag = unpack("{$short}id/{$short}type/{$long}count/{$long}value", $tiff, $entry);
+        $width = match ($tag['type']) {
+            1, 2, 6, 7 => 1,
+            3, 8 => 2,
+            4, 9, 11 => 4,
+            5, 10, 12 => 8,
+            default => 0,
+        };
+        if ($width === 0 || $tag['count'] === 0 || $tag['count'] > intdiv(strlen($tiff), $width)) {
+            return false;
+        }
+        $length = $width * $tag['count'];
+        if (in_array($tag['id'], [0x8769, 0x8825, 0x014A], true)) {
+            if ($tag['type'] !== 4 || $tag['count'] !== 1 || $tag['value'] % 2 !== 0) {
+                return false;
+            }
+            $length = 6;
+        } elseif ($length <= 4) {
+            return true;
+        }
+
+        $start = $tag['value'];
+
+        return $start >= 8 && $start <= strlen($tiff) - $length
+            && ($start + $length <= $directory || $start >= $end);
     }
 
     public static function hasMemory(int $pixels, int $length): bool

@@ -5,10 +5,14 @@ use App\Models\PhotoAlbum;
 use App\Models\ProfilePhoto;
 use App\Models\SocialPost;
 use App\Models\User;
+use App\Services\ImageMaster;
+use App\Services\ImagePolicy;
+use App\Services\PostPhotoDetails;
 use Aws\MockHandler;
 use Aws\Result;
 use GuzzleHttp\Psr7\Utils;
 use Illuminate\Database\Events\TransactionCommitted;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
@@ -40,6 +44,100 @@ beforeEach(function () {
     Storage::put($this->photo->path, $this->original);
     $this->command = 'akonni:optimize-album-photos';
     $this->url = route('media.photos.show', $this->photo);
+});
+
+function legacyAlbumJpeg(string $directory, ?string $second = null): string
+{
+    $image = imagecreatetruecolor(1800, 1350);
+    imagefilledrectangle($image, 0, 0, 899, 674, 0xFF0000);
+    imagefilledrectangle($image, 900, 0, 1799, 674, 0x00FF00);
+    imagefilledrectangle($image, 0, 675, 899, 1349, 0x0000FF);
+    imagefilledrectangle($image, 900, 675, 1799, 1349, 0xFFFF00);
+    for ($y = 100; $y < 1250; $y++) {
+        imageline($image, 180, $y, 1620, $y, ($y * 1771) % 0xFFFFFF);
+    }
+    ob_start();
+    imagejpeg($image, null, 96);
+    $jpeg = ob_get_clean();
+    $app1 = static function (string $ifd): string {
+        $payload = "Exif\0\0".hex2bin($ifd);
+
+        return "\xff\xe1".pack('n', strlen($payload) + 2).$payload;
+    };
+
+    return substr($jpeg, 0, 2).$app1($directory).($second ? $app1($second) : '').substr($jpeg, 2);
+}
+
+it('recovers only an opted-in album zero with a bad next pointer and keeps the original private and intact', function (string $directory) {
+    $source = legacyAlbumJpeg($directory);
+    Storage::put($this->photo->path, $source);
+    $flag = ['--recover-legacy-orientation' => true];
+    $this->artisan($this->command, ['--write' => true])->assertFailed();
+    $this->artisan($this->command, $flag)->expectsOutputToContain("Photo {$this->photo->id}: legacy JPEG orientation recovered")
+        ->expectsOutputToContain('Legacy JPEG orientation recoveries: 1.')->expectsOutputToContain('Eligible 2 variants')->assertSuccessful();
+    expect($this->photo->fresh()->image_variants)->toBeNull()->and(Storage::get($this->photo->path))->toBe($source);
+    expect(Storage::allFiles())->toBe([$this->photo->path]);
+    $this->artisan($this->command, $flag + ['--dry-run' => true, '--write' => true])->assertExitCode(2);
+    $this->artisan($this->command, $flag + ['--write' => true])->assertSuccessful();
+    $photo = $this->photo->fresh();
+    $control = legacyAlbumJpeg(substr($directory, 0, -8).'00000000');
+    $image = ImageMaster::decode($control);
+    foreach (['cover' => 480, 'viewer' => 1600] as $kind => $edge) {
+        $square = $kind === 'cover';
+        $expected = PostPhotoDetails::preview($image, IMAGETYPE_JPEG, 1, $edge, $square ? 82 : 86, square: $square, area: true);
+        expect(Storage::get($photo->variantPath($kind)))->toBe($expected);
+        $this->actingAs(User::factory()->create())->get($this->url.'?variant='.$kind)->assertNotFound();
+    }
+    $this->actingAs($this->owner)->get($this->url)->assertStreamedContent($source);
+    $this->artisan($this->command, $flag + ['--write' => true])->expectsOutputToContain('0 variants, 2 reused')
+        ->expectsOutputToContain('Legacy JPEG orientation recoveries: 0.')->assertSuccessful();
+    expect($photo->fresh()->image_variants)->toBe($photo->image_variants)->and(Storage::get($photo->path))->toBe($source);
+    $this->delete(route('photos.destroy', $photo))->assertRedirect();
+    Storage::assertMissing($photo->storedImagePaths());
+})->with([
+    'overlap' => '49492a0008000000010012010300010000000000000008000000',
+    'outside TIFF' => '49492a00080000000100120103000100000000000000feffffff',
+    'unaligned' => '49492a0008000000010012010300010000000000000019000000',
+    'too short for a directory' => '49492a000800000001001201030001000000000000001a000000',
+    'big endian' => '4d4d002a00000008000101120003000000010000000000000008',
+]);
+
+it('rejects other malformed legacy orientations even with recovery enabled', function (string $directory, ?string $second = null) {
+    $source = legacyAlbumJpeg($directory, $second);
+    Storage::put($this->photo->path, $source);
+    $this->artisan($this->command, ['--recover-legacy-orientation' => true, '--write' => true])->assertFailed();
+    expect($this->photo->fresh()->image_variants)->toBeNull()->and(Storage::allFiles())->toBe([$this->photo->path])
+        ->and(Storage::get($this->photo->path))->toBe($source);
+})->with([
+    'nonzero orientation' => ['49492a0008000000010012010300010000000600000008000000'],
+    'missing orientation' => ['49492a0008000000000008000000'],
+    'incorrect tag type' => ['49492a0008000000010012010400010000000000000008000000'],
+    'array of values' => ['49492a0008000000010012010300020000000000000008000000'],
+    'truncated directory' => ['49492a000800000001001201030001000000000000000800'],
+    'invalid header' => ['49492b0008000000010012010300010000000000000008000000'],
+    'invalid offset' => ['49492a0004000000010012010300010000000000000008000000'],
+    'duplicate tag' => ['49492a0008000000020012010300010000000000000012010300010000000000000008000000'],
+    'conflicting tags' => ['49492a0008000000020012010300010000000000000012010300010000000600000008000000'],
+    'competing blocks' => ['49492a0008000000010012010300010000000000000008000000', '49492a0008000000010012010300010000000000000000000000'],
+    'invalid ancillary offset' => ['49492a000800000002001201030001000000000000000f01020012000000ffff000008000000'],
+]);
+
+it('keeps strict upload and post preview validation for the exact recoverable album structure', function () {
+    $source = legacyAlbumJpeg('49492a0008000000010012010300010000000000000008000000');
+    $upload = UploadedFile::fake()->createWithContent('legacy.jpg', $source);
+    expect(fn () => ImageMaster::fromUpload($upload, ImagePolicy::Post))->toThrow(InvalidArgumentException::class, 'The JPEG orientation is invalid.');
+    expect(fn () => ImageMaster::fromUpload($upload, ImagePolicy::Album))->toThrow(InvalidArgumentException::class, 'The JPEG orientation is invalid.');
+    expect(PostPhotoDetails::generate($upload->getRealPath(), strlen($source)))->toMatchArray(['failed' => true, 'reason' => 'invalid dimensions or orientation']);
+});
+
+it('does not count ordinary JPEGs as recoveries or change the five-photo ceiling', function () {
+    $source = legacyAlbumJpeg('49492a0008000000010012010300010000000600000000000000');
+    Storage::put($this->photo->path, $source);
+    $flag = ['--recover-legacy-orientation' => true];
+    $this->artisan($this->command, $flag + ['--limit' => 6])->assertExitCode(2);
+    $this->artisan($this->command, $flag + ['--write' => true])->expectsOutputToContain('Legacy JPEG orientation recoveries: 0.')->assertSuccessful();
+    $viewer = Storage::get($this->photo->fresh()->variantPath('viewer'));
+    expect(array_slice(getimagesizefromstring($viewer), 0, 2))->toBe([1200, 1600]);
 });
 
 it('defaults to a dry run and rejects ambiguous or oversized batches', function () {

@@ -18,8 +18,8 @@ final class AlbumPhotoVariants
 
     private const MAX_VARIANT_BYTES = 1_000_000;
 
-    /** @return array{generated: int, bytes: int, savings: int, reused: int, skipped: int} */
-    public function process(ProfilePhoto $photo, bool $write): array
+    /** @return array{generated: int, bytes: int, savings: int, reused: int, skipped: int, recovered: int} */
+    public function process(ProfilePhoto $photo, bool $write, bool $recoverLegacyOrientation = false): array
     {
         $current = $photo->image_variants ?? [];
         $pending = $current['pending'] ?? [];
@@ -43,13 +43,15 @@ final class AlbumPhotoVariants
             }
         }
 
-        $generated = count($valid) === 2 ? [] : $this->generate($photo->path, $valid);
+        $recovered = false;
+        $generated = count($valid) === 2 ? [] : $this->generate($photo->path, $valid, $recoverLegacyOrientation, $recovered);
         $result = [
             'generated' => count($generated),
             'bytes' => array_sum(array_map('strlen', array_column($generated, 'bytes'))),
             'savings' => 0,
             'reused' => count($valid),
             'skipped' => 2 - count($valid) - count($generated),
+            'recovered' => (int) $recovered,
         ];
         foreach ($generated as $variant) {
             $result['savings'] += $variant['source'] - strlen($variant['bytes']);
@@ -108,7 +110,7 @@ final class AlbumPhotoVariants
     /** @param array<string, string> $valid
      * @return array<string, array{source: int, bytes: string}>
      */
-    private function generate(string $path, array $valid): array
+    private function generate(string $path, array $valid, bool $recoverLegacyOrientation, bool &$recovered): array
     {
         $bytes = $this->read($path, ImagePolicy::Album->maxBytes(IMAGETYPE_GIF));
         if ($bytes === null) {
@@ -136,7 +138,8 @@ final class AlbumPhotoVariants
             if (fwrite($file, $bytes) !== strlen($bytes) || ! fflush($file)) {
                 throw new RuntimeException('Album source copy was incomplete.');
             }
-            $master = ImageMaster::fromStoredAlbum(stream_get_meta_data($file)['uri']);
+            $master = ImageMaster::fromStoredAlbum(stream_get_meta_data($file)['uri'], $recoverLegacyOrientation);
+            $recovered = $master->recoveredOrientation;
             unset($bytes);
         } finally {
             fclose($file);
