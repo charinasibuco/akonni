@@ -28,6 +28,10 @@ Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/members/{user:username}', [ProfileController::class, 'show'])->name('profiles.show');
+    Route::get('/members/{user:username}/albums', [PhotoAlbumController::class, 'covers'])->name('profiles.albums.index');
+    Route::get('/members/{user:username}/albums/{photoAlbum}/photos', [PhotoAlbumController::class, 'gallery'])
+        ->scopeBindings()
+        ->name('profiles.albums.photos');
     Route::get('/themes/{shareCode}', [ThemeController::class, 'show'])->name('themes.show');
     Route::get('/media/profiles/{user:username}/avatar', [MediaController::class, 'avatar'])->name('media.avatar');
     Route::get('/media/profiles/{user:username}/cover', [MediaController::class, 'cover'])->name('media.cover');
@@ -144,6 +148,7 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/testimonials/{testimonial}', [TestimonialController::class, 'destroy'])->name('testimonials.destroy');
 
     Route::get('/albums', [PhotoAlbumController::class, 'index'])->name('albums.index');
+    Route::get('/albums/upload-choices', [PhotoAlbumController::class, 'uploadChoices'])->name('albums.upload-choices');
     Route::post('/albums', [PhotoAlbumController::class, 'store'])->name('albums.store');
     Route::post('/albums/{photoAlbum}/photos', [PhotoAlbumController::class, 'storePhoto'])
         ->middleware('throttle:20,1')

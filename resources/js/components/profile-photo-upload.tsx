@@ -1,6 +1,6 @@
 import { Form } from '@inertiajs/react';
-import { useState } from 'react';
-import { store as createAlbum } from '@/routes/albums';
+import { useEffect, useState } from 'react';
+import { store as createAlbum, uploadChoices } from '@/routes/albums';
 import { store as uploadPhoto } from '@/routes/albums/photos';
 import PhotoFileInput from '@/components/photo-file-input';
 import {
@@ -11,14 +11,64 @@ import {
 type Album = { id: number; name: string; visibility: string };
 
 export default function ProfilePhotoUpload({
-    albums,
+    viewerId,
     close,
 }: {
-    albums: Album[];
+    viewerId: number;
     close: () => void;
 }) {
     const [selection, setSelection] = useState<string>();
     const [photo, setPhoto] = useState<File | null>(null);
+    const [albums, setAlbums] = useState<Album[]>();
+    const [failed, setFailed] = useState(false);
+    const [revision, setRevision] = useState(0);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        fetch(uploadChoices.url(), {
+            signal: controller.signal,
+            headers: {
+                Accept: 'application/json',
+                'X-Akonni-History-User': String(viewerId),
+            },
+        })
+            .then((response) => {
+                if (!response.ok) throw new Error();
+                return response.json() as Promise<Album[]>;
+            })
+            .then((choices) => {
+                if (!controller.signal.aborted) setAlbums(choices);
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setFailed(true);
+            });
+        return () => controller.abort();
+    }, [viewerId, revision]);
+
+    if (!albums) {
+        return (
+            <div className="mb-4 flex items-center gap-3 text-sm">
+                <p role="status">
+                    {failed ? 'Couldn’t load your albums.' : 'Loading albums…'}
+                </p>
+                {failed && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setFailed(false);
+                            setRevision((value) => value + 1);
+                        }}
+                    >
+                        Try again
+                    </button>
+                )}
+                <button type="button" onClick={close}>
+                    Cancel
+                </button>
+            </div>
+        );
+    }
+
     const selected = selection ?? String(albums[0]?.id ?? 'new');
     const creating = selected === 'new';
     return (
@@ -29,8 +79,11 @@ export default function ProfilePhotoUpload({
             onBefore={() => creating || !!photo}
             options={{ preserveScroll: true }}
             onSuccess={() => {
-                if (creating) setSelection(undefined);
-                else close();
+                if (creating) {
+                    setSelection(undefined);
+                    setAlbums(undefined);
+                    setRevision((value) => value + 1);
+                } else close();
             }}
             className="mb-4 grid min-w-0 grid-cols-1 gap-3 text-sm"
         >

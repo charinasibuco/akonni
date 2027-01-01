@@ -14,6 +14,16 @@ class ProfilePhoto extends Model
     /** @use HasFactory<ProfilePhotoFactory> */
     use HasFactory;
 
+    /** @return array{id: int, caption: ?string, url: string} */
+    public function galleryItem(): array
+    {
+        return [
+            'id' => $this->id,
+            'caption' => $this->caption,
+            'url' => route('media.photos.show', $this),
+        ];
+    }
+
     public function album(): BelongsTo
     {
         return $this->belongsTo(PhotoAlbum::class, 'photo_album_id');

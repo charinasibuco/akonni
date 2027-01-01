@@ -14,6 +14,7 @@ import {
     Newspaper,
 } from 'lucide-react';
 import type { ProfileIdentity } from '@/components/profile-sidebar';
+import ProfileAlbums, { type AlbumPage } from '@/components/profile-album';
 import ProfilePhotoUpload from '@/components/profile-photo-upload';
 import SoundtrackPlayer, {
     ProfileSoundtrackContext,
@@ -66,14 +67,7 @@ type ProfileData = ProfileIdentity & {
     }[];
     bulletins: Bulletin[];
     testimonials: FriendNote[];
-    albums: {
-        id: number;
-        name: string;
-        description: string | null;
-        visibility: string;
-        photoCount: number;
-        photos: { id: number; caption: string | null; url: string }[];
-    }[];
+    albums: AlbumPage;
     playlists: {
         id: number;
         name: string;
@@ -313,9 +307,7 @@ export default function Profile({
         );
     const [showSamples, setShowSamples] = useState(true);
     const samplePhotos =
-        isOwner &&
-        showSamples &&
-        !profile.albums.some((album) => album.photos.length > 0);
+        isOwner && showSamples && profile.albums.items.length === 0;
     return (
         <>
             <Head title={profile.name} />
@@ -676,7 +668,7 @@ export default function Profile({
                                 >
                                     {isOwner && addingPhoto && (
                                         <ProfilePhotoUpload
-                                            albums={profile.albums}
+                                            viewerId={page.props.auth.user.id}
                                             close={() => setAddingPhoto(false)}
                                         />
                                     )}
@@ -715,43 +707,22 @@ export default function Profile({
                                         </>
                                     )}
                                     {!samplePhotos &&
-                                        profile.albums.length === 0 && (
+                                        profile.albums.items.length === 0 && (
                                             <p className="myvibe-muted text-sm">
                                                 No photos to show yet.
                                             </p>
                                         )}
-                                    {profile.albums.length > 0 && (
-                                        <div
-                                            id="profile-photos"
-                                            className="space-y-5"
-                                        >
-                                            {profile.albums.map((a) => (
-                                                <section key={a.id}>
-                                                    <h3 className="font-bold">
-                                                        {a.name} ·{' '}
-                                                        {a.photoCount}{' '}
-                                                        {a.photoCount === 1
-                                                            ? 'photo'
-                                                            : 'photos'}
-                                                    </h3>
-                                                    <p>{a.description}</p>
-                                                    <div className="mt-3 grid grid-cols-3 gap-2">
-                                                        {a.photos.map((ph) => (
-                                                            <img
-                                                                key={ph.id}
-                                                                src={ph.url}
-                                                                alt={
-                                                                    ph.caption ??
-                                                                    'Photo'
-                                                                }
-                                                                className="aspect-square w-full rounded-xl bg-current/5 object-contain"
-                                                            />
-                                                        ))}
-                                                    </div>
-                                                </section>
-                                            ))}
-                                        </div>
-                                    )}
+                                    {showExtra('photos') &&
+                                        profile.albums.items.length > 0 && (
+                                            <ProfileAlbums
+                                                key={`${page.props.auth.user.id}:${profile.id}`}
+                                                initial={profile.albums}
+                                                username={profile.username}
+                                                viewerId={
+                                                    page.props.auth.user.id
+                                                }
+                                            />
+                                        )}
                                     {isOwner && (
                                         <Link
                                             className="mt-3 inline-block text-sm font-bold"
@@ -808,21 +779,16 @@ export default function Profile({
                                     ))}
                                 </div>
                             )}
-                            {isOwner &&
-                                !profile.albums.some(
-                                    (album) => album.photos.length,
-                                ) && (
-                                    <button
-                                        className={`myvibe-link ${showExtra('photos') ? '' : 'hidden!'}`}
-                                        onClick={() =>
-                                            setShowSamples(!showSamples)
-                                        }
-                                    >
-                                        {showSamples
-                                            ? 'Hide samples'
-                                            : 'Show samples'}
-                                    </button>
-                                )}
+                            {isOwner && profile.albums.items.length === 0 && (
+                                <button
+                                    className={`myvibe-link ${showExtra('photos') ? '' : 'hidden!'}`}
+                                    onClick={() => setShowSamples(!showSamples)}
+                                >
+                                    {showSamples
+                                        ? 'Hide samples'
+                                        : 'Show samples'}
+                                </button>
+                            )}
                         </div>
                         <div
                             className={

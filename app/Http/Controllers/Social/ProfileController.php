@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Social;
 use App\Http\Controllers\Controller;
 use App\Models\Bulletin;
 use App\Models\Friendship;
+use App\Models\PhotoAlbum;
 use App\Models\ProfileVisit;
 use App\Models\SocialPost;
 use App\Models\Testimonial;
@@ -174,32 +175,7 @@ class ProfileController extends Controller
                 ],
             ]);
 
-        $albums = $user->photoAlbums()
-            ->withCount('photos')
-            ->latest('id')
-            ->get()
-            ->filter(fn ($album): bool => $access->canViewContent(
-                $user,
-                $album->visibility,
-                $viewer,
-            ))
-            ->map(fn ($album): array => [
-                'id' => $album->id,
-                'name' => $album->name,
-                'description' => $album->description,
-                'photoCount' => $album->photos_count,
-                'visibility' => $album->visibility,
-                'photos' => $album->photos()
-                    ->latest('id')
-                    ->limit(6)
-                    ->get()
-                    ->map(fn ($photo): array => [
-                        'id' => $photo->id,
-                        'caption' => $photo->caption,
-                        'url' => route('media.photos.show', $photo),
-                    ]),
-            ])
-            ->values();
+        $albums = PhotoAlbum::coverPage($user, $viewer, $isFriend);
 
         $playlists = ProfileSoundtrack::playlists($user, $isOwner);
 

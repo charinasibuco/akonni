@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Social;
 use App\Http\Controllers\Controller;
 use App\Models\PhotoAlbum;
 use App\Models\ProfilePhoto;
+use App\Models\User;
 use App\Services\ImageLifecycle;
+use App\Services\ProfileAccess;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +18,40 @@ use Inertia\Response;
 
 class PhotoAlbumController extends Controller
 {
+    public function covers(Request $request, User $user, ProfileAccess $access): JsonResponse
+    {
+        $viewer = $request->user();
+        abort_unless($access->canViewProfile($user, $viewer), 404);
+
+        $data = $request->validate(['after' => ['required', 'integer', 'min:1']]);
+
+        return response()->json(PhotoAlbum::coverPage($user, $viewer, ! $viewer->is($user) && $user->isFriendWith($viewer), (int) $data['after']));
+    }
+
+    public function uploadChoices(Request $request): JsonResponse
+    {
+        return response()->json($request->user()->photoAlbums()->latest('id')->get(['id', 'name', 'visibility']));
+    }
+
+    public function gallery(Request $request, User $user, PhotoAlbum $photoAlbum, ProfileAccess $access): JsonResponse
+    {
+        abort_unless($access->canViewContent($user, $photoAlbum->visibility, $request->user()), 404);
+
+        $data = $request->validate(['after' => ['nullable', 'integer', 'min:1']]);
+        $photos = $photoAlbum->photos()
+            ->when(isset($data['after']), fn ($query) => $query->where('id', '<', $data['after']))
+            ->latest('id')
+            ->limit(25)
+            ->get(['id', 'caption']);
+
+        $page = $photos->take(24);
+
+        return response()->json([
+            'items' => $page->map(fn (ProfilePhoto $photo): array => $photo->galleryItem()),
+            'next' => $photos->count() > 24 ? $page->last()->id : null,
+        ]);
+    }
+
     public function index(Request $request): Response
     {
         return Inertia::render('social/photos', [

@@ -1,4 +1,5 @@
-﻿import { ChevronLeft, ChevronRight, ImageOff, X } from 'lucide-react';
+import { ImageOff, X } from 'lucide-react';
+import PhotoViewer from '@/components/photo-viewer';
 import { type CSSProperties, useRef, useState } from 'react';
 import { PhotoThumbnail } from '@/components/photo-upload-feedback';
 import { Pencil } from 'lucide-react';
@@ -146,26 +147,9 @@ export function PostPhotos({
     urls?: string[];
 }) {
     const entries = photos ?? urls.map((url): GalleryPhoto => ({ url }));
-    const gallery = useRef<HTMLDialogElement>(null);
     const opener = useRef<HTMLButtonElement>(null);
-    const swipeStart = useRef<{ x: number; y: number } | null>(null);
     const [active, setActive] = useState<number | null>(null);
     const [measured, setMeasured] = useState<Record<string, number>>({});
-    const [failedUrl, setFailedUrl] = useState<string>();
-    const current =
-        active === null ? null : Math.min(active, entries.length - 1);
-    const selected = current === null ? null : entries[current];
-    const multiple = entries.length > 1;
-
-    function step(offset: number) {
-        if (!multiple) return;
-        setFailedUrl(undefined);
-        setActive((index) =>
-            index === null
-                ? null
-                : (index + offset + entries.length) % entries.length,
-        );
-    }
 
     if (!entries.length) return null;
 
@@ -224,124 +208,26 @@ export function PostPhotos({
                             }
                             open={(button) => {
                                 opener.current = button;
-                                setFailedUrl(undefined);
                                 setActive(index);
-                                gallery.current?.showModal();
                             }}
                         />
                     ))}
                 </div>
             </div>
-            <dialog
-                ref={gallery}
-                aria-label="Post photos"
-                className="post-photo-viewer fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-slate-950 p-0 text-white backdrop:bg-slate-950 open:flex open:flex-col"
-                onClose={() => {
-                    swipeStart.current = null;
-                    setActive(null);
-                    opener.current?.focus({ preventScroll: true });
-                }}
-                onKeyDown={(event) => {
-                    if (!multiple) return;
-                    if (
-                        [
-                            'ArrowLeft',
-                            'ArrowUp',
-                            'ArrowRight',
-                            'ArrowDown',
-                        ].includes(event.key)
-                    ) {
-                        event.preventDefault();
-                        step(
-                            event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-                                ? -1
-                                : 1,
-                        );
+            {active !== null && opener.current && (
+                <PhotoViewer
+                    opener={opener.current}
+                    photo={entries[Math.min(active, entries.length - 1)]}
+                    index={Math.min(active, entries.length - 1)}
+                    total={entries.length}
+                    onStep={(offset) =>
+                        setActive(
+                            (active + offset + entries.length) % entries.length,
+                        )
                     }
-                }}
-            >
-                <div className="flex shrink-0 items-center justify-between gap-3 px-3 pt-[max(0.375rem,env(safe-area-inset-top))] pb-1.5 sm:px-4">
-                    <p aria-live="polite" className="text-sm font-bold">
-                        Photo {(current ?? 0) + 1} of {entries.length}
-                    </p>
-                    <button
-                        autoFocus
-                        type="button"
-                        aria-label="Close photos"
-                        className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 focus-visible:outline-2"
-                        onClick={() => gallery.current?.close()}
-                    >
-                        <X size={21} aria-hidden="true" />
-                    </button>
-                </div>
-                {selected && (
-                    <div
-                        className="relative grid min-h-0 flex-1 touch-pan-y grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden pb-[env(safe-area-inset-bottom)]"
-                        onTouchStart={(event) => {
-                            const finger = event.touches[0];
-                            swipeStart.current =
-                                event.touches.length === 1
-                                    ? { x: finger.clientX, y: finger.clientY }
-                                    : null;
-                        }}
-                        onTouchEnd={(event) => {
-                            const start = swipeStart.current;
-                            swipeStart.current = null;
-                            const finger = event.changedTouches[0];
-                            if (!start || !finger || event.touches.length > 0)
-                                return;
-                            const x = finger.clientX - start.x;
-                            const y = finger.clientY - start.y;
-                            if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y))
-                                step(x < 0 ? 1 : -1);
-                        }}
-                        onTouchCancel={() => {
-                            swipeStart.current = null;
-                        }}
-                    >
-                        {failedUrl === selected.url ? (
-                            <p
-                                role="status"
-                                className="p-4 text-center text-sm"
-                            >
-                                This photo couldn’t be loaded.
-                            </p>
-                        ) : (
-                            <img
-                                key={selected.url}
-                                src={selected.url}
-                                alt={`Photo ${(current ?? 0) + 1} attached to post`}
-                                draggable={false}
-                                className="size-full min-h-0 min-w-0 object-contain"
-                                onError={() => setFailedUrl(selected.url)}
-                            />
-                        )}
-                        {multiple && (
-                            <>
-                                <button
-                                    type="button"
-                                    aria-label="Previous photo"
-                                    onClick={() => step(-1)}
-                                    className="absolute left-2 grid size-11 place-items-center rounded-full bg-slate-950/85 text-white outline outline-1 outline-white/40 hover:bg-slate-800 focus-visible:outline-2 sm:left-4"
-                                >
-                                    <ChevronLeft size={25} aria-hidden="true" />
-                                </button>
-                                <button
-                                    type="button"
-                                    aria-label="Next photo"
-                                    onClick={() => step(1)}
-                                    className="absolute right-2 grid size-11 place-items-center rounded-full bg-slate-950/85 text-white outline outline-1 outline-white/40 hover:bg-slate-800 focus-visible:outline-2 sm:right-4"
-                                >
-                                    <ChevronRight
-                                        size={25}
-                                        aria-hidden="true"
-                                    />
-                                </button>
-                            </>
-                        )}
-                    </div>
-                )}
-            </dialog>
+                    onClose={() => setActive(null)}
+                />
+            )}
         </>
     );
 }
