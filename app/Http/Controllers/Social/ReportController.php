@@ -33,7 +33,7 @@ class ReportController extends Controller
             'post' => $discussions->posts()->with('author')->findOrFail($targetId)->author,
             'comment' => PostComment::query()->whereIn('social_post_id', $discussions->posts()->select('id'))
                 ->with('author')->findOrFail($targetId)->author,
-            'photo' => ProfilePhoto::query()->with('album.user')->findOrFail($targetId)->album->user,
+            'photo' => $this->photoOwner($request, $targetId, $access),
             'testimonial' => Testimonial::query()->with('profileUser')->findOrFail($targetId)->profileUser,
             'bulletin' => Bulletin::query()->with('user')->findOrFail($targetId)->user,
             'message' => $this->messageRecipient($request, $targetId),
@@ -41,7 +41,9 @@ class ReportController extends Controller
         };
 
         abort_unless($targetType === 'slam_book_entry' || ! $targetOwner->is($request->user()), 422);
-        abort_unless($access->canViewProfile($targetOwner, $request->user()), 404);
+        if ($targetType !== 'photo') {
+            abort_unless($access->canViewProfile($targetOwner, $request->user()), 404);
+        }
 
         ContentReport::query()->firstOrCreate(
             [
@@ -57,6 +59,14 @@ class ReportController extends Controller
         );
 
         return back();
+    }
+
+    private function photoOwner(Request $request, int $photoId, ProfileAccess $access): User
+    {
+        $album = ProfilePhoto::query()->with('album.user')->findOrFail($photoId)->album;
+        abort_unless($access->canViewContent($album->user, $album->visibility, $request->user()), 404);
+
+        return $album->user;
     }
 
     private function messageRecipient(Request $request, int $messageId): User

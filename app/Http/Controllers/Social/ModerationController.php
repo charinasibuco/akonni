@@ -12,11 +12,13 @@ use App\Models\SlamBookEntry;
 use App\Models\SocialPost;
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Services\ImageLifecycle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -54,15 +56,23 @@ class ModerationController extends Controller
             'status' => ['required', 'in:resolved,dismissed'],
         ]);
 
+        $review = [
+            'status' => $validated['status'],
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ];
+
+        if ($contentReport->target_type === 'photo') {
+            $this->reviewPhoto($contentReport, $review);
+
+            return back();
+        }
+
         if ($validated['status'] === 'resolved') {
             $this->removeReportedContent($contentReport);
         }
 
-        $contentReport->update([
-            'status' => $validated['status'],
-            'reviewed_by' => $request->user()->id,
-            'reviewed_at' => now(),
-        ]);
+        $contentReport->update($review);
 
         return back();
     }
@@ -103,7 +113,7 @@ class ModerationController extends Controller
             'profile' => User::query()->whereKey($report->target_id)->update(['profile_is_private' => true]),
             'post' => SocialPost::query()->find($report->target_id)?->delete(),
             'comment' => PostComment::query()->find($report->target_id)?->delete(),
-            'photo' => $this->deletePhoto($report->target_id),
+
             'testimonial' => Testimonial::query()->whereKey($report->target_id)->delete(),
             'bulletin' => Bulletin::query()->find($report->target_id)?->delete(),
             'message' => DirectMessage::query()->find($report->target_id)?->delete(),
@@ -112,13 +122,22 @@ class ModerationController extends Controller
         };
     }
 
-    private function deletePhoto(int $photoId): void
+    /** @param array{status: string, reviewed_by: int, reviewed_at: Carbon} $review */
+    private function reviewPhoto(ContentReport $contentReport, array $review): void
     {
-        $photo = ProfilePhoto::query()->find($photoId);
+        DB::transaction(function () use ($contentReport, $review): void {
+            $report = ContentReport::query()->lockForUpdate()->findOrFail($contentReport->id);
+            abort_unless($report->status === 'pending', 404);
 
-        if ($photo) {
-            Storage::disk()->delete($photo->path);
-            $photo->delete();
-        }
+            if ($review['status'] === 'resolved') {
+                $photo = ProfilePhoto::query()->lockForUpdate()->find($report->target_id);
+                if ($photo) {
+                    abort_unless($photo->delete(), 500);
+                    DB::afterCommit(fn () => ImageLifecycle::release([$photo->path]));
+                }
+            }
+
+            abort_unless($report->update($review), 500);
+        });
     }
 }
