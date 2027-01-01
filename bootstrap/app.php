@@ -36,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'password_confirmation',
             'date_of_birth',
             'cf-turnstile-response',
+            'invitation_code',
+            'verification_code',
         ]);
 
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {

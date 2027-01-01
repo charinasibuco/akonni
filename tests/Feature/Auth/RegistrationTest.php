@@ -22,6 +22,14 @@ class RegistrationTest extends TestCase
 
     private const TURNSTILE_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Closed-registration cases explicitly override this setting.
+        config(['fortify.registration_enabled' => true]);
+    }
+
     public function test_registration_links_follow_the_flag_on_home_and_login(): void
     {
         foreach ([false, true] as $enabled) {

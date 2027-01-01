@@ -6,10 +6,12 @@ use App\Actions\Teams\CreateTeam;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
+use App\Services\RegistrationInvitations;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator as ValidationValidator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
@@ -66,12 +68,22 @@ class CreateNewUser implements CreatesNewUsers
         $validator->validate();
 
         return DB::transaction(function () use ($input) {
-            $user = User::create([
+            $invited = ! config('fortify.registration_enabled');
+            if ($invited && ! RegistrationInvitations::consume($input['email'], $input['invitation_code'] ?? null)) {
+                throw ValidationException::withMessages(['invitation_code' => 'This invitation is no longer available.']);
+            }
+
+            $user = new User([
                 'name' => $input['name'],
                 'email' => $input['email'],
                 'password' => $input['password'],
             ]);
 
+            if ($invited) {
+                $user->invitation_verification_required = true;
+            }
+
+            $user->saveOrFail();
             $this->createTeam->handle($user, $user->name."'s Team", isPersonal: true);
 
             return $user;

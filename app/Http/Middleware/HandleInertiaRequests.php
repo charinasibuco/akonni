@@ -33,6 +33,15 @@ class HandleInertiaRequests extends Middleware
             Inertia::clearHistory();
         }
 
+        if ($request->user()?->needsInvitationVerification() && ! $request->routeIs('registration-verification.*', 'logout', 'profile.destroy')) {
+            if ($request->isMethod('GET') && ! $request->expectsJson() && ! $request->hasHeader('X-Akonni-History-User')) {
+                return to_route('registration-verification.show');
+            }
+
+            return response()->json(['message' => 'Verify your email address first.'], 403)
+                ->header('Cache-Control', 'private, no-store');
+        }
+
         // A tab can outlive the account that opened it.
         $expectedUser = match (true) {
             $request->routeIs('messages.index', 'messages.show', 'notifications.counts', 'friends.presence') => $request->header('X-Akonni-Poll-User'),

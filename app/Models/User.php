@@ -84,6 +84,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
     'share_profile_visits_from',
     'last_active_at',
     'is_moderator',
+    'invitation_verification_required',
 ])]
 class User extends Authenticatable
 {
@@ -115,6 +116,11 @@ class User extends Authenticatable
             'zoom' => (float) ($cover['zoom'] ?? 1),
             'fit' => $source === 'upload' ? ($cover['fit'] ?? 'contain') : 'cover',
         ];
+    }
+
+    public function needsInvitationVerification(): bool
+    {
+        return $this->invitation_verification_required && ! $this->hasVerifiedEmail();
     }
 
     public function avatarUrl(): ?string
@@ -209,6 +215,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'invitation_verification_required' => 'boolean',
             'password' => 'hashed',
             'profile_cover' => 'array',
             'avatar_crop' => 'array',

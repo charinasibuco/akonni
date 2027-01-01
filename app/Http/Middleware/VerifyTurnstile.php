@@ -95,6 +95,8 @@ class VerifyTurnstile
                 'password_confirmation',
                 'date_of_birth',
                 'cf-turnstile-response',
+                'invitation_code',
+                'verification_code',
             ]));
     }
 }

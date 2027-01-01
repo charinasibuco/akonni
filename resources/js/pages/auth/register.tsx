@@ -19,6 +19,7 @@ type Props = {
         { name: string; minimum_age: number; latest_birth_date: string }
     >;
     passwordRules: string;
+    invitationOnly?: boolean;
     teamInvitation?: TeamInvitationContext | null;
     turnstileSiteKey: string | null;
 };
@@ -26,6 +27,7 @@ type Props = {
 export default function Register({
     ageGateCountries,
     passwordRules,
+    invitationOnly,
     teamInvitation,
     turnstileSiteKey,
 }: Props) {
@@ -45,7 +47,11 @@ export default function Register({
             <Head title="Register" />
             <Form
                 {...store.form()}
-                resetOnSuccess={['password', 'password_confirmation']}
+                resetOnSuccess={[
+                    'password',
+                    'password_confirmation',
+                    'invitation_code',
+                ]}
                 disableWhileProcessing
                 className="flex flex-col gap-6"
             >
@@ -56,6 +62,29 @@ export default function Register({
                         )}
 
                         <div className="grid gap-6">
+                            {invitationOnly && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="invitation_code">
+                                        Invitation code
+                                    </Label>
+                                    <Input
+                                        id="invitation_code"
+                                        name="invitation_code"
+                                        type="password"
+                                        autoComplete="off"
+                                        required
+                                        maxLength={48}
+                                        className="h-11 rounded-xl border-[#dedbef] bg-white"
+                                    />
+                                    <p className="text-sm">
+                                        Use the code and email address from your
+                                        AkonNi invitation.
+                                    </p>
+                                    <InputError
+                                        message={errors.invitation_code}
+                                    />
+                                </div>
+                            )}
                             <div className="grid gap-2">
                                 <Label htmlFor="name">Name</Label>
                                 <Input

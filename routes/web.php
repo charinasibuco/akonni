@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\RegistrationVerificationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Social\BulletinController;
 use App\Http\Controllers\Social\FriendController;
@@ -27,6 +28,10 @@ use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('/registration/verify', [RegistrationVerificationController::class, 'show'])->name('registration-verification.show');
+    Route::post('/registration/verify', [RegistrationVerificationController::class, 'verify'])->middleware('throttle:6,1')->name('registration-verification.verify');
+    Route::post('/registration/resend', [RegistrationVerificationController::class, 'resend'])->middleware('throttle:3,1')->name('registration-verification.resend');
+
     Route::get('/members/{user:username}', [ProfileController::class, 'show'])->name('profiles.show');
     Route::get('/members/{user:username}/albums', [PhotoAlbumController::class, 'covers'])->name('profiles.albums.index');
     Route::get('/members/{user:username}/albums/{photoAlbum}/photos', [PhotoAlbumController::class, 'gallery'])

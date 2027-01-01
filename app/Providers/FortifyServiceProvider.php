@@ -10,6 +10,7 @@ use App\Http\Responses\RegisterResponse;
 use App\Http\Responses\TwoFactorLoginResponse;
 use App\Models\TeamInvitation;
 use App\Models\User;
+use App\Services\RegistrationInvitations;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -86,13 +87,15 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureViews(): void
     {
         Fortify::registerView(function (Request $request): Response {
-            $invitation = $this->teamInvitation($request);
+            $invitationOnly = RegistrationInvitations::enabled() && $request->query('invite') === '1';
+            $invitation = $invitationOnly ? null : $this->teamInvitation($request);
 
-            if (! config('fortify.registration_enabled')) {
+            if (! $invitationOnly && ! config('fortify.registration_enabled')) {
                 return Inertia::render('auth/registration-closed', ['teamInvitation' => $invitation]);
             }
 
             return Inertia::render('auth/register', [
+                'invitationOnly' => $invitationOnly,
                 'teamInvitation' => $invitation,
                 'ageGateCountries' => array_map(static fn (array $country): array => [
                     ...$country,

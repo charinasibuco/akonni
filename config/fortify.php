@@ -106,8 +106,8 @@ return [
 
     'middleware' => [
         'web',
-        HandleClosedRegistration::class,
         ThrottleFortifyAbuse::class,
+        HandleClosedRegistration::class,
         VerifyTurnstile::class,
     ],
 
@@ -151,7 +151,9 @@ return [
     |
     */
 
-    'registration_enabled' => filter_var(env('AKONNI_REGISTRATION_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    // Public registration takes precedence. With both switches off, registration is closed.
+    'registration_enabled' => filter_var(env('AKONNI_REGISTRATION_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+    'registration_invitations_enabled' => filter_var(env('AKONNI_REGISTRATION_INVITATIONS_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
 
     'features' => [
         Features::registration(),
