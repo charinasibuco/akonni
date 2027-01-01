@@ -34,7 +34,7 @@ final class ImageLifecycle
     }
 
     /** @param list<string> $paths */
-    public static function release(array $paths, ?int $postId = null, ?int $themeId = null, ?int $userId = null): void
+    public static function release(array $paths, ?int $postId = null, ?int $themeId = null, ?int $userId = null, ?int $photoId = null): void
     {
         $paths = array_values(array_unique(array_filter($paths, self::managed(...))));
         if ($paths === []) {
@@ -42,7 +42,10 @@ final class ImageLifecycle
         }
         try {
             // Wait for the original writer, including a commit whose acknowledgement was lost.
-            $unreferenced = DB::transaction(function () use ($postId, $themeId, $userId, $paths): array {
+            $unreferenced = DB::transaction(function () use ($postId, $themeId, $userId, $photoId, $paths): array {
+                if ($photoId !== null) {
+                    DB::table('profile_photos')->useWritePdo()->lockForUpdate()->find($photoId, ['id']);
+                }
                 if ($userId !== null) {
                     DB::table('users')->useWritePdo()->lockForUpdate()->find($userId, ['id']);
                 }

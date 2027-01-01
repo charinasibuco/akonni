@@ -42,7 +42,7 @@ class PhotoAlbumController extends Controller
             ->when(isset($data['after']), fn ($query) => $query->where('id', '<', $data['after']))
             ->latest('id')
             ->limit(25)
-            ->get(['id', 'caption']);
+            ->get(['id', 'caption', 'user_id', 'image_variants']);
 
         $page = $photos->take(24);
 
@@ -69,7 +69,7 @@ class PhotoAlbumController extends Controller
                     'photos' => $album->photos->map(fn (ProfilePhoto $photo): array => [
                         'id' => $photo->id,
                         'caption' => $photo->caption,
-                        'url' => route('media.photos.show', $photo),
+                        'url' => $photo->displayUrl('cover'),
                     ]),
                 ]),
         ]);
@@ -126,7 +126,8 @@ class PhotoAlbumController extends Controller
 
         DB::transaction(function () use ($photoAlbum): void {
             $album = PhotoAlbum::query()->lockForUpdate()->findOrFail($photoAlbum->id);
-            $paths = $album->photos()->lockForUpdate()->pluck('path')->all();
+            $paths = $album->photos()->lockForUpdate()->get(['id', 'user_id', 'path', 'image_variants'])
+                ->flatMap(fn (ProfilePhoto $photo) => $photo->storedImagePaths())->all();
             if ($album->delete()) {
                 DB::afterCommit(fn () => ImageLifecycle::release($paths));
             }
@@ -142,7 +143,7 @@ class PhotoAlbumController extends Controller
         DB::transaction(function () use ($profilePhoto): void {
             $photo = ProfilePhoto::query()->lockForUpdate()->findOrFail($profilePhoto->id);
             if ($photo->delete()) {
-                DB::afterCommit(fn () => ImageLifecycle::release([$photo->path]));
+                DB::afterCommit(fn () => ImageLifecycle::release($photo->storedImagePaths()));
             }
         });
 

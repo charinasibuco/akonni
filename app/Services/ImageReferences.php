@@ -28,6 +28,24 @@ final class ImageReferences
             }
         }
 
+        if (array_filter($paths, fn (string $path): bool => str_starts_with($path, 'profiles/albums/'))) {
+            $photos = DB::table('profile_photos')->useWritePdo()->select('id', 'image_variants')->whereNotNull('image_variants');
+            foreach ($photos->lazyById(100) as $photo) {
+                $variants = self::metadata($photo->image_variants);
+                $reserved = $variants['pending'] ?? [];
+                unset($variants['pending']);
+                if (! is_array($reserved)) {
+                    throw new RuntimeException('Invalid album reference.');
+                }
+                foreach ([...array_values($variants), ...array_values($reserved)] as $path) {
+                    if (! is_string($path)) {
+                        throw new RuntimeException('Invalid album reference.');
+                    }
+                    unset($pending[$path]);
+                }
+            }
+        }
+
         // JSON arrays of objects have different containment semantics on SQLite and MySQL.
         // Read only the relevant columns in bounded batches, failing closed on invalid JSON.
         $posts = DB::table('social_posts')->useWritePdo()->select('id', 'image_path', 'extra_image_paths', 'photo_details')

@@ -156,7 +156,9 @@ class User extends Authenticatable
                 ->merge(Bulletin::query()->where('user_id', $user->id)->whereNotNull('image_path')->pluck('image_path'))
                 ->merge(Testimonial::query()->where(fn ($query) => $query->where('author_id', $user->id)->orWhere('profile_user_id', $user->id))
                     ->whereNotNull('image_path')->pluck('image_path'))
-                ->merge(ProfilePhoto::query()->where('user_id', $user->id)->pluck('path'))
+                ->merge(ProfilePhoto::query()->where(fn ($query) => $query->where('user_id', $user->id)
+                    ->orWhereIn('photo_album_id', $user->photoAlbums()->select('id')))
+                    ->lockForUpdate()->get(['id', 'user_id', 'path', 'image_variants'])->flatMap(fn (ProfilePhoto $photo) => $photo->storedImagePaths()))
                 ->merge(
                     PlaylistTrack::query()->whereIn('playlist_id', $user->playlists()->select('id'))
                         ->whereNotNull('audio_path')->pluck('audio_path')

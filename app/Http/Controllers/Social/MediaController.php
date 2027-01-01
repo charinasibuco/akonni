@@ -149,7 +149,10 @@ class MediaController extends Controller
             404,
         );
 
-        return $delivery->respond($request, Storage::disk(), $profilePhoto->path);
+        $kind = $request->query('variant');
+        $variant = is_string($kind) ? $profilePhoto->variantPath($kind) : null;
+
+        return $delivery->respond($request, Storage::disk(), $profilePhoto->path, $variant);
     }
 
     /**

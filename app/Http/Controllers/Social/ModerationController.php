@@ -133,7 +133,7 @@ class ModerationController extends Controller
                 $photo = ProfilePhoto::query()->lockForUpdate()->find($report->target_id);
                 if ($photo) {
                     abort_unless($photo->delete(), 500);
-                    DB::afterCommit(fn () => ImageLifecycle::release([$photo->path]));
+                    DB::afterCommit(fn () => ImageLifecycle::release($photo->storedImagePaths()));
                 }
             }
 

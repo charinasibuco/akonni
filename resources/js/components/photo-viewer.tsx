@@ -8,7 +8,7 @@ import {
 type Props = {
     opener: HTMLButtonElement;
     title?: string;
-    photo: { url: string; caption?: string | null };
+    photo?: { url: string; caption?: string | null; original?: string };
     index: number;
     total: number;
     onStep: (offset: number) => void;
@@ -35,6 +35,9 @@ export default function PhotoViewer({
     const gallery = useRef<HTMLDialogElement>(null);
     const swipeStart = useRef<{ x: number; y: number } | null>(null);
     const [failedUrl, setFailedUrl] = useState<string>();
+    const [fullSize, setFullSize] = useState(false);
+    const url =
+        fullSize && selected?.original ? selected.original : selected?.url;
     const multiple = total > 1;
 
     useLayoutEffect(() => {
@@ -68,6 +71,7 @@ export default function PhotoViewer({
         if (!multiple || pending || (offset < 0 ? !canPrevious : !canNext))
             return;
         setFailedUrl(undefined);
+        setFullSize(false);
         onStep(offset);
     }
 
@@ -101,6 +105,19 @@ export default function PhotoViewer({
                     {title && <span className="block truncate">{title}</span>}
                     Photo {index + 1} of {total}
                 </p>
+                {selected?.original && (
+                    <button
+                        type="button"
+                        className="ml-auto min-h-11 shrink-0 rounded-full bg-white/10 px-3 text-xs font-bold focus-visible:outline-2"
+                        disabled={pending}
+                        onClick={() => {
+                            setFailedUrl(undefined);
+                            setFullSize(!fullSize);
+                        }}
+                    >
+                        {fullSize ? 'Optimized' : 'Full size'}
+                    </button>
+                )}
                 <button
                     autoFocus
                     type="button"
@@ -136,14 +153,14 @@ export default function PhotoViewer({
                         swipeStart.current = null;
                     }}
                 >
-                    {failedUrl === selected.url ? (
+                    {failedUrl === url ? (
                         <p role="status" className="p-4 text-center text-sm">
                             This photo couldn’t be loaded.
                         </p>
                     ) : (
                         <img
-                            key={selected.url}
-                            src={selected.url}
+                            key={url}
+                            src={url}
                             alt={
                                 title
                                     ? selected.caption ||
@@ -152,7 +169,7 @@ export default function PhotoViewer({
                             }
                             draggable={false}
                             className="size-full min-h-0 min-w-0 object-contain"
-                            onError={() => setFailedUrl(selected.url)}
+                            onError={() => setFailedUrl(url)}
                         />
                     )}
                     {multiple && (
@@ -184,7 +201,7 @@ export default function PhotoViewer({
                     {message}
                 </p>
             )}
-            {selected.caption && failedUrl !== selected.url && (
+            {selected?.caption && failedUrl !== url && (
                 <p className="max-h-[22dvh] shrink-0 overflow-y-auto px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-sm break-words">
                     {selected.caption}
                 </p>

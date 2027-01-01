@@ -211,15 +211,24 @@ class PostPhotoDetails
         }
     }
 
-    private static function preview(GdImage $image, int $format, int $orientation): ?string
+    public static function preview(GdImage $image, int $format, int $orientation, int $edge = self::MAX_EDGE, int $quality = 86, bool $square = false, bool $area = false): ?string
     {
         $width = imagesx($image);
         $height = imagesy($image);
-        if (max($width, $height) > self::MAX_EDGE) {
-            $scale = self::MAX_EDGE / max($width, $height);
+        if ($square) {
+            $side = min($width, $height);
+            $size = min($edge, $side);
+            $crop = imagecreatetruecolor($size, $size);
+            imagealphablending($crop, false);
+            if (! imagecopyresampled($crop, $image, 0, 0, intdiv($width - $side, 2), intdiv($height - $side, 2), $size, $size, $side, $side)) {
+                return null;
+            }
+            $image = $crop;
+        } elseif (max($width, $height) > $edge) {
+            $scale = $edge / max($width, $height);
             $targetWidth = max(1, (int) round($width * $scale));
             $targetHeight = max(1, (int) round($height * $scale));
-            $image = self::resize($image, $format, $targetWidth, $targetHeight);
+            $image = self::resize($image, $format, $targetWidth, $targetHeight, $area);
             if (! $image) {
                 return null;
             }
@@ -236,7 +245,7 @@ class PostPhotoDetails
         imagesavealpha($image, true);
         ob_start();
         try {
-            $encoded = @imagewebp($image, null, 86);
+            $encoded = @imagewebp($image, null, $quality);
         } finally {
             $bytes = ob_get_clean();
         }
@@ -253,9 +262,9 @@ class PostPhotoDetails
      * @param  positive-int  $width
      * @param  positive-int  $height
      */
-    private static function resize(GdImage $image, int $format, int $width, int $height): GdImage|false
+    private static function resize(GdImage $image, int $format, int $width, int $height, bool $area): GdImage|false
     {
-        if ($format === IMAGETYPE_JPEG) {
+        if ($format === IMAGETYPE_JPEG && ! $area) {
             return imagescale($image, $width, $height);
         }
 

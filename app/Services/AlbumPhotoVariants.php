@@ -1,0 +1,228 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\ProfilePhoto;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use League\Flysystem\UnableToReadFile;
+use RuntimeException;
+use Throwable;
+
+final class AlbumPhotoVariants
+{
+    private const COVER = 480;
+
+    private const VIEWER = 1600;
+
+    private const MAX_VARIANT_BYTES = 1_000_000;
+
+    /** @return array{generated: int, bytes: int, savings: int, reused: int, skipped: int} */
+    public function process(ProfilePhoto $photo, bool $write): array
+    {
+        $current = $photo->image_variants ?? [];
+        $pending = $current['pending'] ?? [];
+        unset($current['pending']);
+        if (! is_array($pending) || array_diff(array_keys($pending), ['cover', 'viewer'])) {
+            throw new RuntimeException('Unexpected pending album metadata.');
+        }
+        foreach ($pending as $kind => $path) {
+            if (! is_string($path) || ! $photo->isVariantPath($kind, $path)) {
+                throw new RuntimeException('Unexpected pending album path.');
+            }
+        }
+        $valid = [];
+        foreach ($current as $kind => $path) {
+            if (! is_string($path) || $photo->variantPath($kind) !== $path) {
+                throw new RuntimeException('Unexpected album metadata.');
+            }
+            $bytes = $this->read($path, self::MAX_VARIANT_BYTES);
+            if ($bytes !== null && $this->valid($bytes, $kind)) {
+                $valid[$kind] = $path;
+            }
+        }
+
+        $generated = count($valid) === 2 ? [] : $this->generate($photo->path, $valid);
+        $result = [
+            'generated' => count($generated),
+            'bytes' => array_sum(array_map('strlen', array_column($generated, 'bytes'))),
+            'savings' => 0,
+            'reused' => count($valid),
+            'skipped' => 2 - count($valid) - count($generated),
+        ];
+        foreach ($generated as $variant) {
+            $result['savings'] += $variant['source'] - strlen($variant['bytes']);
+        }
+        if ($write && ($generated || $pending || $valid !== $current)) {
+            $this->publish($photo, $valid, $generated);
+        }
+
+        return $result;
+    }
+
+    private function read(string $path, int $limit): ?string
+    {
+        $disk = Storage::disk();
+        try {
+            $stream = $disk->readStream($path);
+        } catch (UnableToReadFile) {
+            $stream = null;
+        }
+        if (! is_resource($stream)) {
+            if ($disk->exists($path)) {
+                throw new RuntimeException('Album object is unreadable.');
+            }
+
+            return null;
+        }
+        try {
+            $bytes = stream_get_contents($stream, $limit + 1);
+            if (! is_string($bytes) || ! feof($stream) || strlen($bytes) > $limit) {
+                throw new RuntimeException('Album object is incomplete or too large.');
+            }
+
+            return $bytes;
+        } finally {
+            fclose($stream);
+        }
+    }
+
+    private function valid(string $bytes, string $kind): bool
+    {
+        $size = @getimagesizefromstring($bytes);
+        if (! $size || $size[2] !== IMAGETYPE_WEBP || strlen($bytes) < 12 || unpack('V', $bytes, 4)[1] + 8 !== strlen($bytes)) {
+            return false;
+        }
+        if (min($size[0], $size[1]) < 1 || ($kind === 'cover'
+            ? ($size[0] !== $size[1] || $size[0] > self::COVER)
+            : max($size[0], $size[1]) !== self::VIEWER)) {
+            return false;
+        }
+
+        ImageMaster::decode($bytes);
+
+        return true;
+    }
+
+    /** @param array<string, string> $valid
+     * @return array<string, array{source: int, bytes: string}>
+     */
+    private function generate(string $path, array $valid): array
+    {
+        $bytes = $this->read($path, ImagePolicy::Album->maxBytes(IMAGETYPE_GIF));
+        if ($bytes === null) {
+            throw new RuntimeException('Album original is missing.');
+        }
+        $info = @getimagesizefromstring($bytes);
+        if (! $info) {
+            throw new RuntimeException('Invalid album original.');
+        }
+        [$width, $height, $format] = $info;
+        if ($format === IMAGETYPE_GIF || strlen($bytes) <= 16 * 1024) {
+            return [];
+        }
+        $cover = ! isset($valid['cover']) && max($width, $height) > self::COVER;
+        $viewer = ! isset($valid['viewer']) && max($width, $height) > self::VIEWER;
+        if (! $cover && ! $viewer) {
+            return [];
+        }
+
+        $file = tmpfile();
+        if (! $file) {
+            throw new RuntimeException('Album processing needs temporary storage.');
+        }
+        try {
+            if (fwrite($file, $bytes) !== strlen($bytes) || ! fflush($file)) {
+                throw new RuntimeException('Album source copy was incomplete.');
+            }
+            $master = ImageMaster::fromStoredAlbum(stream_get_meta_data($file)['uri']);
+            unset($bytes);
+        } finally {
+            fclose($file);
+        }
+
+        $variants = [];
+        $length = strlen($master->bytes);
+        foreach (['cover' => $cover, 'viewer' => $viewer] as $kind => $needed) {
+            if (! $needed) {
+                continue;
+            }
+            $square = $kind === 'cover';
+            $preview = PostPhotoDetails::preview($master->image, $format, $master->orientation,
+                $square ? self::COVER : self::VIEWER, $square ? 82 : 86, square: $square, area: true);
+            if ($preview === null) {
+                throw new RuntimeException('Album variant encoding failed.');
+            }
+            if (strlen($preview) > self::MAX_VARIANT_BYTES) {
+                continue;
+            }
+            if (! $this->valid($preview, $kind)) {
+                throw new RuntimeException('Album variant did not pass validation.');
+            }
+            if ($length - strlen($preview) >= 16 * 1024
+                && strlen($preview) <= $length * 0.8) {
+                $variants[$kind] = ['source' => $length, 'bytes' => $preview];
+            }
+        }
+
+        return $variants;
+    }
+
+    /** @param array<string, string> $valid
+     * @param  array<string, array{source: int, bytes: string}>  $generated
+     */
+    private function publish(ProfilePhoto $photo, array $valid, array $generated): void
+    {
+        $candidates = [];
+        foreach ($generated as $kind => $variant) {
+            $candidates[$kind] = "profiles/albums/{$photo->user_id}/variant-{$photo->id}-{$kind}-".str_replace('-', '', (string) Str::uuid()).'.webp';
+        }
+        $previous = $photo->image_variants;
+        $reserved = array_diff_key($previous ?? [], ['pending' => true]) + ['pending' => $candidates];
+        $this->replace($photo, $previous, $reserved);
+        if (! empty($previous['pending'])) {
+            ImageLifecycle::release(array_values($previous['pending']), photoId: $photo->id);
+        }
+        try {
+            foreach ($generated as $kind => $variant) {
+                ImageLifecycle::write($candidates[$kind], $variant['bytes']);
+            }
+            $this->replace($photo, $reserved, ($valid + $candidates) ?: null);
+        } catch (Throwable $failure) {
+            // A lost commit acknowledgement must never cause a live variant to be removed.
+            try {
+                $this->replace($photo, $reserved, array_diff_key($previous ?? [], ['pending' => true]) ?: null);
+            } finally {
+                ImageLifecycle::release(array_values($candidates), photoId: $photo->id);
+            }
+            throw $failure;
+        }
+
+        $old = $previous ?? [];
+        unset($old['pending']);
+        ImageLifecycle::release(array_values(array_diff($old, $valid)), photoId: $photo->id);
+    }
+
+    /** @param array<string, mixed>|null $expected
+     * @param  array<string, mixed>|null  $next
+     */
+    private function replace(ProfilePhoto $photo, ?array $expected, ?array $next): void
+    {
+        DB::transaction(function () use ($photo, $expected, $next): void {
+            $current = ProfilePhoto::query()->lockForUpdate()->findOrFail($photo->id);
+            // MySQL JSON can reorder object keys, but a missing record of variants differs from an empty object.
+            $sameMetadata = $expected === null ? $current->image_variants === null
+                : is_array($current->image_variants) && $current->image_variants == $expected;
+            if ($current->path !== $photo->path || $current->user_id !== $photo->user_id
+                || $current->photo_album_id !== $photo->photo_album_id || ! $sameMetadata) {
+                throw new RuntimeException('Album photo changed during processing.');
+            }
+            $current->timestamps = false;
+            $current->image_variants = $next;
+            if (! $current->save()) {
+                throw new RuntimeException('Album metadata could not be saved.');
+            }
+        });
+    }
+}

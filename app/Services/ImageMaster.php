@@ -52,6 +52,34 @@ final readonly class ImageMaster
             throw new InvalidArgumentException('This image needs more memory than is available. Choose a smaller copy.');
         }
 
+        return self::readFile($path, $length, $width, $height, $format, $extension);
+    }
+
+    /** Existing album sources predate the compressed-master upload limits. */
+    public static function fromStoredAlbum(string $path): self
+    {
+        $length = filesize($path);
+        $info = @getimagesize($path);
+        if (! $length || $length > ImagePolicy::Album->maxBytes(IMAGETYPE_GIF) || ! $info) {
+            throw new InvalidArgumentException(self::INVALID);
+        }
+        [$width, $height, $format] = $info;
+        $extension = match ($format) {
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_WEBP => 'webp',
+            IMAGETYPE_PNG => 'png',
+            default => throw new InvalidArgumentException(self::INVALID),
+        };
+        if (min($width, $height) < 1 || max($width, $height) > 8192 || $width * $height > 12_000_000
+            || ! self::hasMemory($width * $height, $length)) {
+            throw new InvalidArgumentException(self::INVALID);
+        }
+
+        return self::readFile($path, $length, $width, $height, $format, $extension);
+    }
+
+    private static function readFile(string $path, int $length, int $width, int $height, int $format, string $extension): self
+    {
         $bytes = file_get_contents($path, false, null, 0, $length + 1);
         if (! is_string($bytes) || strlen($bytes) !== $length) {
             throw new InvalidArgumentException(self::INVALID);

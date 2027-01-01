@@ -10,7 +10,12 @@ import {
     photos as albumPhotos,
 } from '@/routes/profiles/albums';
 
-type Photo = { id: number; caption: string | null; url: string };
+type Photo = {
+    id: number;
+    caption: string | null;
+    url: string;
+    original?: string;
+};
 type Album = { id: number; name: string; photoCount: number; cover: string };
 type Page<T> = { items: T[]; next: number | null };
 export type AlbumPage = Page<Album>;
@@ -169,7 +174,7 @@ function ProfileAlbum({
                 <PhotoViewer
                     opener={viewer.opener}
                     title={album.name}
-                    photo={viewer.items[viewer.index] ?? { url: album.cover }}
+                    photo={viewer.items[viewer.index]}
                     index={viewer.index}
                     total={viewer.total}
                     canPrevious={viewer.index > 0}

@@ -39,7 +39,7 @@ class PhotoAlbum extends Model
             ->latest('id')
             ->limit($limit + 1)
             ->get();
-        $page = $albums->take($limit)->load('cover:id,photo_album_id');
+        $page = $albums->take($limit)->load('cover:id,photo_album_id,user_id,image_variants');
 
         return [
             'items' => $page->filter(fn (PhotoAlbum $album): bool => $album->cover !== null)
@@ -48,7 +48,7 @@ class PhotoAlbum extends Model
                     'id' => $album->id,
                     'name' => $album->name,
                     'photoCount' => $album->photos_count,
-                    'cover' => route('media.photos.show', $album->cover),
+                    'cover' => $album->cover->displayUrl('cover'),
                 ])->all(),
             'next' => $albums->count() > $limit ? $page->last()->id : null,
         ];

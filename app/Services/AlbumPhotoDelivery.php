@@ -13,12 +13,26 @@ use Psr\Http\Message\StreamInterface;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Throwable;
 
 final class AlbumPhotoDelivery
 {
     /** Called only after profile and album authorization. */
-    public function respond(Request $request, FilesystemAdapter $disk, string $path): StreamedResponse
+    public function respond(Request $request, FilesystemAdapter $disk, string $path, ?string $variant = null): StreamedResponse
+    {
+        if ($variant !== null) {
+            try {
+                return $this->stream($request, $disk, $variant);
+            } catch (NotFoundHttpException) {
+                // A missing derivative can use the authorized original. Service errors still fail closed.
+            }
+        }
+
+        return $this->stream($request, $disk, $path);
+    }
+
+    private function stream(Request $request, FilesystemAdapter $disk, string $path): StreamedResponse
     {
         $head = $request->isMethod('HEAD');
         $body = null;
