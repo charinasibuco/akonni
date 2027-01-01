@@ -18,13 +18,31 @@ const code = ts.transpile(source, {
 });
 
 // Inspect the real layout's React elements before the browser mounts their children.
-function layoutKeys(page) {
+function layoutKeys(page, refs = []) {
+    let nextRef = 0;
+    const ProfileSoundtrackContext = createContext(null);
+    const ProfileSoundtrackDock = () => null;
     const PollingContext = createContext(null);
     const ProfileSidebar = () => null;
     const route = Object.assign(() => '/home', { url: () => '/other' });
     const modules = {
         'react/jsx-runtime': jsx,
-        react: { useRef: () => ({}), useEffect: () => {} },
+        react: {
+            useRef: (initial) => (refs[nextRef++] ??= { current: initial }),
+            useEffect: () => {},
+            useLayoutEffect: (effect) => effect(),
+            useCallback: (callback) => callback,
+            useState: (initial) => [initial, () => {}],
+            useSyncExternalStore: (
+                _subscribe,
+                _getSnapshot,
+                getServerSnapshot,
+            ) => getServerSnapshot(),
+        },
+        '@/components/soundtrack-player': {
+            ProfileSoundtrackContext,
+            ProfileSoundtrackDock,
+        },
         '@inertiajs/react': { usePage: () => page },
         '@/components/profile-sidebar': { default: ProfileSidebar },
         '@/hooks/use-inbox': { useInbox: () => ({}) },
@@ -60,7 +78,14 @@ function layoutKeys(page) {
         content.key,
         'The sidebar and polling provider must have distinct sibling keys',
     );
-    return { sidebar: sidebar.key, provider: content.key, uploads: layout.key };
+    const dock = content.props.children.props.children[1];
+    if (dock) assert.equal(dock.type, ProfileSoundtrackDock);
+    return {
+        sidebar: sidebar.key,
+        provider: content.key,
+        uploads: layout.key,
+        dock: dock?.key,
+    };
 }
 
 void test('member navigation replaces the sidebar while retaining the signed-in polling context', () => {
@@ -106,4 +131,77 @@ void test('the polling context resets on account change even when viewing the sa
     assert.notEqual(first.uploads, second.uploads);
     assert.equal(first.sidebar, second.sidebar);
     assert.notEqual(first.provider, second.provider);
+});
+
+test('the same soundtrack survives authorized music settings but resets for a new viewer, owner or media version', () => {
+    const auth = { user: { id: 1, username: 'owner' } };
+    const soundtrack = {
+        playlistId: 7,
+        trackId: 12,
+        tracks: [{ id: 12, url: '/media/audio/12?v=1', youtubeId: null }],
+        autoplay: true,
+    };
+    const profile = { id: 1, testimonials: [], playlists: [], soundtrack };
+    const page = {
+        component: 'profiles/show',
+        url: '/members/owner',
+        props: { auth, profile, isOwner: true },
+    };
+    const settings = {
+        component: 'social/music',
+        url: '/music',
+        props: {
+            auth,
+            soundtrack,
+            profilePanel: { ...auth.user, section: 'profile-music' },
+        },
+    };
+    const refs = [];
+    assert.equal(layoutKeys(settings, refs).dock, undefined);
+    const first = layoutKeys(page, refs).dock;
+    assert.ok(first);
+    assert.equal(layoutKeys(settings, refs).dock, first);
+    assert.equal(layoutKeys(page, refs).dock, first);
+    assert.notEqual(
+        layoutKeys(
+            { ...page, props: { ...page.props, auth: { user: { id: 3 } } } },
+            refs,
+        ).dock,
+        first,
+    );
+    assert.notEqual(
+        layoutKeys(
+            {
+                ...page,
+                props: { ...page.props, profile: { ...profile, id: 2 } },
+            },
+            refs,
+        ).dock,
+        first,
+    );
+    assert.equal(layoutKeys(settings, refs).dock, undefined);
+    const changed = {
+        ...soundtrack,
+        tracks: [{ ...soundtrack.tracks[0], url: '/media/audio/12?v=2' }],
+    };
+    assert.notEqual(
+        layoutKeys(
+            {
+                ...page,
+                props: {
+                    ...page.props,
+                    profile: { ...profile, soundtrack: changed },
+                },
+            },
+            refs,
+        ).dock,
+        first,
+    );
+    assert.equal(
+        layoutKeys(
+            { ...page, props: { ...page.props, previewing: true } },
+            refs,
+        ).dock,
+        undefined,
+    );
 });

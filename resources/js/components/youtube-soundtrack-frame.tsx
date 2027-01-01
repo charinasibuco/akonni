@@ -5,10 +5,17 @@ import { playbackAllowed } from '@/lib/history-privacy';
 export type YouTubeResumePosition = RefObject<{
     id: string;
     seconds: number;
+    paused?: boolean;
+    volume?: number;
+    muted?: boolean;
 } | null>;
 
 type YouTubePlayer = {
     setSize: (width: number, height: number) => void;
+    getVolume: () => number;
+    setVolume: (volume: number) => void;
+    isMuted: () => boolean;
+    mute: () => void;
     getPlayerState: () => number;
     getCurrentTime: () => number;
     destroy: () => void;
@@ -109,13 +116,13 @@ export default function YouTubeSoundtrackFrame({
             'autoplay; encrypted-media; picture-in-picture; fullscreen';
         iframe.allowFullscreen = true;
         iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        const saved = resumePosition?.current;
         const parameters = new URLSearchParams({
-            autoplay: '1',
+            autoplay: saved?.id === id && saved.paused ? '0' : '1',
             playsinline: '1',
             enablejsapi: '1',
             origin: window.location.origin,
         });
-        const saved = resumePosition?.current;
         if (saved?.id === id && saved.seconds >= 1) {
             parameters.set('start', String(Math.floor(saved.seconds)));
         }
@@ -134,7 +141,12 @@ export default function YouTubeSoundtrackFrame({
         function remember(target: YouTubePlayer, state: number) {
             if (!resumePosition) return;
             if (state === 0) {
-                resumePosition.current = { id, seconds: 0 };
+                resumePosition.current = {
+                    id,
+                    seconds: 0,
+                    volume: target.getVolume(),
+                    muted: target.isMuted(),
+                };
                 return;
             }
             if (state === 1) started = true;
@@ -142,9 +154,17 @@ export default function YouTubeSoundtrackFrame({
             if (
                 Number.isFinite(seconds) &&
                 seconds >= 0 &&
-                (started || seconds > 0)
+                (started || seconds > 0 || state === 2)
             ) {
-                resumePosition.current = { id, seconds };
+                resumePosition.current = {
+                    id,
+                    seconds,
+                    volume: target.getVolume(),
+                    muted: target.isMuted(),
+                    paused:
+                        state === 2 ||
+                        (state !== 1 && resumePosition.current?.paused),
+                };
             }
         }
 
@@ -179,6 +199,11 @@ export default function YouTubeSoundtrackFrame({
                                 fit();
                                 resize = new ResizeObserver(fit);
                                 resize.observe(container);
+                            }
+                            if (saved?.id === id) {
+                                if (saved.volume !== undefined)
+                                    target.setVolume(saved.volume);
+                                if (saved.muted) target.mute();
                             }
                             const state = target.getPlayerState();
                             remember(target, state);

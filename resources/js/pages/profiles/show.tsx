@@ -5,7 +5,7 @@ import { PostPhotos, type GalleryPhoto } from '@/components/post-photos';
 import MentionText from '@/components/mention-text';
 import PostActions from '@/components/post-actions';
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import {
     BookOpenText,
     ImagePlus,
@@ -16,7 +16,7 @@ import {
 import type { ProfileIdentity } from '@/components/profile-sidebar';
 import ProfilePhotoUpload from '@/components/profile-photo-upload';
 import SoundtrackPlayer, {
-    ProfileSoundtrackDock,
+    ProfileSoundtrackContext,
     TrackPlayer,
     type Track,
     type Soundtrack,
@@ -37,6 +37,7 @@ import { read as readProfileVisits } from '@/routes/notifications/profile-visits
 import { useIsMobile } from '@/hooks/use-mobile';
 import {
     profileSectionFromHash,
+    selectProfileSection,
     type ProfileSection,
 } from '@/lib/profile-sections';
 import { Card, Person, PostForm, Submit } from '@/pages/social/ui';
@@ -149,12 +150,13 @@ export default function Profile({
             selectedSection === 'slam-book' ||
             selectedSection === 'notes'
         ) {
-            window.location.hash =
+            selectProfileSection(
                 tab === 'notes'
                     ? 'profile-testimonials'
                     : tab === 'slam-book'
                       ? 'profile-slam-book'
-                      : 'profile-updates';
+                      : 'profile-updates',
+            );
         }
     }
     const visibleNotesCount = isOwner
@@ -289,25 +291,9 @@ export default function Profile({
         selectedSection,
     ]);
     const song = profile.soundtrack;
-    const soundtrackKey = song
-        ? `${profile.id}:${song.playlistId}:${song.trackId ?? 'playlist'}`
-        : '';
-    const [dockChoice, setDockChoice] = useState<{
-        key: string;
-        expanded: boolean;
-    } | null>(null);
-    const currentDockChoice =
-        dockChoice?.key === soundtrackKey ? dockChoice : null;
-    if (dockChoice && !currentDockChoice) setDockChoice(null);
+    const { expanded: soundtrackExpanded, setExpanded: setSoundtrackExpanded } =
+        useContext(ProfileSoundtrackContext);
     const videoSoundtrack = !!song?.tracks[0]?.youtubeId;
-    const soundtrackExpanded =
-        currentDockChoice?.expanded ?? (videoSoundtrack && !!song?.autoplay);
-    const setSoundtrackExpanded = useCallback(
-        (expanded: boolean) => {
-            setDockChoice({ key: soundtrackKey, expanded });
-        },
-        [soundtrackKey],
-    );
     const playlists = profile.playlists
         .map((playlist) => {
             if (playlist.id !== song?.playlistId) return playlist;
@@ -952,16 +938,6 @@ export default function Profile({
                     </aside>
                 </div>
             </div>
-            {song && !previewing && (
-                <ProfileSoundtrackDock
-                    key={soundtrackKey}
-                    song={song}
-                    expanded={soundtrackExpanded}
-                    manuallyOpened={currentDockChoice?.expanded === true}
-                    hasPresence={isOwner && !!onlineFriends}
-                    onExpandedChange={setSoundtrackExpanded}
-                />
-            )}
             {isOwner &&
                 onlineFriends &&
                 recentFriends &&

@@ -33,3 +33,17 @@ export function profileSectionFromHash(hash: string): ProfileSection {
             return 'updates';
     }
 }
+
+/** Change only the current profile section, without replaying a history entry. */
+export function selectProfileSection(hash: string) {
+    const oldURL = window.location.href;
+    const url = new URL(oldURL);
+    url.hash = hash;
+    if (url.href === oldURL) return;
+    // Keep Inertia's encrypted state. Actual Back/Forward still runs the
+    // normal popstate authorization check before a page can be restored.
+    window.history.pushState(window.history.state, '', url.href);
+    window.dispatchEvent(
+        new HashChangeEvent('hashchange', { oldURL, newURL: url.href }),
+    );
+}

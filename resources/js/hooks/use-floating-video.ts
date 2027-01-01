@@ -26,6 +26,7 @@ export function useFloatingVideo(
     preferred: RefObject<Size>,
     host: HTMLElement | null,
     audioExpanded?: boolean,
+    hasPresence = false,
 ) {
     const panel = useRef<HTMLElement>(null);
     const disk = useRef<HTMLElement>(null);
@@ -222,7 +223,7 @@ export function useFloatingVideo(
             viewport?.removeEventListener('scroll', fit);
             document.removeEventListener('visibilitychange', stopIfHidden);
         };
-    }, [open, close, hasUploads, preferred, host, audioExpanded]);
+    }, [open, close, hasUploads, preferred, host, audioExpanded, hasPresence]);
 
     function startGesture(action: Action): Gesture | undefined {
         const element = action === 'resize' ? panel.current : disk.current;

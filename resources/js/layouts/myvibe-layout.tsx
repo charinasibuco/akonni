@@ -5,7 +5,14 @@ import { PostUploadProvider } from '@/components/post-upload-provider';
 import { index as friendsIndex } from '@/routes/friends';
 import MessageSoundSwitch from '@/components/message-sound-switch';
 import { Link, usePage } from '@inertiajs/react';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from 'react';
 import { recoverPrivatePage, recoveryCard } from '@/lib/history-privacy';
 import {
     Bell,
@@ -25,7 +32,12 @@ import ProfileSidebar, {
     type ProfilePanel,
 } from '@/components/profile-sidebar';
 import ProfileWallpaper from '@/components/profile-wallpaper';
-import type { Soundtrack } from '@/components/soundtrack-player';
+import {
+    ProfileSoundtrackContext,
+    ProfileSoundtrackDock,
+    type Soundtrack,
+} from '@/components/soundtrack-player';
+import { selectProfileSection } from '@/lib/profile-sections';
 import { useInbox } from '@/hooks/use-inbox';
 import {
     PollingContext,
@@ -42,6 +54,11 @@ import { index as messagesIndex } from '@/routes/messages';
 import { index as notificationsIndex } from '@/routes/notifications';
 import { edit as profileEdit } from '@/routes/profile';
 import type { AppLayoutProps } from '@/types';
+
+function subscribeRecovery(listener: () => void) {
+    window.addEventListener('akonni:recovery', listener);
+    return () => window.removeEventListener('akonni:recovery', listener);
+}
 
 function SessionRecovery({
     activity,
@@ -126,6 +143,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
             playlists: unknown[];
             soundtrack?: Soundtrack | null;
         };
+        soundtrack?: Soundtrack | null;
         profilePanel?: ProfilePanel | null;
         onlineFriends?: ProfilePanel['onlineFriends'];
         isOwner?: boolean;
@@ -169,6 +187,58 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
     const userId = previewing ? undefined : user?.id;
     const { activity, sessionIssue } = usePollingActivity(userId);
     const { inbox } = useInbox(userId, activity);
+    const denied = useSyncExternalStore(
+        subscribeRecovery,
+        () => document.documentElement.hasAttribute('data-recovery'),
+        () => false,
+    );
+    const musicSettings = page.component === 'social/music';
+    const ownerId = isProfilePage
+        ? profile?.id
+        : musicSettings
+          ? userId
+          : undefined;
+    const song = isProfilePage
+        ? profile?.soundtrack
+        : musicSettings
+          ? page.props.soundtrack
+          : null;
+    const soundtrackKey =
+        userId && ownerId && song && !sessionIssue && !denied
+            ? JSON.stringify([
+                  userId,
+                  ownerId,
+                  song.playlistId,
+                  song.trackId,
+                  song.tracks.map((track) => [
+                      track.id,
+                      track.url,
+                      track.youtubeId,
+                  ]),
+              ])
+            : null;
+    const previousKey = useRef<string | null>(null);
+    const activeKey =
+        isProfilePage || previousKey.current === soundtrackKey
+            ? soundtrackKey
+            : null;
+    useLayoutEffect(() => {
+        previousKey.current = activeKey;
+    }, [activeKey]);
+    const [dockChoice, setDockChoice] = useState<{
+        key: string;
+        expanded: boolean;
+    } | null>(null);
+    const choice = dockChoice?.key === activeKey ? dockChoice : null;
+    if (dockChoice && !choice) setDockChoice(null);
+    const expanded =
+        choice?.expanded ?? (!!song?.tracks[0]?.youtubeId && !!song.autoplay);
+    const setExpanded = useCallback(
+        (next: boolean) => {
+            if (activeKey) setDockChoice({ key: activeKey, expanded: next });
+        },
+        [activeKey],
+    );
 
     const draft = useProfilePreview(previewing);
     const playback = useProfileMotion();
@@ -250,7 +320,23 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
             key={userId}
             value={{ activity, inbox, sessionIssue }}
         >
-            {children}
+            <ProfileSoundtrackContext.Provider
+                value={{ expanded, setExpanded }}
+            >
+                {children}
+                {activeKey && song && (
+                    <ProfileSoundtrackDock
+                        key={activeKey}
+                        song={song}
+                        expanded={expanded}
+                        manuallyOpened={choice?.expanded === true}
+                        hasPresence={
+                            isProfilePage && !!isOwner && !!onlineFriends
+                        }
+                        onExpandedChange={setExpanded}
+                    />
+                )}
+            </ProfileSoundtrackContext.Provider>
         </PollingContext.Provider>
     );
 
@@ -271,7 +357,24 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                               'a[href^="#"]',
                           )
                         : null;
-                if (!link?.hash || link.hash !== window.location.hash) return;
+                if (!link?.hash) return;
+                if (
+                    isProfilePage &&
+                    !previewing &&
+                    link.hash.startsWith('#profile-') &&
+                    event.button === 0 &&
+                    !event.ctrlKey &&
+                    !event.metaKey &&
+                    !event.shiftKey &&
+                    !event.altKey &&
+                    !link.target &&
+                    link.hash !== window.location.hash
+                ) {
+                    event.preventDefault();
+                    selectProfileSection(link.hash);
+                    return;
+                }
+                if (link.hash !== window.location.hash) return;
                 const section = document.getElementById(link.hash.slice(1));
                 if (
                     !section ||
@@ -429,7 +532,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                     <span className="ml-auto">{currentTeam.name}</span>
                 )}
             </div>
-            {isProfilePage && !previewing && (
+            {((isProfilePage && !previewing) || activeKey) && (
                 <div
                     id="profile-soundtrack-dock"
                     className="myvibe-theme-scope"

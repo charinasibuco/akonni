@@ -4,6 +4,7 @@ import CompactAudioControls from '@/components/compact-audio-controls';
 import { setAudioPlayback } from '@/lib/audio-controls';
 import { Disc3, Music2, Move, Pause, Play, X } from 'lucide-react';
 import {
+    createContext,
     useCallback,
     useContext,
     useEffect,
@@ -11,6 +12,7 @@ import {
     useRef,
     useState,
     useSyncExternalStore,
+    type RefObject,
 } from 'react';
 import { PollingContext } from '@/hooks/use-polling-activity';
 import {
@@ -40,6 +42,29 @@ export type Soundtrack = {
     volume: number;
     autoplay: boolean;
 };
+
+export const ProfileSoundtrackContext = createContext<{
+    expanded: boolean;
+    setExpanded: (expanded: boolean) => void;
+}>({ expanded: false, setExpanded: () => {} });
+
+type AudioSession = {
+    index: number;
+    seconds: number;
+    volume: number;
+    muted: boolean;
+    play: boolean;
+};
+
+function initialAudioSession(song: Soundtrack, play: boolean): AudioSession {
+    return {
+        index: 0,
+        seconds: 0,
+        volume: song.volume / 100,
+        muted: false,
+        play,
+    };
+}
 
 export function SoundtrackRecordGlyph({ size = 20 }: { size?: number }) {
     return (
@@ -111,6 +136,7 @@ export function YouTubePlayer({
 
     useEffect(() => {
         function stopForOtherPlayer(event: Event) {
+            if (!playbackAllowed()) return;
             if (
                 (event as CustomEvent<string | null>).detail !== owner &&
                 attempted.current
@@ -342,6 +368,7 @@ export default function SoundtrackPlayer({
     onPlaybackToggleReady,
     onCollapse,
     audioDrag,
+    audioSession,
     resumePosition,
     onDismiss,
 }: {
@@ -356,6 +383,7 @@ export default function SoundtrackPlayer({
     ) => void;
     onCollapse?: () => void;
     audioDrag?: ReturnType<typeof useFloatingVideo>['audioFrame'];
+    audioSession?: RefObject<AudioSession>;
     resumePosition?: YouTubeResumePosition;
     onDismiss?: () => void;
 }) {
@@ -363,32 +391,35 @@ export default function SoundtrackPlayer({
     const viewer = usePage().props.auth.user;
     const { muted: soundOff, toggleSound } = useMessageSound(viewer?.id);
     const muted = !!viewer && soundOff;
-    const [index, setIndex] = useState(0);
+    const localSession = useRef(
+        initialAudioSession(song, (startOnMount || song.autoplay) && !preview),
+    );
+    const state = (audioSession ?? localSession).current;
+    const [index, setIndex] = useState(state.index);
     const [failed, setFailed] = useState(false);
     const [autoplayBlocked, setAutoplayBlocked] = useState(false);
     const track = song.tracks[index] ?? song.tracks[0];
     const audio = useSoundtrackAudio(allowed && !track.youtubeId);
     const count = song.tracks.length;
-    const wantsPlayback = useRef((startOnMount || song.autoplay) && !preview);
-    const volume = useRef(song.volume / 100);
-    const listenerMuted = useRef(false);
     const floatingAudio = !!onPlaybackToggleReady;
 
     useEffect(() => {
         const player = audio.current;
         if (!player || !allowed || !playbackAllowed()) return;
-        player.volume = volume.current;
-        player.muted = muted || listenerMuted.current;
+        if (player.readyState === 0 && state.seconds > 0)
+            player.currentTime = state.seconds;
+        player.volume = state.volume;
+        player.muted = muted || state.muted;
         let active = true;
         if (muted) player.pause();
-        else if (wantsPlayback.current && player.paused)
+        else if (state.play && player.paused)
             void player.play().catch(() => {
                 if (active && playbackAllowed()) setAutoplayBlocked(true);
             });
         return () => {
             active = false;
         };
-    }, [track.url, track.id, muted, allowed]);
+    }, [track.url, track.id, muted, allowed, state]);
 
     useEffect(() => {
         const player = audio.current;
@@ -397,10 +428,12 @@ export default function SoundtrackPlayer({
 
     function change(offset: number) {
         if (!allowed || !playbackAllowed()) return;
-        wantsPlayback.current = true;
+        state.play = true;
         setFailed(false);
         setAutoplayBlocked(false);
-        setIndex((index + offset + count) % count);
+        state.index = (index + offset + count) % count;
+        state.seconds = 0;
+        setIndex(state.index);
     }
 
     function playbackChanged(isPlaying: boolean) {
@@ -411,10 +444,10 @@ export default function SoundtrackPlayer({
         (play: boolean) => {
             const player = audio.current;
             if (!player || !allowed || !playbackAllowed()) return;
-            wantsPlayback.current = play;
+            state.play = play;
             if (play && muted) {
                 toggleSound();
-                player.muted = listenerMuted.current;
+                player.muted = state.muted;
             }
             if (play && player.error) {
                 setFailed(false);
@@ -425,7 +458,7 @@ export default function SoundtrackPlayer({
                     setAutoplayBlocked(true);
             });
         },
-        [muted, toggleSound, allowed],
+        [muted, toggleSound, allowed, state],
     );
 
     useEffect(() => {
@@ -496,6 +529,7 @@ export default function SoundtrackPlayer({
                                 e.currentTarget.pause();
                                 return;
                             }
+                            state.play = true;
                             claimPlayback(null, e.currentTarget);
                             setAutoplayBlocked(false);
                         }}
@@ -503,17 +537,38 @@ export default function SoundtrackPlayer({
                             if (playbackAllowed()) playbackChanged(true);
                         }}
                         onWaiting={() => playbackChanged(false)}
-                        onPause={() => playbackChanged(false)}
+                        onPause={(event) => {
+                            if (
+                                audio.current !== event.currentTarget ||
+                                !playbackAllowed()
+                            )
+                                return;
+                            if (!muted && !event.currentTarget.ended)
+                                state.play = false;
+                            playbackChanged(false);
+                        }}
+                        onTimeUpdate={(event) => {
+                            if (
+                                audio.current === event.currentTarget &&
+                                playbackAllowed()
+                            )
+                                state.seconds = event.currentTarget.currentTime;
+                        }}
                         onError={() => {
                             setFailed(true);
                             playbackChanged(false);
                         }}
                         onVolumeChange={(e) => {
-                            volume.current = e.currentTarget.volume;
+                            if (
+                                audio.current !== e.currentTarget ||
+                                !playbackAllowed()
+                            )
+                                return;
+                            state.volume = e.currentTarget.volume;
                             if (muted && !e.currentTarget.muted)
                                 e.currentTarget.muted = true;
                             if (!muted && floatingAudio)
-                                listenerMuted.current = e.currentTarget.muted;
+                                state.muted = e.currentTarget.muted;
                         }}
                         onEnded={(event) => {
                             if (
@@ -523,6 +578,7 @@ export default function SoundtrackPlayer({
                                 return;
                             playbackChanged(false);
                             if (index + 1 < count || song.repeat) change(1);
+                            else state.play = false;
                         }}
                     />
                     {onCollapse && (
@@ -608,7 +664,8 @@ export function ProfileSoundtrackDock({
 }) {
     const allowed = usePlaybackAccess();
     const [playing, setPlaying] = useState(false);
-    const resumePosition = useRef<{ id: string; seconds: number } | null>(null);
+    const resumePosition = useRef<YouTubeResumePosition['current']>(null);
+    const audioSession = useRef(initialAudioSession(song, song.autoplay));
     const audioToggle = useRef<((play: boolean) => void) | null>(null);
     const registerAudioToggle = useCallback(
         (togglePlayback: ((play: boolean) => void) | null) => {
@@ -624,6 +681,7 @@ export function ProfileSoundtrackDock({
     }, []);
     const video = song.tracks[0]?.youtubeId;
     const close = useCallback(() => {
+        if (resumePosition.current) resumePosition.current.paused = false;
         setPlaying(false);
         onExpandedChange(false);
     }, [onExpandedChange]);
@@ -633,6 +691,7 @@ export function ProfileSoundtrackDock({
         preferredSize,
         allowed ? host : null,
         video ? undefined : expanded,
+        hasPresence,
     );
 
     if (!host || !allowed) return null;
@@ -734,6 +793,7 @@ export function ProfileSoundtrackDock({
                         onPlaybackChange={setPlaying}
                         onPlaybackToggleReady={registerAudioToggle}
                         audioDrag={floating.audioFrame}
+                        audioSession={audioSession}
                         onCollapse={
                             expanded ? () => onExpandedChange(false) : undefined
                         }
