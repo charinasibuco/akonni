@@ -11,6 +11,7 @@ use App\Models\ProfileTheme;
 use App\Models\SocialPost;
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Services\AlbumPhotoDelivery;
 use App\Services\AudioDelivery;
 use App\Services\AvatarVariants;
 use App\Services\PostDiscussions;
@@ -137,7 +138,7 @@ class MediaController extends Controller
         return $delivery->respond($request, $playlistTrack);
     }
 
-    public function photo(Request $request, ProfilePhoto $profilePhoto, ProfileAccess $access): StreamedResponse
+    public function photo(Request $request, ProfilePhoto $profilePhoto, ProfileAccess $access, AlbumPhotoDelivery $delivery): StreamedResponse
     {
         $profilePhoto->loadMissing('album.user');
         $album = $profilePhoto->album;
@@ -148,7 +149,7 @@ class MediaController extends Controller
             404,
         );
 
-        return $this->fileResponse($profilePhoto->path);
+        return $delivery->respond($request, Storage::disk(), $profilePhoto->path);
     }
 
     /**
