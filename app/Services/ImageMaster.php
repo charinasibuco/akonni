@@ -57,7 +57,7 @@ final readonly class ImageMaster
     }
 
     /** Existing album sources predate the compressed-master upload limits. */
-    public static function fromStoredAlbum(string $path, bool $recoverLegacyOrientation = false): self
+    public static function fromStoredAlbum(string $path, bool $recoverLegacyOrientation = false, ?AlbumPhotoInspection $inspection = null): self
     {
         $length = filesize($path);
         $info = @getimagesize($path);
@@ -71,19 +71,31 @@ final readonly class ImageMaster
             IMAGETYPE_PNG => 'png',
             default => throw new InvalidArgumentException(self::INVALID),
         };
-        if (min($width, $height) < 1 || max($width, $height) > 8192 || $width * $height > 12_000_000
-            || ! self::hasMemory($width * $height, $length)) {
+        $failure = match (true) {
+            min($width, $height) < 1 => 'invalid_dimensions',
+            max($width, $height) > 8192 => 'edge_limit',
+            $width * $height > 12_000_000 => 'pixel_limit',
+            ! self::hasMemory($width * $height, $length) => 'insufficient_memory',
+            default => null,
+        };
+        if ($failure !== null) {
+            if ($inspection) {
+                $inspection->stage = $failure;
+            }
             throw new InvalidArgumentException(self::INVALID);
         }
 
-        return self::readFile($path, $length, $width, $height, $format, $extension, $recoverLegacyOrientation);
+        return self::readFile($path, $length, $width, $height, $format, $extension, $recoverLegacyOrientation, $inspection);
     }
 
-    private static function readFile(string $path, int $length, int $width, int $height, int $format, string $extension, bool $recoverLegacyOrientation = false): self
+    private static function readFile(string $path, int $length, int $width, int $height, int $format, string $extension, bool $recoverLegacyOrientation = false, ?AlbumPhotoInspection $inspection = null): self
     {
         $bytes = file_get_contents($path, false, null, 0, $length + 1);
         if (! is_string($bytes) || strlen($bytes) !== $length) {
             throw new InvalidArgumentException(self::INVALID);
+        }
+        if ($inspection) {
+            $inspection->stage = 'invalid_image_structure';
         }
         $orientation = 1;
         $recovered = false;
@@ -91,6 +103,9 @@ final readonly class ImageMaster
             case IMAGETYPE_JPEG:
                 if (! function_exists('exif_read_data') || ! str_ends_with($bytes, "\xff\xd9")) {
                     throw new InvalidArgumentException(self::INVALID);
+                }
+                if ($inspection) {
+                    $inspection->stage = 'invalid_jpeg_orientation';
                 }
                 [$orientation, $recovered] = self::readJpegOrientation($path, $recoverLegacyOrientation ? $bytes : null);
                 if ($orientation < 1 || $orientation > 8) {
@@ -108,6 +123,9 @@ final readonly class ImageMaster
                 break;
         }
 
+        if ($inspection) {
+            $inspection->stage = 'image_decode_failed';
+        }
         $image = self::decode($bytes);
         if (imagesx($image) !== $width || imagesy($image) !== $height) {
             throw new InvalidArgumentException(self::INVALID);
