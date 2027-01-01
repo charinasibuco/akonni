@@ -19,6 +19,7 @@ declare global {
                     sitekey: string;
                     action: string;
                     appearance: 'always';
+                    theme: 'light';
                     size: 'compact' | 'normal';
                     'response-field': false;
                     callback: (token: string) => void;
@@ -44,6 +45,8 @@ export default function TurnstileWidget({ action, error, siteKey }: Props) {
 
         let disposed = false;
         let widgetId: string | undefined;
+        let generation = 0;
+        let size: 'compact' | 'normal' | undefined;
         let script = document.querySelector<HTMLScriptElement>(
             `script[src="${scriptUrl}"]`,
         );
@@ -59,24 +62,36 @@ export default function TurnstileWidget({ action, error, siteKey }: Props) {
                 return;
             }
 
+            const nextSize =
+                containerRef.current.clientWidth < 300 ? 'compact' : 'normal';
+            if (size === nextSize) return;
+
+            if (widgetId) {
+                window.turnstile.remove(widgetId);
+                setToken('');
+            }
+            size = nextSize;
+            const current = ++generation;
             widgetId = window.turnstile.render(containerRef.current, {
                 sitekey: siteKey,
                 action,
                 appearance: 'always',
-                size:
-                    containerRef.current.clientWidth < 300
-                        ? 'compact'
-                        : 'normal',
+                theme: 'light',
+                size,
                 'response-field': false,
                 callback: (value) => {
+                    if (disposed || generation !== current) return;
                     setToken(value);
                     setLoadError(false);
                 },
                 'error-callback': () => {
+                    if (disposed || generation !== current) return;
                     setToken('');
                     setLoadError(true);
                 },
-                'expired-callback': () => setToken(''),
+                'expired-callback': () => {
+                    if (!disposed && generation === current) setToken('');
+                },
             });
         };
 
@@ -102,6 +117,11 @@ export default function TurnstileWidget({ action, error, siteKey }: Props) {
             }
         }
 
+        const observer = new ResizeObserver(() => {
+            if (widgetId) renderWidget();
+        });
+        observer.observe(containerRef.current);
+
         const form = containerRef.current.closest('form');
         const resetAfterSubmit = () => {
             window.setTimeout(() => {
@@ -118,6 +138,7 @@ export default function TurnstileWidget({ action, error, siteKey }: Props) {
 
         return () => {
             disposed = true;
+            observer.disconnect();
             script?.removeEventListener('load', renderWidget);
             script?.removeEventListener('error', handleScriptError);
             form?.removeEventListener('submit', resetAfterSubmit);
@@ -134,7 +155,7 @@ export default function TurnstileWidget({ action, error, siteKey }: Props) {
 
     return (
         <div className="grid min-w-0 gap-2">
-            <div ref={containerRef} />
+            <div ref={containerRef} className="flex min-w-0 justify-center" />
             <input type="hidden" name="cf-turnstile-response" value={token} />
             <InputError
                 message={

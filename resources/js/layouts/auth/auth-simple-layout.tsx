@@ -78,7 +78,7 @@ export default function AuthSimpleLayout({
                         <AkonNiLogo className="h-auto w-full" />
                     </Link>
 
-                    <div className="rounded-[2rem] border border-white/90 bg-white/95 p-6 shadow-[0_28px_80px_-34px_rgba(54,44,114,0.35)] backdrop-blur sm:p-9">
+                    <div className="auth-card rounded-[2rem] border border-white/90 bg-white/95 p-6 shadow-[0_28px_80px_-34px_rgba(54,44,114,0.35)] backdrop-blur sm:p-9">
                         <div className="mb-7 text-center">
                             <span className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#4d8df0] to-[#9b50c6] text-white shadow-md shadow-indigo-900/15">
                                 <Icon className="size-5" aria-hidden="true" />

@@ -17,6 +17,29 @@ html[data-private-check] body {
     color-scheme: light;
 }
 
+.auth-card {
+    color-scheme: light;
+    --color-foreground: #5b4ca5;
+    --color-muted-foreground: #615d78;
+}
+
+.auth-card [data-slot='input'] {
+    color: #292550;
+}
+
+.auth-card [data-slot='input']::placeholder {
+    opacity: 1;
+}
+
+@media (forced-colors: none) {
+    .auth-card [data-slot='input']:is(:autofill, :-webkit-autofill) {
+        /* Browser autofill backgrounds can override the card's white fields. */
+        @apply shadow-[inset_0_0_0_1000px_#fcfbff];
+        -webkit-text-fill-color: #292550;
+        caret-color: #292550;
+    }
+}
+
 .recovery-screen {
     display: grid;
     place-items: center;
