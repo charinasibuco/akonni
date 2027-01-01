@@ -1,7 +1,12 @@
-﻿export type Point = { x: number; y: number };
+export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
 export type Rect = Point & Size;
-export type Gesture = { action: 'disk' | 'player' | 'resize'; origin: Rect };
+export type Gesture = {
+    action: 'disk' | 'player' | 'resize';
+    origin: Rect;
+    // Distance from the panel's left edge to the disk at pointer-down.
+    offset?: number;
+};
 
 const gap = 8;
 const minimum = 200;
@@ -14,6 +19,9 @@ export function playerArea(
     disk: Size,
     upload?: Rect,
     open = true,
+    presence?: Rect,
+    controlsWidth = 0,
+    anchor?: Point,
 ): Rect {
     const minHeight = disk.height + (open ? minimum + frame.height : 0);
     const minWidth = open ? minimum + frame.width : disk.width;
@@ -37,6 +45,25 @@ export function playerArea(
             area.height = remaining;
         } else if (upload.x - gap - area.x >= minWidth) {
             area.width = upload.x - gap - area.x;
+        }
+    }
+    if (presence && presence.width && presence.height) {
+        const left = presence.x - gap - area.x;
+        const above = presence.y - gap - area.y;
+        // The fixed friends panel occupies the lower right. On narrow screens
+        // reserve the space above it instead of squeezing the controls.
+        const alreadyAbove =
+            anchor &&
+            anchor.x + disk.width > presence.x - gap &&
+            anchor.y + disk.height <= presence.y - gap;
+        if (alreadyAbove && above >= minHeight) {
+            area.height = Math.min(area.height, above);
+        } else if (left >= Math.max(minWidth, controlsWidth)) {
+            area.width = Math.min(area.width, left);
+        } else if (above >= minHeight) {
+            area.height = Math.min(area.height, above);
+        } else if (left >= minWidth) {
+            area.width = Math.min(area.width, left);
         }
     }
     return area;
@@ -77,6 +104,35 @@ export function place(position: Point, size: Size, area: Rect): Point {
     };
 }
 
+export function collapsedDiskPosition(
+    disk: Rect,
+    area: Rect,
+    presence?: Rect,
+    delta: Point = { x: 0, y: 0 },
+): Point {
+    const next = place(
+        { x: disk.x + delta.x, y: disk.y + delta.y },
+        disk,
+        area,
+    );
+    if (!presence?.width || !presence.height) return next;
+
+    // Only the occupied corner is off limits. The disk can travel above
+    // the friends panel even when the strip to its left is very narrow.
+    const left = presence.x - gap - disk.width;
+    const above = presence.y - gap - disk.height;
+    if (next.x <= left || next.y <= above) return next;
+    if (left < area.x) return { ...next, y: Math.max(area.y, above) };
+    if (above < area.y) return { ...next, x: left };
+
+    // Slide along the side the pointer approached, without jumping across it.
+    if (disk.x <= left && disk.y > above) return { ...next, x: left };
+    if (disk.y <= above && disk.x > left) return { ...next, y: above };
+    return next.x - left < next.y - above
+        ? { ...next, x: left }
+        : { ...next, y: above };
+}
+
 export function anchoredPosition(disk: Rect, group: Size): Point {
     return {
         x: disk.x + disk.width - group.width,
@@ -84,7 +140,12 @@ export function anchoredPosition(disk: Rect, group: Size): Point {
     };
 }
 
-export function audioControlsPosition(disk: Rect, controls: Size, area: Rect) {
+export function audioControlsPosition(
+    disk: Rect,
+    controls: Size,
+    area: Rect,
+    offset = controls.width - disk.width,
+) {
     const above = disk.y - area.y - gap;
     const below = area.y + area.height - disk.y - disk.height - gap;
     // In short landscape viewports, use the space alongside the disk so the
@@ -115,7 +176,7 @@ export function audioControlsPosition(disk: Rect, controls: Size, area: Rect) {
     const height = Math.min(controls.height, maxHeight);
     const position = place(
         {
-            x: disk.x + disk.width - controls.width,
+            x: disk.x - offset,
             y: openAbove ? disk.y - height - gap : disk.y + disk.height + gap,
         },
         { width: controls.width, height },
@@ -131,23 +192,38 @@ export function playerPosition(
     gesture?: Gesture,
     delta: Point = { x: 0, y: 0 },
 ): Point {
-    // The disk anchors opening and dragging. The opposite corner anchors resizing.
-    const position =
-        gesture?.action === 'resize'
-            ? gesture.origin
-            : anchoredPosition(
-                  gesture
-                      ? {
-                            ...gesture.origin,
-                            x: gesture.origin.x + delta.x,
-                            y: gesture.origin.y + delta.y,
-                        }
-                      : disk,
-                  group,
-              );
-    const next = place(position, group, area);
+    const offset = Math.min(
+        gesture?.offset ?? group.width - disk.width,
+        group.width - disk.width,
+    );
+    if (gesture?.action === 'resize') {
+        // Keep the opposite corner fixed, even with the disk partway underneath.
+        const frame = place(gesture.origin, group, area);
+        return {
+            x: frame.x + offset,
+            y: frame.y + group.height - disk.height,
+        };
+    }
+
+    const anchor = gesture
+        ? {
+              ...gesture.origin,
+              x: gesture.origin.x + delta.x,
+              y: gesture.origin.y + delta.y,
+          }
+        : disk;
+    const frame = place(
+        { ...anchoredPosition(anchor, group), x: anchor.x - offset },
+        group,
+        area,
+    );
     return {
-        x: next.x + group.width - disk.width,
-        y: next.y + group.height - disk.height,
+        // A direct frame drag moves the pair. A disk drag can continue
+        // horizontally after the panel reaches either viewport edge.
+        x:
+            gesture?.action === 'player'
+                ? frame.x + offset
+                : place(anchor, disk, area).x,
+        y: frame.y + group.height - disk.height,
     };
 }

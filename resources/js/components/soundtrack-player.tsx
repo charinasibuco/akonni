@@ -341,6 +341,7 @@ export default function SoundtrackPlayer({
     onPlaybackChange,
     onPlaybackToggleReady,
     onCollapse,
+    audioDrag,
     resumePosition,
     onDismiss,
 }: {
@@ -354,6 +355,7 @@ export default function SoundtrackPlayer({
         togglePlayback: ((play: boolean) => void) | null,
     ) => void;
     onCollapse?: () => void;
+    audioDrag?: ReturnType<typeof useFloatingVideo>['audioFrame'];
     resumePosition?: YouTubeResumePosition;
     onDismiss?: () => void;
 }) {
@@ -529,6 +531,7 @@ export default function SoundtrackPlayer({
                             title={track.title}
                             onPlayback={toggleAudio}
                             onCollapse={onCollapse}
+                            drag={audioDrag}
                         />
                     )}
                     {failed && (
@@ -628,7 +631,7 @@ export function ProfileSoundtrackDock({
         !!video && expanded,
         close,
         preferredSize,
-        host,
+        allowed ? host : null,
         video ? undefined : expanded,
     );
 
@@ -720,7 +723,7 @@ export function ProfileSoundtrackDock({
             />
             {!video && (
                 <div
-                    ref={expanded ? floating.audioControls : undefined}
+                    ref={floating.audioControls}
                     className="profile-audio-controls"
                     hidden={!expanded}
                 >
@@ -730,6 +733,7 @@ export function ProfileSoundtrackDock({
                         compact
                         onPlaybackChange={setPlaying}
                         onPlaybackToggleReady={registerAudioToggle}
+                        audioDrag={floating.audioFrame}
                         onCollapse={
                             expanded ? () => onExpandedChange(false) : undefined
                         }

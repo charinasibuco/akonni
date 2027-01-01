@@ -1,17 +1,20 @@
 import { ChevronDown, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { playbackTime, setListenerVolume } from '@/lib/audio-controls';
+import type { useFloatingVideo } from '@/hooks/use-floating-video';
 
 export default function CompactAudioControls({
     audio,
     title,
     onPlayback,
     onCollapse,
+    drag,
 }: {
     audio: RefObject<HTMLAudioElement | null>;
     title: string;
     onPlayback: (play: boolean) => void;
     onCollapse: () => void;
+    drag?: ReturnType<typeof useFloatingVideo>['audioFrame'];
 }) {
     const [position, setPosition] = useState(0);
     const [duration, setDuration] = useState(0);
@@ -99,11 +102,14 @@ export default function CompactAudioControls({
                 />
             )}
             <div
-                className="myvibe-panel profile-audio-panel"
-                onPointerDown={() => {
+                className="myvibe-panel profile-audio-panel cursor-grab touch-none select-none active:cursor-grabbing"
+                {...drag}
+                onPointerDown={(event) => {
                     touchedButton.current = null;
+                    drag?.onPointerDown(event);
                 }}
                 onPointerUp={(event) => {
+                    drag?.onPointerUp();
                     // Like the disk, a tap directly after a drag can lose its native click.
                     if (
                         event.pointerType !== 'touch' ||
@@ -121,15 +127,24 @@ export default function CompactAudioControls({
                     )
                         return;
                     touchedButton.current = button;
-                    button.click();
+                    // Let the native click reach the button before collapsing the
+                    // panel. Otherwise its compatibility click can hit the page below.
+                    requestAnimationFrame(() => {
+                        if (
+                            touchedButton.current !== button ||
+                            !button.isConnected
+                        )
+                            return;
+                        touchedButton.current = null;
+                        button.click();
+                    });
                 }}
                 onClickCapture={(event) => {
                     if (
                         event.detail &&
                         touchedButton.current?.contains(event.target as Node)
                     ) {
-                        event.preventDefault();
-                        event.stopPropagation();
+                        touchedButton.current = null;
                     }
                 }}
             >
@@ -137,6 +152,9 @@ export default function CompactAudioControls({
                     <strong
                         className="min-w-0 flex-1 truncate text-xs"
                         title={title}
+                        aria-label={`Move audio player using the title or arrow keys: ${title}`}
+                        tabIndex={0}
+                        onKeyDown={(event) => drag?.onKeyDown(event)}
                     >
                         {title}
                     </strong>

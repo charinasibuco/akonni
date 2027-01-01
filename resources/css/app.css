@@ -3964,6 +3964,15 @@ html:has(.post-photo-viewer[open]) {
     aspect-ratio: auto;
 }
 
+.myvibe-theme-scope .profile-soundtrack-video-popup [data-video-slot] iframe {
+    /* Keep the embed fitted even when the player supplies inline dimensions. */
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 200px;
+    min-height: 200px;
+}
+
 .myvibe-theme-scope .profile-soundtrack-video-popup > .myvibe-player > div,
 .myvibe-theme-scope .profile-soundtrack-video-popup > .myvibe-player {
     width: 100%;

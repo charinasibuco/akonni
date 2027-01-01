@@ -8,6 +8,7 @@ export type YouTubeResumePosition = RefObject<{
 } | null>;
 
 type YouTubePlayer = {
+    setSize: (width: number, height: number) => void;
     getPlayerState: () => number;
     getCurrentTime: () => number;
     destroy: () => void;
@@ -92,6 +93,16 @@ export default function YouTubeSoundtrackFrame({
         const container = host.current;
         if (!container || !playbackAllowed()) return;
         const iframe = document.createElement('iframe');
+        const floating = container.closest('.profile-soundtrack-video-popup');
+        const dimensions = () => ({
+            width: Math.max(200, container.clientWidth),
+            height: Math.max(200, container.clientHeight),
+        });
+        if (floating) {
+            const { width, height } = dimensions();
+            iframe.width = String(width);
+            iframe.height = String(height);
+        }
         iframe.title = title;
         iframe.className = 'size-full min-w-0';
         iframe.allow =
@@ -115,6 +126,7 @@ export default function YouTubeSoundtrackFrame({
         let active = true;
         let player: YouTubePlayer | undefined;
         let started = false;
+        let resize: ResizeObserver | undefined;
         function playback(playing: boolean) {
             if (active && playbackAllowed()) onPlaybackChange(playing);
         }
@@ -156,6 +168,18 @@ export default function YouTubeSoundtrackFrame({
                     events: {
                         onReady: ({ target }) => {
                             if (!active || !playbackAllowed()) return;
+                            if (floating && !resize) {
+                                // Keep the API's dimensions in sync with the rendered
+                                // slot, including changes made after player startup.
+                                const fit = () => {
+                                    if (!active || !playbackAllowed()) return;
+                                    const { width, height } = dimensions();
+                                    target.setSize(width, height);
+                                };
+                                fit();
+                                resize = new ResizeObserver(fit);
+                                resize.observe(container);
+                            }
                             const state = target.getPlayerState();
                             remember(target, state);
                             playback(state === 1);
@@ -176,6 +200,7 @@ export default function YouTubeSoundtrackFrame({
 
         return () => {
             active = false;
+            resize?.disconnect();
             window.clearInterval(progressTimer);
             rememberCurrentPosition();
             try {

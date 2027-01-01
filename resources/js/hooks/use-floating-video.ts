@@ -7,6 +7,7 @@ import {
 } from 'react';
 import {
     audioControlsPosition,
+    collapsedDiskPosition,
     place,
     playerPosition,
     type Gesture,
@@ -30,6 +31,7 @@ export function useFloatingVideo(
     const disk = useRef<HTMLElement>(null);
     const audioControls = useRef<HTMLDivElement>(null);
     const preferredDisk = useRef<Point | null>(null);
+    const preferredOffset = useRef<number | undefined>(undefined);
 
     const drag = useRef<{
         id: number;
@@ -45,11 +47,15 @@ export function useFloatingVideo(
     useLayoutEffect(() => {
         const record = disk.current;
         const player = panel.current;
-        const controls = audioControls.current;
+        const audio = audioControls.current;
+        const controls = audio?.hidden ? null : audio;
 
         if (!record || !host) return;
         const viewport = window.visualViewport;
         const header = document.querySelector('.myvibe-site-header');
+        const presence = document.querySelector(
+            '.myvibe-profile-arrangement > .profile-presence',
+        );
         const navigation = document.querySelector('.akonni-bottom-nav');
         const uploads = document.querySelector('[aria-label="Photo uploads"]');
 
@@ -74,6 +80,8 @@ export function useFloatingVideo(
             visible.height -= top + bottom;
             const nav = navigation?.getBoundingClientRect();
             const recordBox = record.getBoundingClientRect();
+            const friends = presence?.getBoundingClientRect();
+            const expanded = !!player || !!controls;
             const area = playerArea(
                 visible,
                 Math.max(
@@ -86,6 +94,9 @@ export function useFloatingVideo(
                 recordBox,
                 uploads?.getBoundingClientRect(),
                 !!player,
+                expanded ? friends : undefined,
+                controls?.offsetWidth,
+                preferredDisk.current ?? recordBox,
             );
 
             const resizing = gesture?.action === 'resize';
@@ -110,15 +121,48 @@ export function useFloatingVideo(
             }
             const panelBox = player?.getBoundingClientRect();
             const size = {
-                width: panelBox?.width ?? recordBox.width,
+                width:
+                    panelBox?.width ??
+                    (gesture?.action === 'player' && controls
+                        ? controls.offsetWidth
+                        : recordBox.width),
                 height: recordBox.height + (panelBox?.height ?? 0),
             };
-            let next = playerPosition(recordBox, size, area, gesture, delta);
-            if (audioExpanded !== undefined) {
-                // Only a drag or keyboard move changes the saved disk anchor.
-                if (gesture || !preferredDisk.current)
-                    preferredDisk.current = next;
-                next = place(preferredDisk.current, recordBox, area);
+            const anchor = {
+                width: recordBox.width,
+                height: recordBox.height,
+                ...(preferredDisk.current ?? {
+                    x: recordBox.x,
+                    y: recordBox.y,
+                }),
+            };
+            const next = expanded
+                ? playerPosition(anchor, size, area, gesture, delta)
+                : collapsedDiskPosition(
+                      gesture?.origin ?? anchor,
+                      area,
+                      friends,
+                      delta,
+                  );
+            if (gesture || !preferredDisk.current) preferredDisk.current = next;
+            if (gesture) preferredOffset.current = gesture.offset;
+            const offset = preferredOffset.current;
+            if (player && panelBox) {
+                const frame = place(
+                    {
+                        x:
+                            next.x -
+                            Math.min(
+                                offset ?? size.width - recordBox.width,
+                                size.width - recordBox.width,
+                            ),
+                        y: next.y - panelBox.height,
+                    },
+                    panelBox,
+                    area,
+                );
+                player.style.right = 'auto';
+                player.style.left = `${frame.x - next.x - record.clientLeft}px`;
             }
             record.style.left = `${next.x}px`;
             record.style.top = `${next.y}px`;
@@ -140,6 +184,7 @@ export function useFloatingVideo(
                             controls.clientHeight,
                     },
                     area,
+                    offset,
                 );
                 controls.style.maxHeight = `${placement.maxHeight}px`;
                 controls.style.left = `${placement.x - next.x - record.clientLeft}px`;
@@ -154,7 +199,14 @@ export function useFloatingVideo(
         }
         fit();
         const observer = new ResizeObserver(fit);
-        for (const element of [record, controls, header, navigation, uploads]) {
+        for (const element of [
+            record,
+            controls,
+            header,
+            navigation,
+            uploads,
+            presence,
+        ]) {
             if (element) observer.observe(element);
         }
         window.addEventListener('resize', fit);
@@ -183,8 +235,23 @@ export function useFloatingVideo(
                       ?.getBoundingClientRect()
                 : bounds;
         if (!content) return;
+        const frame = (
+            panel.current ??
+            (audioControls.current?.hidden ? null : audioControls.current)
+        )?.getBoundingClientRect();
+        const record = disk.current?.getBoundingClientRect();
+        const distance = frame && record ? record.x - frame.x : undefined;
+        const offset =
+            distance !== undefined &&
+            frame &&
+            record &&
+            distance >= 0 &&
+            distance < frame.width - record.width - 1
+                ? distance
+                : undefined;
         return {
             action,
+            offset,
             origin: {
                 x: bounds.x,
                 y: bounds.y,
@@ -194,19 +261,27 @@ export function useFloatingVideo(
         };
     }
 
-    function handle(action: Action) {
+    function handle(action: Action, audioPanel = false) {
         return {
             onPointerDown(event: PointerEvent<HTMLElement>) {
                 if (
                     event.button !== 0 ||
                     !event.isPrimary ||
-                    (action === 'player' &&
-                        event.target !== event.currentTarget)
+                    (audioPanel
+                        ? !(event.target instanceof Element) ||
+                          !!event.target.closest(
+                              'button, input, a, select, textarea, [role="button"], [role="slider"]',
+                          )
+                        : action === 'player' &&
+                          event.target !== event.currentTarget)
                 )
                     return;
                 const gesture = startGesture(action);
                 if (!gesture) return;
-                if (action !== 'disk') event.preventDefault();
+                // Moving the disk off the pointer can start a native drag on a
+                // link underneath it, cancelling capture before the next move.
+                if (action !== 'disk' || event.pointerType === 'mouse')
+                    event.preventDefault();
                 event.currentTarget.setPointerCapture(event.pointerId);
                 // A pointer crossing the iframe before capture takes effect can
                 // otherwise lose its first move and release to the embedded page.
@@ -277,6 +352,7 @@ export function useFloatingVideo(
         disk,
         audioControls,
         frame: handle('player'),
+        audioFrame: handle('player', true),
         resize: handle('resize'),
         record: {
             ...handle('disk'),
