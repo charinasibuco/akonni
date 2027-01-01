@@ -83,17 +83,20 @@ export function useFloatingVideo(
             const recordBox = record.getBoundingClientRect();
             const friends = presence?.getBoundingClientRect();
             const expanded = !!player || !!controls;
+            const topInset = Math.max(
+                0,
+                (header?.getBoundingClientRect().bottom ?? 0) - visible.y,
+            );
+            const bottomInset = nav?.height
+                ? Math.max(0, visible.y + visible.height - nav.top)
+                : 0;
+            const upload = uploads?.getBoundingClientRect();
             const area = playerArea(
                 visible,
-                Math.max(
-                    0,
-                    (header?.getBoundingClientRect().bottom ?? 0) - visible.y,
-                ),
-                nav?.height
-                    ? Math.max(0, visible.y + visible.height - nav.top)
-                    : 0,
+                topInset,
+                bottomInset,
                 recordBox,
-                uploads?.getBoundingClientRect(),
+                upload,
                 !!player,
                 expanded ? friends : undefined,
                 controls?.offsetWidth,
@@ -145,6 +148,26 @@ export function useFloatingVideo(
                       friends,
                       delta,
                   );
+            // The panel must fit above Online Friends, but the disk can
+            // continue down beside the centred toggle on mobile.
+            if (expanded && nav?.height && friends?.height && !resizing) {
+                const diskArea = playerArea(
+                    visible,
+                    topInset,
+                    bottomInset,
+                    recordBox,
+                    upload,
+                    false,
+                );
+                const origin = gesture?.origin ?? anchor;
+                const target = collapsedDiskPosition(
+                    { ...anchor, x: next.x, y: origin.y },
+                    diskArea,
+                    friends,
+                    { x: 0, y: delta.y },
+                );
+                next.y = Math.max(next.y, target.y);
+            }
             if (gesture || !preferredDisk.current) preferredDisk.current = next;
             if (gesture) preferredOffset.current = gesture.offset;
             const offset = preferredOffset.current;
@@ -162,6 +185,7 @@ export function useFloatingVideo(
                     panelBox,
                     area,
                 );
+                player.style.bottom = `calc(100% + 1px + ${next.y - panelBox.height - frame.y}px)`;
                 player.style.right = 'auto';
                 player.style.left = `${frame.x - next.x - record.clientLeft}px`;
             }

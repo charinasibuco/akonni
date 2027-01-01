@@ -117,20 +117,43 @@ export function collapsedDiskPosition(
     );
     if (!presence?.width || !presence.height) return next;
 
-    // Only the occupied corner is off limits. The disk can travel above
-    // the friends panel even when the strip to its left is very narrow.
+    // Online Friends sits on the right on desktop, but is centred on mobile.
+    // Only the occupied rectangle and its padding are off limits.
     const left = presence.x - gap - disk.width;
+    const right = presence.x + presence.width + gap;
     const above = presence.y - gap - disk.height;
-    if (next.x <= left || next.y <= above) return next;
-    if (left < area.x) return { ...next, y: Math.max(area.y, above) };
-    if (above < area.y) return { ...next, x: left };
+    const below = presence.y + presence.height + gap;
+    if (next.x <= left || next.x >= right || next.y <= above || next.y >= below)
+        return next;
 
     // Slide along the side the pointer approached, without jumping across it.
-    if (disk.x <= left && disk.y > above) return { ...next, x: left };
-    if (disk.y <= above && disk.x > left) return { ...next, y: above };
-    return next.x - left < next.y - above
-        ? { ...next, x: left }
-        : { ...next, y: above };
+    if (disk.x <= left && left >= area.x) return { ...next, x: left };
+    if (disk.x >= right && right + disk.width <= area.x + area.width)
+        return { ...next, x: right };
+    if (disk.y <= above && above >= area.y) return { ...next, y: above };
+    if (disk.y >= below && below + disk.height <= area.y + area.height)
+        return { ...next, y: below };
+
+    // A resize or an expanded friends panel can cover a saved position.
+    const sides = [
+        { ...next, x: left },
+        { ...next, x: right },
+        { ...next, y: above },
+        { ...next, y: below },
+    ].filter(
+        ({ x, y }) =>
+            x >= area.x &&
+            x + disk.width <= area.x + area.width &&
+            y >= area.y &&
+            y + disk.height <= area.y + area.height,
+    );
+    return (
+        sides.sort(
+            (a, b) =>
+                Math.hypot(a.x - next.x, a.y - next.y) -
+                Math.hypot(b.x - next.x, b.y - next.y),
+        )[0] ?? next
+    );
 }
 
 export function anchoredPosition(disk: Rect, group: Size): Point {

@@ -332,7 +332,7 @@ test('collapsed disks move across the full width above the friends panel', () =>
             x: 0,
             y: 600,
         }),
-        { x: 344, y: 689 },
+        { x: 344, y: 750 },
     );
     assert.deepEqual(
         collapsedDiskPosition({ x: 20, y: 700, ...disk }, area, presence, {
@@ -340,6 +340,41 @@ test('collapsed disks move across the full width above the friends panel', () =>
             y: 0,
         }),
         { x: 52, y: 700 },
+    );
+});
+
+test('mobile disks can reach the navigation edge on both sides of Online Friends', () => {
+    const presence = { x: 108, y: 745, width: 170, height: 44 };
+    const area = playerArea(
+        { x: 0, y: 0, width: 400, height: 872 },
+        65,
+        66,
+        disk,
+        undefined,
+        false,
+    );
+    for (const x of [8, 344]) {
+        const low = collapsedDiskPosition(
+            { x, y: 350, ...disk },
+            area,
+            presence,
+            { x: 0, y: 600 },
+        );
+        assert.deepEqual(low, { x, y: 750 });
+        assert.deepEqual(
+            collapsedDiskPosition({ ...low, ...disk }, area, presence, {
+                x: 180 - x,
+                y: 0,
+            }),
+            { x: x === 8 ? 52 : 286, y: 750 },
+        );
+    }
+    assert.deepEqual(
+        collapsedDiskPosition({ x: 180, y: 350, ...disk }, area, presence, {
+            x: 0,
+            y: 600,
+        }),
+        { x: 180, y: 689 },
     );
 });
 
