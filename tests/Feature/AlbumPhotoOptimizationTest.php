@@ -214,7 +214,7 @@ it('skips GIF animation and small images, and never enlarges a narrow cover', fu
 it('refuses oversized or corrupt originals before writing any variants', function () {
     Storage::put($this->photo->path, str_repeat('x', 5 * 1024 * 1024 + 1));
     $this->artisan($this->command, ['--write' => true])->assertFailed();
-    $oversized = substr_replace($this->original, pack('NN', 4001, 3000), 16, 8);
+    $oversized = substr_replace($this->original, pack('NN', 4001, 3250), 16, 8);
     Storage::put($this->photo->path, $oversized);
     $this->artisan($this->command, ['--write' => true])->assertFailed();
     expect($this->photo->fresh()->image_variants)->toBeNull()->and(Storage::allFiles())->toHaveCount(1);

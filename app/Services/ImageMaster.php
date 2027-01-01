@@ -74,7 +74,7 @@ final readonly class ImageMaster
         $failure = match (true) {
             min($width, $height) < 1 => 'invalid_dimensions',
             max($width, $height) > 8192 => 'edge_limit',
-            $width * $height > 12_000_000 => 'pixel_limit',
+            $width * $height > 13_000_000 => 'pixel_limit',
             ! self::hasMemory($width * $height, $length) => 'insufficient_memory',
             default => null,
         };

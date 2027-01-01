@@ -27,7 +27,7 @@ it('reports individual failures, continues and never publishes files or metadata
     $expected = ['edge_limit', 'pixel_limit', 'invalid_header', 'missing_original'];
     $images = [
         substr_replace($this->source, pack('NN', 8193, 900), 16, 8),
-        substr_replace($this->source, pack('NN', 4001, 3000), 16, 8),
+        substr_replace($this->source, pack('NN', 4001, 3250), 16, 8),
         'invalid bytes',
         null,
     ];
@@ -46,7 +46,7 @@ it('reports individual failures, continues and never publishes files or metadata
     foreach ($photos as $i => $photo) {
         expect($output)->toContain("Photo {$photo->id}: failed={$expected[$i]}");
     }
-    expect($output)->toContain('Surveyed 5 photos. Failed 4.', 'Eligible 2 variants', 'width=4001 height=3000 megapixels=12.0030', 'cover_bytes=', 'viewer_bytes=')
+    expect($output)->toContain('Surveyed 5 photos. Failed 4.', 'Eligible 2 variants', 'width=4001 height=3250 megapixels=13.0032', 'cover_bytes=', 'viewer_bytes=')
         ->not->toContain('private-identifier', $this->owner->email);
     expect(Storage::allFiles())->toBe($files)->and(Storage::get($this->photo->path))->toBe($this->source)
         ->and(ProfilePhoto::query()->get()->toArray())->toBe($before)
@@ -83,7 +83,7 @@ it('uses the same opt-in legacy recovery rules as the optimizer', function () {
 });
 
 it('reports a per-photo memory rejection before decoding and continues to the next record', function () {
-    $source = substr_replace($this->source, pack('NN', 4000, 3000), 16, 8);
+    $source = substr_replace($this->source, pack('NN', 4000, 3250), 16, 8);
     Storage::put($this->photo->path, $source);
     $next = ProfilePhoto::factory()->for($this->album, 'album')->for($this->owner)->create();
     Storage::put($next->path, 'bad image');
