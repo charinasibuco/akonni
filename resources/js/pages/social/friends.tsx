@@ -223,7 +223,7 @@ export default function Friends({
                         >
                             <span className="relative">
                                 <Icon size={17} aria-hidden="true" />
-                                {!!tab.count && (
+                                {tab.id === 'incoming' && tab.count > 0 && (
                                     <span
                                         className="myvibe-unread"
                                         aria-hidden="true"
