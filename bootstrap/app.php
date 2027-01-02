@@ -20,6 +20,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // Trimming can remove a trailing joiner and turn a broken emoji into an allowed one.
+        $reactionRequest = fn (Request $request): bool => $request->is(
+            'posts/*/reaction', 'posts/*/reactions', 'messages/*/reaction',
+            'testimonials/*/reaction', 'slam-book/entries/*/reaction',
+        );
+        $middleware->trimStrings(except: [$reactionRequest]);
+        $middleware->convertEmptyStringsToNull(except: [$reactionRequest]);
+
         $middleware->web(append: [
             'cache.headers:private;no_store',
             HandleAppearance::class,

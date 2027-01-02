@@ -12,14 +12,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['author_id', 'profile_user_id', 'body', 'prompt', 'reaction', 'image_path', 'status', 'approved_at'])]
 class Testimonial extends Model
 {
-    public const REACTIONS = [
-        'love',
-        'happy',
-        'haha',
-        'wow',
-        'support',
-    ];
-
     public const PROMPTS = [
         'core_memory',
         'three_words',

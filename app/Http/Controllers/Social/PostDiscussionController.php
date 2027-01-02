@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Social;
 
 use App\Http\Controllers\Controller;
 use App\Models\PostComment;
-use App\Models\PostReaction;
 use App\Models\SocialPost;
 use App\Services\DiscussionImage;
 use App\Services\PostDiscussions;
+use App\Services\ReactionCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +19,7 @@ class PostDiscussionController extends Controller
     {
         $discussions->authorize($socialPost);
         $data = $request->validate([
-            'type' => ['required', 'string', Rule::in(PostReaction::TYPES)],
+            'type' => ['required', 'string', Rule::in(ReactionCatalog::types())],
             'comment_id' => ['nullable', 'integer', 'min:1'],
             'after' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -31,7 +31,7 @@ class PostDiscussionController extends Controller
     public function react(Request $request, SocialPost $socialPost, PostDiscussions $discussions): JsonResponse
     {
         $discussions->authorize($socialPost);
-        $data = $request->validate(['type' => ['required', 'string', Rule::in(PostReaction::TYPES)]]);
+        $data = $request->validate(['type' => ['required', 'string', Rule::in(ReactionCatalog::types())]]);
         $actor = $request->user();
 
         DB::transaction(function () use ($socialPost, $data, $actor, $discussions): void {
@@ -40,6 +40,7 @@ class PostDiscussionController extends Controller
             if ($reaction->type === $data['type']) {
                 $reaction->delete();
             } else {
+                ReactionCatalog::ensureWritable($data['type']);
                 $reaction->type = $data['type'];
                 $reaction->save();
                 if ($reaction->wasRecentlyCreated) {
@@ -54,7 +55,7 @@ class PostDiscussionController extends Controller
     public function reactToComment(Request $request, SocialPost $socialPost, int $comment, PostDiscussions $discussions): JsonResponse
     {
         $discussions->authorize($socialPost);
-        $data = $request->validate(['type' => ['required', 'string', Rule::in(PostReaction::TYPES)]]);
+        $data = $request->validate(['type' => ['required', 'string', Rule::in(ReactionCatalog::types())]]);
         $userId = $request->user()->id;
 
         $item = DB::transaction(function () use ($socialPost, $comment, $discussions, $data, $userId): PostComment {
@@ -63,10 +64,13 @@ class PostDiscussionController extends Controller
             $current = $reactors->whereKey($userId)->first();
             if ($current?->pivot->type === $data['type']) {
                 $reactors->detach($userId);
-            } elseif ($current) {
-                $reactors->updateExistingPivot($userId, $data);
             } else {
-                $reactors->attach($userId, $data);
+                ReactionCatalog::ensureWritable($data['type']);
+                if ($current) {
+                    $reactors->updateExistingPivot($userId, $data);
+                } else {
+                    $reactors->attach($userId, $data);
+                }
             }
 
             return $item;

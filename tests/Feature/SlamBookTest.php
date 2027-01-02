@@ -16,6 +16,10 @@ use Database\Seeders\SlamBookQuestionSeeder;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 
+beforeEach(function () {
+    $this->withHeader('X-Akonni-Reaction-Version', '1');
+});
+
 beforeEach(function (): void {
     $this->seed(SlamBookQuestionSeeder::class);
 });

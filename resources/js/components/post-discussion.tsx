@@ -2,16 +2,10 @@ import { EmojiPicker, ImagePicker } from '@/components/discussion-input-tools';
 import MemberAvatar from '@/components/member-avatar';
 import MentionText from '@/components/mention-text';
 import ReactionIcon from '@/components/reaction-icon';
+import { ReactionPicker } from '@/components/reaction-picker';
 import { Form, http, Link, usePage } from '@inertiajs/react';
 import { Heart, MessageCircle, Send, X } from 'lucide-react';
-import {
-    useEffect,
-    useId,
-    useLayoutEffect,
-    useRef,
-    useState,
-    type RefObject,
-} from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { store as report } from '@/routes/content-reports';
 import { react, reactors as listReactors } from '@/routes/posts';
 import {
@@ -23,9 +17,9 @@ import {
 } from '@/routes/posts/comments';
 import { show } from '@/routes/profiles';
 import {
-    reactions,
-    reactionPickerPosition,
-    reactionTypes as types,
+    reactionCaption,
+    reactionClientHeaders,
+    reactionInfo,
     summarizeReactions,
     type Reaction,
 } from '@/lib/reactions';
@@ -101,7 +95,10 @@ function ReactionTotals({
                 }),
                 {
                     signal: controller.signal,
-                    headers: { Accept: 'application/json' },
+                    headers: {
+                        Accept: 'application/json',
+                        ...reactionClientHeaders,
+                    },
                 },
             );
             if (!response.ok) throw new Error('Reaction list unavailable');
@@ -186,8 +183,8 @@ function ReactionTotals({
                             key={reaction}
                             type="button"
                             aria-pressed={type === reaction}
-                            aria-label={`${reactions[reaction].label}: ${counts[reaction]}`}
-                            title={reactions[reaction].label}
+                            aria-label={`${reactionInfo(reaction).label}: ${counts[reaction]}`}
+                            title={reactionInfo(reaction).label}
                             className={`inline-flex min-h-9 items-center gap-1 rounded-full border border-current/15 px-2 text-sm font-semibold ${type === reaction ? 'myvibe-primary' : 'myvibe-secondary'}`}
                             onClick={() => selectReaction(reaction)}
                         >
@@ -241,105 +238,6 @@ function ReactionTotals({
     );
 }
 
-function ReactionPicker({
-    trigger,
-    pickerId,
-    busy,
-    reaction,
-    choose,
-    setOpen,
-}: {
-    trigger: RefObject<HTMLButtonElement | null>;
-    pickerId: string;
-    busy: boolean;
-    reaction: Reaction | null;
-    choose: (type: Reaction) => void;
-    setOpen: (open: boolean) => void;
-}) {
-    const picker = useRef<HTMLDivElement>(null);
-    useLayoutEffect(() => {
-        const popup = picker.current;
-        const anchor = trigger.current;
-        if (!popup || !anchor) return;
-        const viewport = window.visualViewport;
-        popup.showPopover();
-
-        function position() {
-            if (!popup || !anchor) return;
-            const width = viewport?.width ?? window.innerWidth;
-            const height = viewport?.height ?? window.innerHeight;
-            popup.style.maxWidth = `${width - 16}px`;
-            popup.style.maxHeight = `${height - 16}px`;
-            const { left, top, visible } = reactionPickerPosition(
-                anchor.getBoundingClientRect(),
-                popup.getBoundingClientRect(),
-                {
-                    left: viewport?.offsetLeft ?? 0,
-                    top: viewport?.offsetTop ?? 0,
-                    width,
-                    height,
-                },
-            );
-            popup.style.left = `${left}px`;
-            popup.style.top = `${top}px`;
-            popup.style.visibility = visible ? 'visible' : 'hidden';
-        }
-
-        function dismissOutside(event: PointerEvent) {
-            if (!(event.target instanceof Node)) return;
-            if (
-                !popup?.contains(event.target) &&
-                !anchor?.contains(event.target)
-            ) {
-                setOpen(false);
-            }
-        }
-
-        position();
-        document.addEventListener('pointerdown', dismissOutside, true);
-        window.addEventListener('resize', position);
-        window.addEventListener('scroll', position, true);
-        viewport?.addEventListener('resize', position);
-        viewport?.addEventListener('scroll', position);
-        return () => {
-            document.removeEventListener('pointerdown', dismissOutside, true);
-            window.removeEventListener('resize', position);
-            window.removeEventListener('scroll', position, true);
-            viewport?.removeEventListener('resize', position);
-            viewport?.removeEventListener('scroll', position);
-            if (popup.matches(':popover-open')) popup.hidePopover();
-        };
-    }, [trigger, setOpen]);
-
-    return (
-        <div
-            ref={picker}
-            id={pickerId}
-            className="discussion-picker"
-            popover="manual"
-            role="group"
-            aria-label="Choose a reaction"
-        >
-            {types.map((type) => {
-                const { label } = reactions[type];
-                return (
-                    <button
-                        type="button"
-                        key={type}
-                        disabled={busy}
-                        onMouseDown={(event) => event.preventDefault()}
-                        aria-pressed={reaction === type}
-                        onClick={() => choose(type)}
-                    >
-                        <ReactionIcon type={type} size={26} />
-                        <span>{label}</span>
-                    </button>
-                );
-            })}
-        </div>
-    );
-}
-
 function CommentReactions({
     item,
     postId,
@@ -356,7 +254,7 @@ function CommentReactions({
     const [open, setOpen] = useState(false);
     const trigger = useRef<HTMLButtonElement>(null);
     const pickerId = useId();
-    const selected = item.reaction ? reactions[item.reaction] : null;
+    const selected = item.reaction ? reactionInfo(item.reaction) : null;
     function close() {
         setOpen(false);
         trigger.current?.focus();
@@ -395,7 +293,7 @@ function CommentReactions({
                     ) : (
                         <Heart size={14} aria-hidden />
                     )}
-                    {selected?.label ?? 'React'}
+                    {item.reaction ? reactionCaption(item.reaction) : 'React'}
                 </button>
             )}
             <ReactionTotals
@@ -562,7 +460,7 @@ export default function PostDiscussion({
     }
     const summary = summarizeReactions(discussion.counts);
     const selected = discussion.reaction
-        ? reactions[discussion.reaction]
+        ? reactionInfo(discussion.reaction)
         : null;
     function toggleConversation() {
         setOpen(false);
@@ -739,8 +637,8 @@ export default function PostDiscussion({
                                         )}
                                     </div>
                                     {(signedIn ||
-                                        types.some(
-                                            (type) => item.counts[type] > 0,
+                                        Object.values(item.counts).some(
+                                            (count) => count > 0,
                                         )) && (
                                         <fieldset
                                             disabled={busy}
@@ -996,6 +894,11 @@ export default function PostDiscussion({
                             type="button"
                             ref={trigger}
                             aria-disabled={busy}
+                            aria-label={
+                                selected
+                                    ? `React, ${selected.label} selected`
+                                    : 'React'
+                            }
                             aria-expanded={open}
                             aria-controls={open ? pickerId : undefined}
                             className={selected ? 'myvibe-secondary' : ''}
@@ -1014,7 +917,9 @@ export default function PostDiscussion({
                             ) : (
                                 <Heart size={17} aria-hidden />
                             )}
-                            {selected?.label ?? 'React'}
+                            {discussion.reaction
+                                ? reactionCaption(discussion.reaction)
+                                : 'React'}
                         </button>
                         {open && (
                             <ReactionPicker

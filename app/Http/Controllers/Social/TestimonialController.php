@@ -9,8 +9,10 @@ use App\Notifications\SocialActivityNotification;
 use App\Services\DiscussionImage;
 use App\Services\FriendDirectory;
 use App\Services\ProfileAccess;
+use App\Services\ReactionCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -133,25 +135,33 @@ class TestimonialController extends Controller
         abort_unless($testimonial->profile_user_id === $actor->id, 403);
 
         $validated = $request->validate([
-            'reaction' => ['nullable', 'string', Rule::in(Testimonial::REACTIONS)],
+            'reaction' => ['present', Rule::requiredIf($request->input('reaction') !== null), 'nullable', 'string', Rule::in(ReactionCatalog::types())],
         ]);
 
-        $next = $validated['reaction'] ?? null;
-        if ($next !== null && $testimonial->reaction === $next) {
-            $next = null;
-        }
+        DB::transaction(function () use ($validated, $actor, $testimonial): void {
+            $testimonial = Testimonial::query()->lockForUpdate()->findOrFail($testimonial->id);
+            $next = $validated['reaction'] ?? null;
+            if ($next !== null && $testimonial->reaction === $next) {
+                $next = null;
+            }
 
-        $previous = $testimonial->reaction;
-        $testimonial->update(['reaction' => $next]);
+            if ($next !== null) {
+                ReactionCatalog::ensureWritable($next, 'reaction');
+            }
 
-        if ($next !== null && $next !== $previous) {
-            $testimonial->author?->notify(new SocialActivityNotification(
-                'testimonial_reaction',
-                $actor,
-                "{$actor->name} reacted {$next} to your Friend Note!",
-                route('profiles.show', $actor->username).'#profile-testimonials',
-            ));
-        }
+            $previous = $testimonial->reaction;
+            $testimonial->update(['reaction' => $next]);
+
+            if ($next !== null && $next !== $previous) {
+                $testimonial->author?->notify(new SocialActivityNotification(
+                    'testimonial_reaction',
+                    $actor,
+                    "{$actor->name} reacted {$next} to your Friend Note!",
+                    route('profiles.show', $actor->username).'#profile-testimonials',
+                ));
+            }
+
+        });
 
         return back();
     }

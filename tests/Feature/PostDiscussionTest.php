@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
+beforeEach(function () {
+    $this->withHeader('X-Akonni-Reaction-Version', '1');
+});
+
 it('sends post comment and reaction notifications that open the original discussion', function () {
     [$owner, $viewer] = User::factory()->count(2)->create();
     $post = SocialPost::factory()->for($owner, 'author')->create(['visibility' => 'public']);
@@ -231,7 +235,7 @@ it('toggles and replaces only the signed-in member reaction', function () {
     PostReaction::factory()->create(['social_post_id' => $post->id, 'type' => 'love']);
     $this->postJson($url, ['type' => 'wow'])->assertUnauthorized();
     $viewer = User::factory()->create();
-    $this->actingAs($viewer)->postJson($url, ['type' => 'angry'])->assertInvalid('type');
+    $this->actingAs($viewer)->postJson($url, ['type' => 'unsupported'])->assertInvalid('type');
     $this->postJson($url, ['type' => 'love'])->assertOk()->assertJsonPath('counts.love', 2)->assertJsonPath('reaction', 'love');
     $this->postJson($url, ['type' => 'support'])->assertOk()
         ->assertJsonPath('counts.love', 1)->assertJsonPath('counts.support', 1)->assertJsonPath('reaction', 'support');

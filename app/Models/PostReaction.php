@@ -10,7 +10,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['user_id', 'type'])]
 class PostReaction extends Model
 {
-    public const TYPES = ['love', 'happy', 'haha', 'wow', 'support'];
+    public const LEGACY_TYPES = ['love', 'happy', 'haha', 'wow', 'support'];
+
+    public const TYPES = [...self::LEGACY_TYPES, 'sad', 'cry', 'angry'];
 
     /** @use HasFactory<PostReactionFactory> */
     use HasFactory;

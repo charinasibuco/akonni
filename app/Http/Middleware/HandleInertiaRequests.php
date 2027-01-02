@@ -59,6 +59,13 @@ class HandleInertiaRequests extends Middleware
             return response()->noContent()->header('Cache-Control', 'private, no-store');
         }
 
+        if ($viewer !== null && $this->needsReactionUpgrade($request)) {
+            return response()->json([
+                'message' => 'This tab needs an update. Open AkonNi in a new tab to keep your draft here.',
+            ], 409)->header('X-Akonni-Reaction-Upgrade', '1')
+                ->header('Cache-Control', 'private, no-store');
+        }
+
         $response = parent::handle($request, $next);
 
         // Fortify and account deletion invalidate the old session before redirecting.
@@ -68,6 +75,34 @@ class HandleInertiaRequests extends Middleware
         }
 
         return $response;
+    }
+
+    private function needsReactionUpgrade(Request $request): bool
+    {
+        if (! $request->routeIs(
+            'dashboard', 'profiles.show', 'profiles.preview', 'messages.show',
+            'posts.reactors', 'posts.react', 'posts.comments.*', 'messages.react',
+            'testimonials.react', 'slam-book.entries.react',
+        )) {
+            return false;
+        }
+
+        if ($request->header('X-Akonni-Reaction-Version') === '1') {
+            return false;
+        }
+
+        // Full HTML visits boot the current bundle. Never redirect a background request
+        // or a mutation to a new document, which would discard the caller's draft.
+        return ! $request->isMethod('GET')
+            || $request->routeIs('posts.reactors', 'posts.comments.*')
+            || $request->ajax()
+            || $request->expectsJson()
+            || $request->header('Sec-Fetch-Dest') === 'empty'
+            || $request->hasHeader('X-Inertia')
+            || $request->hasHeader('X-Akonni-Reaction-Version')
+            || $request->hasHeader('X-Akonni-History-User')
+            || $request->hasHeader('X-Akonni-Poll-User')
+            || $request->hasHeader('X-Akonni-Post-User');
     }
 
     /**
@@ -120,6 +155,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'expandedReactionsEnabled' => config('reactions.expanded_enabled'),
             'canRegister' => config('fortify.registration_enabled') && Features::enabled(Features::registration()),
             'photoLimits' => [
                 'profile' => min(5 * 1024 * 1024, $photoLimit),

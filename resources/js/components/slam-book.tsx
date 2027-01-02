@@ -8,7 +8,8 @@ import MemberAvatar from '@/components/member-avatar';
 import ReactionIcon from '@/components/reaction-icon';
 import { Form, Link, router, useForm, usePage } from '@inertiajs/react';
 import { getProfileThemeStyle } from '@/lib/profile-theme';
-import { reactions, reactionTypes, type Reaction } from '@/lib/reactions';
+import { reactionCaption, type Reaction } from '@/lib/reactions';
+import { ReactionControl } from '@/components/reaction-picker';
 import {
     BookOpenText,
     BookMarked,
@@ -751,7 +752,7 @@ function EntryReaction({
 }) {
     if (!isOwner) {
         if (!entry.reaction) return null;
-        const { label } = reactions[entry.reaction];
+        const label = reactionCaption(entry.reaction);
         return (
             <p className="slam-book-secondary mt-3 inline-flex items-center gap-1 px-3 py-1 text-xs font-bold">
                 <ReactionIcon type={entry.reaction} />
@@ -762,38 +763,18 @@ function EntryReaction({
     if (entry.status !== 'approved' || entry.visibility !== 'friends')
         return null;
     return (
-        <div
-            role="group"
-            aria-label="React to this entry"
-            className="mt-3 flex flex-wrap gap-1.5"
-        >
-            {reactionTypes.map((type) => {
-                const { label } = reactions[type];
-                const active = entry.reaction === type;
-                return (
-                    <button
-                        key={type}
-                        type="button"
-                        aria-pressed={active}
-                        title={label}
-                        onClick={() =>
-                            router.post(
-                                reactToEntry.url(entry.id),
-                                { reaction: type },
-                                { preserveScroll: true },
-                            )
-                        }
-                        className={`inline-flex min-h-8 items-center gap-1 px-2 text-xs font-semibold ${active ? 'slam-book-primary' : 'slam-book-secondary'}`}
-                    >
-                        <ReactionIcon type={type} />
-                        <span
-                            className={active ? '' : 'sr-only sm:not-sr-only'}
-                        >
-                            {label}
-                        </span>
-                    </button>
-                );
-            })}
+        <div className="mt-3">
+            <ReactionControl
+                label="React to this entry"
+                reaction={entry.reaction}
+                choose={(type) =>
+                    router.post(
+                        reactToEntry.url(entry.id),
+                        { reaction: type },
+                        { preserveScroll: true },
+                    )
+                }
+            />
         </div>
     );
 }

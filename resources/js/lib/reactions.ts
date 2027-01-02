@@ -4,11 +4,34 @@ export const reactions = {
     haha: { label: 'Haha', emoji: '😂' },
     wow: { label: 'Wow', emoji: '😮' },
     support: { label: 'Support', emoji: '👏' },
+    sad: { label: 'Sad', emoji: '😢' },
+    cry: { label: 'Cry', emoji: '😭' },
+    angry: { label: 'Angry', emoji: '😡' },
 };
 
-export type Reaction = keyof typeof reactions;
+export type Reaction = string;
+
+const emojiNames = new Map<Reaction, string>();
+
+export function rememberEmojiName(type: Reaction, name: string) {
+    emojiNames.set(type, name);
+}
+
+export function reactionInfo(type: Reaction) {
+    return Object.hasOwn(reactions, type)
+        ? reactions[type as keyof typeof reactions]
+        : { label: emojiNames.get(type) ?? type, emoji: type };
+}
+
+// A saved emoji can be visible before the optional catalog has loaded.
+export function reactionCaption(type: Reaction) {
+    const { label, emoji } = reactionInfo(type);
+    return label === emoji ? null : label;
+}
 
 export const reactionTypes = Object.keys(reactions) as Reaction[];
+export const legacyReactions = ['love', 'happy', 'haha', 'wow', 'support'];
+export const reactionClientHeaders = { 'X-Akonni-Reaction-Version': '1' };
 
 export function reactionPickerPosition(
     anchor: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>,
@@ -39,7 +62,7 @@ export function reactionPickerPosition(
 }
 
 export function summarizeReactions(counts: Partial<Record<Reaction, number>>) {
-    const ranked = reactionTypes
+    const ranked = Object.keys(counts)
         .filter((type) => (counts[type] ?? 0) > 0)
         .sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0));
 

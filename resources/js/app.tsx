@@ -1,4 +1,6 @@
-import { createInertiaApp, router } from '@inertiajs/react';
+import { createInertiaApp, http, router } from '@inertiajs/react';
+import { toast } from 'sonner';
+import { reactionClientHeaders } from '@/lib/reactions';
 import LoadingIndicator from '@/components/loading-indicator';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -12,6 +14,48 @@ import { watchAccountChanges } from '@/lib/polling';
 import { dashboard, login } from '@/routes';
 
 const appName = 'AkonNi';
+
+const stopReactionHeaders = http.onRequest((request) => {
+    if (
+        new URL(request.url, window.location.href).origin !==
+        window.location.origin
+    )
+        return request;
+    return {
+        ...request,
+        headers: { ...request.headers, ...reactionClientHeaders },
+    };
+});
+const stopReactionErrors = http.onError((error) => {
+    if (
+        !('response' in error) ||
+        error.response.headers['x-akonni-reaction-upgrade'] !== '1'
+    )
+        return;
+    toast.error(
+        'This tab needs an update. Keep this tab open to preserve your draft.',
+        {
+            id: 'reaction-upgrade',
+            duration: Infinity,
+            action: {
+                label: 'Open new tab',
+                onClick: () =>
+                    window.open(
+                        window.location.href,
+                        '_blank',
+                        'noopener,noreferrer',
+                    ),
+            },
+        },
+    );
+});
+const stopReactionModal = router.on('httpException', ({ detail }) => {
+    if (detail.response.headers['x-akonni-reaction-upgrade'] === '1')
+        return false;
+});
+import.meta.hot?.dispose(stopReactionHeaders);
+import.meta.hot?.dispose(stopReactionErrors);
+import.meta.hot?.dispose(stopReactionModal);
 
 const stopWatchingHistory = watchHistoryPrivacy(router, {
     dashboard: (slug) => dashboard.url(slug),

@@ -12,6 +12,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             canRegister: boolean;
+            expandedReactionsEnabled: boolean;
             photoLimits: {
                 profile: number;
                 attachment: number;

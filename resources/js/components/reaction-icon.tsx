@@ -1,4 +1,4 @@
-import { reactions, type Reaction } from '@/lib/reactions';
+import { reactionInfo, type Reaction } from '@/lib/reactions';
 
 export default function ReactionIcon({
     type,
@@ -14,7 +14,7 @@ export default function ReactionIcon({
             data-reaction={type}
             style={{ fontSize: size }}
         >
-            {reactions[type].emoji}
+            {reactionInfo(type).emoji}
         </span>
     );
 }

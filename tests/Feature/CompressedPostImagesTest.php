@@ -20,6 +20,7 @@ function masterHeaders(User $owner): array
         'Accept' => 'application/json',
         'X-Akonni-Image-Workflow' => 'master-v1',
         'X-Akonni-Post-User' => (string) $owner->id,
+        'X-Akonni-Reaction-Version' => '1',
     ];
 }
 

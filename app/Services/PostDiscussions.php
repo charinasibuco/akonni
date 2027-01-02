@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection as IdCollection;
+use Illuminate\Support\Facades\DB;
 
 class PostDiscussions
 {
@@ -107,16 +108,39 @@ class PostDiscussions
         ];
     }
 
-    /** @return array<string, \Closure> */
-    private function reactionCounts(): array
+    /** @param Collection<int, SocialPost|PostComment> $items */
+    private function loadReactionTotals(Collection $items, string $table, string $foreignKey): void
     {
-        $counts = [];
-        foreach (PostReaction::TYPES as $type) {
-            $counts['reactors as '.$type.'_count'] = fn ($query) => $query
-                ->where('comment_reactions.type', $type)->whereIn('users.id', $this->visibleUsers());
+        if ($items->isEmpty()) {
+            return;
         }
 
-        return $counts;
+        $totals = DB::table($table)
+            ->select($foreignKey, 'type', DB::raw('count(*) as total'))
+            ->whereIn($foreignKey, $items->modelKeys())
+            ->whereIn('user_id', $this->visibleUsers())
+            ->groupBy($foreignKey, 'type')
+            ->get()->groupBy($foreignKey);
+
+        foreach ($items as $item) {
+            $counts = array_fill_keys(PostReaction::TYPES, 0);
+            foreach ($totals->get($item->id, []) as $row) {
+                $counts[$row->type] = (int) $row->total;
+            }
+            $item->setRelation('reactionTotals', $counts);
+        }
+    }
+
+    /** @param Collection<int, PostComment> $comments */
+    private function loadCommentTotals(Collection $comments): void
+    {
+        $items = $comments->toBase();
+        foreach ($comments as $comment) {
+            if ($comment->relationLoaded('replies')) {
+                $items = $items->concat($comment->replies);
+            }
+        }
+        $this->loadReactionTotals(new Collection($items), 'comment_reactions', 'post_comment_id');
     }
 
     /** @return array<string, mixed> */
@@ -135,7 +159,7 @@ class PostDiscussions
             ...$this->commentAuthors(),
             'replies' => fn ($query) => $query->whereIn('user_id', $this->visibleUsers())
                 ->with($this->commentAuthors())
-                ->withCount([...$this->reactionCounts(), 'replies' => fn ($query) => $query->whereIn('user_id', $this->visibleUsers())])
+                ->withCount(['replies' => fn ($query) => $query->whereIn('user_id', $this->visibleUsers())])
                 ->latest('id')->limit(self::REPLY_PREVIEW + 1),
         ];
     }
@@ -149,32 +173,24 @@ class PostDiscussions
     /** @param Collection<int, SocialPost> $posts */
     public function load(Collection $posts): void
     {
-        $counts = ['comments' => fn ($query) => $query->whereIn('user_id', $this->visibleUsers())];
-        foreach (PostReaction::TYPES as $type) {
-            $counts['reactions as '.$type.'_count'] = fn ($query) => $query
-                ->where('type', $type)->whereIn('user_id', $this->visibleUsers());
-        }
-        $posts->loadCount($counts);
+        $this->loadReactionTotals($posts, 'post_reactions', 'social_post_id');
+        $posts->loadCount(['comments' => fn ($query) => $query->whereIn('user_id', $this->visibleUsers())]);
         $posts->load([
             'reactions' => fn ($query) => $query->where('user_id', $this->request->user()?->id),
             'comments' => function ($query): void {
                 $this->roots($query);
                 $query->whereIn('user_id', $this->visibleUsers())
-                    ->withCount($this->reactionCounts())->with($this->commentRelations())->latest('id')->limit(self::PAGE_SIZE + 1);
+                    ->with($this->commentRelations())->latest('id')->limit(self::PAGE_SIZE + 1);
             },
         ]);
+        $this->loadCommentTotals(new Collection($posts->pluck('comments')->flatten(1)));
     }
 
     /** @return array<string, mixed> */
     public function discussion(SocialPost $post): array
     {
-        $counts = [];
-        foreach (PostReaction::TYPES as $type) {
-            $counts[$type] = $post->getAttribute($type.'_count');
-        }
-
         return [
-            'counts' => $counts,
+            'counts' => $post->getRelation('reactionTotals'),
             'reaction' => $post->reactions->first()?->type,
             'commentCount' => $post->comments_count,
             'thread' => $this->page($post->comments, self::PAGE_SIZE),
@@ -192,7 +208,9 @@ class PostDiscussions
             $this->roots($query);
         }
         $items = $query->when($before, fn ($query) => $query->where('id', '<', $before))
-            ->withCount($this->reactionCounts())->with($this->commentRelations())->latest('id')->limit(self::PAGE_SIZE + 1)->get();
+            ->with($this->commentRelations())->latest('id')->limit(self::PAGE_SIZE + 1)->get();
+
+        $this->loadCommentTotals($items);
 
         return $this->page($items, self::PAGE_SIZE);
     }
@@ -215,15 +233,12 @@ class PostDiscussions
         if ($comment->wasRecentlyCreated) {
             return ['reaction' => null, 'counts' => array_fill_keys(PostReaction::TYPES, 0)];
         }
-        if (! $comment->relationLoaded('reactors')) {
-            $comment->loadCount($this->reactionCounts())->load($this->commentAuthors());
-        }
-        $counts = [];
-        foreach (PostReaction::TYPES as $type) {
-            $counts[$type] = (int) $comment->getAttribute($type.'_count');
+        if (! $comment->relationLoaded('reactionTotals')) {
+            $this->loadReactionTotals($comment->newCollection([$comment]), 'comment_reactions', 'post_comment_id');
+            $comment->load($this->commentAuthors());
         }
 
-        return ['reaction' => $comment->reactors->first()?->pivot->type, 'counts' => $counts];
+        return ['reaction' => $comment->reactors->first()?->pivot->type, 'counts' => $comment->getRelation('reactionTotals')];
     }
 
     /** @return array<string, mixed> */

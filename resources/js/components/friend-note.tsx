@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, router } from '@inertiajs/react';
 import {
     ChevronDown,
     ChevronUp,
@@ -23,7 +23,8 @@ import {
     type FriendNotePrompt,
     type FriendNotePromptKey,
 } from '@/lib/friend-notes';
-import { reactions, reactionTypes, type Reaction } from '@/lib/reactions';
+import { reactionCaption, type Reaction } from '@/lib/reactions';
+import { ReactionControl } from '@/components/reaction-picker';
 import ReactionIcon from '@/components/reaction-icon';
 import {
     comment as commentOnNote,
@@ -576,56 +577,24 @@ export function FriendNoteCard({
                         <div className="friend-note-discussion mt-2.5">
                             <div className="flex flex-wrap items-center gap-1">
                                 {isOwner ? (
-                                    <div className="flex flex-wrap items-center gap-1">
-                                        {reactionTypes.map((type) => {
-                                            const { label } = reactions[type];
-                                            const active =
-                                                note.reaction === type;
-                                            return (
-                                                <Form
-                                                    key={type}
-                                                    action={reactToNote(
-                                                        note.id,
-                                                    )}
-                                                    options={{
-                                                        preserveScroll: true,
-                                                    }}
-                                                >
-                                                    <input
-                                                        type="hidden"
-                                                        name="reaction"
-                                                        value={type}
-                                                    />
-                                                    <button
-                                                        type="submit"
-                                                        aria-label={label}
-                                                        aria-pressed={active}
-                                                        title={label}
-                                                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold transition ${
-                                                            active
-                                                                ? 'myvibe-primary border-transparent'
-                                                                : 'myvibe-secondary border-current/15'
-                                                        }`}
-                                                    >
-                                                        <ReactionIcon
-                                                            type={type}
-                                                        />
-                                                        <span className="sr-only sm:not-sr-only">
-                                                            {label}
-                                                        </span>
-                                                    </button>
-                                                </Form>
-                                            );
-                                        })}
-                                    </div>
+                                    <ReactionControl
+                                        label="React to this Friend Note"
+                                        reaction={note.reaction ?? null}
+                                        choose={(type) =>
+                                            router.post(
+                                                reactToNote.url(note.id),
+                                                { reaction: type },
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    />
                                 ) : (
-                                    note.reaction &&
-                                    reactions[note.reaction] && (
+                                    note.reaction && (
                                         <p className="myvibe-inset inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold">
                                             <ReactionIcon
                                                 type={note.reaction}
                                             />
-                                            {reactions[note.reaction].label}
+                                            {reactionCaption(note.reaction)}
                                         </p>
                                     )
                                 )}

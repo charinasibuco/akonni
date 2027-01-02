@@ -2036,6 +2036,33 @@ html:has(.myvibe-site-header) {
     height: max(22rem, 100cqh - 2 * clamp(0.75rem, 2vw, 2rem));
 }
 
+[data-message-bubble] {
+    position: relative;
+}
+
+[data-message-bubble]::after {
+    content: '';
+    position: absolute;
+    bottom: 15px;
+    width: 10px;
+    height: 10px;
+    background: inherit;
+    border: inherit;
+    border-top: 0;
+    border-right: 0;
+    pointer-events: none;
+}
+
+[data-message-bubble='incoming']::after {
+    left: -5px;
+    transform: rotate(45deg);
+}
+
+[data-message-bubble='outgoing']::after {
+    right: -5px;
+    transform: rotate(225deg);
+}
+
 .myvibe-theme-scope .inbox-row {
     color: var(--myvibe-text-color);
     border-radius: var(--myvibe-button-radius);
@@ -2508,7 +2535,8 @@ html:has(.myvibe-site-header) {
 
 .post-discussion .discussion-actions > button.myvibe-secondary,
 .post-discussion .discussion-actions > button:hover,
-.discussion-picker button[aria-pressed='true'] {
+.reaction-bar > button[aria-pressed='true'],
+.reaction-catalog button[aria-pressed='true'] {
     background: var(--discussion-secondary-background);
     color: var(--discussion-secondary-text);
     box-shadow: inset 0 0 0 1px var(--myvibe-secondary-border, var(--discussion-border));
@@ -2518,40 +2546,103 @@ html:has(.myvibe-site-header) {
     position: fixed;
     inset: auto;
     margin: 0;
-    width: min(20rem, 100vw - 1rem);
+    width: min(21rem, 100vw - 1rem);
     /* WebKit can stretch the native popover's intrinsic height to the viewport. */
     height: auto;
     padding: 0.3rem;
-    color: var(--discussion-text);
-    background: var(--discussion-surface);
+    color: var(--discussion-text, var(--myvibe-text-color, #26213f));
+    background: var(--discussion-surface, var(--myvibe-panel-color, white));
     border-radius: 1rem;
-    border: 1px solid var(--discussion-border);
+    border: 1px solid var(--discussion-border, var(--myvibe-panel-border, #e0dbea));
     box-shadow: 0 8px 26px #20133430;
 }
 
-.discussion-picker:popover-open {
+.reaction-bar {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.2rem;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    align-items: center;
 }
 
-.discussion-picker button {
+.reaction-bar[data-expanded-reactions='false'] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.reaction-bar[data-expanded-reactions='false']:has(> button:nth-child(6)) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.reaction-bar > button {
     display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 0.22rem;
+    place-items: center;
     min-width: 0;
-    padding: 0.25rem 0.1rem;
+    min-height: 40px;
     border-radius: 0.7rem;
-    font-size: 0.68rem;
-    font-weight: 700;
-    line-height: 1.15;
+    touch-action: manipulation;
+}
+
+.reaction-bar > button:hover,
+.reaction-results button:hover {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.reaction-bar > .reaction-more {
+    min-height: 0;
+    aspect-ratio: 1;
+    border: 1px solid var(--myvibe-panel-border, #e0dbea);
+    border-radius: 50%;
+}
+
+.reaction-catalog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(23rem, 100vw - 1rem);
+    max-height: min(26rem, 85dvh);
+    overflow: auto;
+    background: var(--discussion-surface, var(--myvibe-panel-color, white));
+    color: var(--discussion-text, var(--myvibe-text-color, #26213f));
+    border: 1px solid var(--myvibe-panel-border, #e0dbea);
+    border-radius: 1rem;
+    box-shadow: 0 8px 26px #20133430;
+}
+
+.reaction-catalog::backdrop {
+    background: rgb(20 14 36 / 30%);
+}
+
+.reaction-catalog input,
+.reaction-catalog select {
+    min-width: 0;
+    padding: 0.5rem;
+    font-size: 1rem;
+    border-radius: 0.6rem;
+    background: var(--myvibe-input-background, white);
+    color: var(--myvibe-input-text, #26213f);
+    border: 1px solid var(--myvibe-panel-border, #e0dbea);
+}
+
+.reaction-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+    max-height: min(14rem, 42dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.reaction-results:empty {
+    display: none;
+}
+
+.reaction-results button {
+    height: 42px;
+    font-size: 23px;
+    border-radius: 0.6rem;
 }
 
 .reaction-symbol {
     display: inline-grid;
     flex-shrink: 0;
-    width: 1.15em;
+    width: 1.35em;
     height: 1.15em;
     place-items: center;
     font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;

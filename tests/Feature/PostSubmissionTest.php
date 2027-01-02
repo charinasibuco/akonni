@@ -14,6 +14,7 @@ function submissionHeaders(User $user, string $id): array
         'Accept' => 'application/json',
         'X-Akonni-Image-Workflow' => 'master-v1',
         'X-Akonni-Post-User' => (string) $user->id,
+        'X-Akonni-Reaction-Version' => '1',
         'X-Akonni-Submission-Id' => $id,
     ];
 }

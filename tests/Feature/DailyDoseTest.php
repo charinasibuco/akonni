@@ -228,7 +228,7 @@ it('shares the official post discussion and respects the existing block and edit
     $post = SocialPost::query()->sole();
     $home = route('dashboard', $viewer->currentTeam->slug);
 
-    $this->actingAs($viewer)->postJson(route('posts.react', $post), ['type' => 'love'])->assertOk();
+    $this->actingAs($viewer)->withHeader('X-Akonni-Reaction-Version', '1')->postJson(route('posts.react', $post), ['type' => 'love'])->assertOk();
     $this->postJson(route('posts.comments.store', $post), ['body' => 'This made me smile.'])->assertCreated();
     $this->get($home)->assertInertia(fn (Assert $page) => $page
         ->where('dailyDosePostId', $post->id)

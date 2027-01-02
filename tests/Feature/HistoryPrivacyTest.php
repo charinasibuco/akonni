@@ -61,6 +61,7 @@ test('login history redirects to the verified dashboard and fresh Home uses the 
         'X-Akonni-History-User' => (string) $owner->id,
         'X-Inertia' => 'true',
         'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(Request::create(route('login'))),
+        'X-Akonni-Reaction-Version' => '1',
     ];
 
     $this->actingAs($owner)->get(route('login'), $headers)->assertRedirect(route('dashboard'));
@@ -99,7 +100,7 @@ test('history reruns profile and conversation permissions without recording visi
     $message = DirectMessage::factory()->create([
         'sender_id' => $owner->id, 'recipient_id' => $viewer->id, 'read_at' => null,
     ]);
-    $headers = ['X-Akonni-History-User' => (string) $viewer->id];
+    $headers = ['X-Akonni-History-User' => (string) $viewer->id, 'X-Akonni-Reaction-Version' => '1'];
     $profile = route('profiles.show', $owner->username);
     $conversation = route('messages.show', $owner);
 

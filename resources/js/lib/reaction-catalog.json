@@ -1,0 +1,1030 @@
+{
+  "Faces": [
+    [
+      "😀",
+      "grin"
+    ],
+    [
+      "😁",
+      "beaming smile"
+    ],
+    [
+      "😄",
+      "smiling face"
+    ],
+    [
+      "😅",
+      "relieved laugh"
+    ],
+    [
+      "🤣",
+      "rolling laugh"
+    ],
+    [
+      "🥰",
+      "smiling with hearts"
+    ],
+    [
+      "😍",
+      "heart eyes"
+    ],
+    [
+      "😘",
+      "kiss"
+    ],
+    [
+      "🤗",
+      "hug"
+    ],
+    [
+      "🤩",
+      "star struck"
+    ],
+    [
+      "🥳",
+      "party face"
+    ],
+    [
+      "😎",
+      "cool"
+    ],
+    [
+      "🤔",
+      "thinking"
+    ],
+    [
+      "🙄",
+      "eye roll"
+    ],
+    [
+      "😔",
+      "pensive"
+    ],
+    [
+      "🥺",
+      "pleading"
+    ],
+    [
+      "😱",
+      "scream"
+    ],
+    [
+      "😤",
+      "frustrated"
+    ],
+    [
+      "🤯",
+      "mind blown"
+    ],
+    [
+      "🤭",
+      "giggle"
+    ],
+    [
+      "😴",
+      "sleepy"
+    ],
+    [
+      "😇",
+      "halo"
+    ],
+    [
+      "😌",
+      "relieved"
+    ],
+    [
+      "🤪",
+      "silly"
+    ],
+    [
+      "😋",
+      "delicious"
+    ],
+    [
+      "🤨",
+      "raised eyebrow"
+    ],
+    [
+      "🤫",
+      "shush"
+    ],
+    [
+      "😬",
+      "grimace"
+    ],
+    [
+      "🥹",
+      "holding back tears"
+    ],
+    [
+      "😆",
+      "laughing"
+    ],
+    [
+      "😉",
+      "wink"
+    ],
+    [
+      "🙂",
+      "smile"
+    ],
+    [
+      "😐",
+      "neutral"
+    ],
+    [
+      "😕",
+      "confused"
+    ],
+    [
+      "🫠",
+      "melting"
+    ]
+  ],
+  "Gestures": [
+    [
+      "👏",
+      "clapping hands applause",
+      true,
+      "support"
+    ],
+    [
+      "👍",
+      "thumbs up",
+      true
+    ],
+    [
+      "👎",
+      "thumbs down",
+      true
+    ],
+    [
+      "👋",
+      "wave",
+      true
+    ],
+    [
+      "👌",
+      "okay",
+      true
+    ],
+    [
+      "✌️",
+      "victory peace",
+      true
+    ],
+    [
+      "🤞",
+      "crossed fingers",
+      true
+    ],
+    [
+      "🤟",
+      "love you",
+      true
+    ],
+    [
+      "🤘",
+      "rock",
+      true
+    ],
+    [
+      "🤙",
+      "call me",
+      true
+    ],
+    [
+      "💪",
+      "strong muscle",
+      true
+    ],
+    [
+      "🙏",
+      "folded hands prayer",
+      true
+    ],
+    [
+      "🙌",
+      "celebrate",
+      true
+    ],
+    [
+      "🫶",
+      "heart hands",
+      true
+    ],
+    [
+      "🤝",
+      "handshake"
+    ],
+    [
+      "✊",
+      "fist",
+      true
+    ],
+    [
+      "👊",
+      "fist bump",
+      true
+    ],
+    [
+      "🤌",
+      "pinched fingers",
+      true
+    ],
+    [
+      "🫰",
+      "finger heart",
+      true
+    ],
+    [
+      "🤳",
+      "selfie",
+      true
+    ],
+    [
+      "🖐️",
+      "raised hand",
+      true
+    ],
+    [
+      "🤲",
+      "open palms",
+      true
+    ],
+    [
+      "🖖",
+      "vulcan salute",
+      true
+    ],
+    [
+      "🤏",
+      "pinch",
+      true
+    ],
+    [
+      "👉",
+      "pointing right",
+      true
+    ],
+    [
+      "👈",
+      "pointing left",
+      true
+    ],
+    [
+      "☝️",
+      "pointing up",
+      true
+    ]
+  ],
+  "People": [
+    [
+      "🧑",
+      "person",
+      true
+    ],
+    [
+      "👩",
+      "woman",
+      true
+    ],
+    [
+      "👨",
+      "man",
+      true
+    ],
+    [
+      "👶",
+      "baby",
+      true
+    ],
+    [
+      "🧒",
+      "child",
+      true
+    ],
+    [
+      "👵",
+      "grandmother",
+      true
+    ],
+    [
+      "👴",
+      "grandfather",
+      true
+    ],
+    [
+      "🧑‍💻",
+      "developer technologist"
+    ],
+    [
+      "👩‍💻",
+      "woman technologist"
+    ],
+    [
+      "👨‍💻",
+      "man technologist"
+    ],
+    [
+      "👩‍🚀",
+      "woman astronaut"
+    ],
+    [
+      "👨‍🍳",
+      "man cook"
+    ],
+    [
+      "👩‍⚕️",
+      "woman doctor"
+    ],
+    [
+      "👨‍🏫",
+      "man teacher"
+    ],
+    [
+      "🧑‍🎨",
+      "artist"
+    ],
+    [
+      "🏃",
+      "runner",
+      true
+    ],
+    [
+      "💃",
+      "dancing woman",
+      true
+    ],
+    [
+      "🕺",
+      "dancing man",
+      true
+    ],
+    [
+      "🤦",
+      "facepalm",
+      true
+    ],
+    [
+      "🤷",
+      "shrug",
+      true
+    ],
+    [
+      "🙋",
+      "raised hand person",
+      true
+    ],
+    [
+      "👨‍👩‍👧‍👦",
+      "family"
+    ],
+    [
+      "👩‍👩‍👧",
+      "family two mothers"
+    ],
+    [
+      "👨‍👨‍👦",
+      "family two fathers"
+    ],
+    [
+      "👨‍👩‍👧",
+      "family daughter"
+    ],
+    [
+      "👩‍❤️‍👩",
+      "couple women"
+    ],
+    [
+      "👨‍❤️‍👨",
+      "couple men"
+    ],
+    [
+      "👩‍❤️‍👨",
+      "couple love"
+    ],
+    [
+      "🫂",
+      "embrace"
+    ],
+    [
+      "👩🏽‍💻",
+      "woman technologist medium skin tone"
+    ]
+  ],
+  "Hearts": [
+    [
+      "🩷",
+      "pink heart"
+    ],
+    [
+      "🧡",
+      "orange heart"
+    ],
+    [
+      "💛",
+      "yellow heart"
+    ],
+    [
+      "💚",
+      "green heart"
+    ],
+    [
+      "💙",
+      "blue heart"
+    ],
+    [
+      "💜",
+      "purple heart"
+    ],
+    [
+      "🖤",
+      "black heart"
+    ],
+    [
+      "🤍",
+      "white heart"
+    ],
+    [
+      "🤎",
+      "brown heart"
+    ],
+    [
+      "💔",
+      "broken heart"
+    ],
+    [
+      "❤️‍🔥",
+      "heart on fire"
+    ],
+    [
+      "❤️‍🩹",
+      "healing heart"
+    ],
+    [
+      "💕",
+      "two hearts"
+    ],
+    [
+      "💞",
+      "revolving hearts"
+    ],
+    [
+      "💗",
+      "growing heart"
+    ],
+    [
+      "💖",
+      "sparkling heart"
+    ],
+    [
+      "💘",
+      "arrow heart"
+    ],
+    [
+      "💝",
+      "heart ribbon"
+    ],
+    [
+      "❣️",
+      "heart exclamation"
+    ],
+    [
+      "💓",
+      "beating heart"
+    ],
+    [
+      "💋",
+      "kiss mark"
+    ],
+    [
+      "💌",
+      "love letter"
+    ],
+    [
+      "🌹",
+      "rose"
+    ],
+    [
+      "💐",
+      "bouquet"
+    ]
+  ],
+  "Nature": [
+    [
+      "🐶",
+      "dog"
+    ],
+    [
+      "🐱",
+      "cat"
+    ],
+    [
+      "🐭",
+      "mouse"
+    ],
+    [
+      "🐹",
+      "hamster"
+    ],
+    [
+      "🐰",
+      "rabbit"
+    ],
+    [
+      "🦊",
+      "fox"
+    ],
+    [
+      "🐻",
+      "bear"
+    ],
+    [
+      "🐼",
+      "panda"
+    ],
+    [
+      "🐨",
+      "koala"
+    ],
+    [
+      "🐯",
+      "tiger"
+    ],
+    [
+      "🦁",
+      "lion"
+    ],
+    [
+      "🐮",
+      "cow"
+    ],
+    [
+      "🐷",
+      "pig"
+    ],
+    [
+      "🐸",
+      "frog"
+    ],
+    [
+      "🐵",
+      "monkey"
+    ],
+    [
+      "🙈",
+      "see no evil"
+    ],
+    [
+      "🙉",
+      "hear no evil"
+    ],
+    [
+      "🙊",
+      "speak no evil"
+    ],
+    [
+      "🐣",
+      "chick"
+    ],
+    [
+      "🐧",
+      "penguin"
+    ],
+    [
+      "🦋",
+      "butterfly"
+    ],
+    [
+      "🐝",
+      "bee"
+    ],
+    [
+      "🦄",
+      "unicorn"
+    ],
+    [
+      "🐬",
+      "dolphin"
+    ],
+    [
+      "🐳",
+      "whale"
+    ],
+    [
+      "🐢",
+      "turtle"
+    ],
+    [
+      "🌸",
+      "cherry blossom"
+    ],
+    [
+      "🌻",
+      "sunflower"
+    ],
+    [
+      "🍀",
+      "clover"
+    ],
+    [
+      "🌈",
+      "rainbow"
+    ],
+    [
+      "🌞",
+      "sun face"
+    ],
+    [
+      "☀️",
+      "sunny"
+    ],
+    [
+      "🌙",
+      "moon"
+    ],
+    [
+      "🌟",
+      "glowing star"
+    ],
+    [
+      "⭐",
+      "star"
+    ],
+    [
+      "✨",
+      "sparkles"
+    ],
+    [
+      "🔥",
+      "fire"
+    ],
+    [
+      "🌊",
+      "wave"
+    ],
+    [
+      "❄️",
+      "snowflake"
+    ],
+    [
+      "⛈️",
+      "thunderstorm"
+    ]
+  ],
+  "Food": [
+    [
+      "🍎",
+      "apple"
+    ],
+    [
+      "🍌",
+      "banana"
+    ],
+    [
+      "🍉",
+      "watermelon"
+    ],
+    [
+      "🍓",
+      "strawberry"
+    ],
+    [
+      "🍒",
+      "cherries"
+    ],
+    [
+      "🥭",
+      "mango"
+    ],
+    [
+      "🍍",
+      "pineapple"
+    ],
+    [
+      "🥑",
+      "avocado"
+    ],
+    [
+      "🍕",
+      "pizza"
+    ],
+    [
+      "🍔",
+      "burger"
+    ],
+    [
+      "🍟",
+      "fries"
+    ],
+    [
+      "🌮",
+      "taco"
+    ],
+    [
+      "🍜",
+      "noodles"
+    ],
+    [
+      "🍣",
+      "sushi"
+    ],
+    [
+      "🍚",
+      "rice"
+    ],
+    [
+      "🥗",
+      "salad"
+    ],
+    [
+      "🍩",
+      "doughnut"
+    ],
+    [
+      "🍪",
+      "cookie"
+    ],
+    [
+      "🎂",
+      "birthday cake"
+    ],
+    [
+      "🍰",
+      "cake"
+    ],
+    [
+      "🧁",
+      "cupcake"
+    ],
+    [
+      "🍫",
+      "chocolate"
+    ],
+    [
+      "🍦",
+      "ice cream"
+    ],
+    [
+      "☕",
+      "coffee"
+    ],
+    [
+      "🫖",
+      "teapot"
+    ],
+    [
+      "🧋",
+      "bubble tea"
+    ],
+    [
+      "🥂",
+      "cheers"
+    ],
+    [
+      "🍷",
+      "wine"
+    ],
+    [
+      "🍻",
+      "beer"
+    ]
+  ],
+  "Activities": [
+    [
+      "🎉",
+      "party popper"
+    ],
+    [
+      "🎊",
+      "confetti"
+    ],
+    [
+      "🎈",
+      "balloon"
+    ],
+    [
+      "🎁",
+      "gift"
+    ],
+    [
+      "🎀",
+      "ribbon"
+    ],
+    [
+      "🎄",
+      "christmas tree"
+    ],
+    [
+      "🎃",
+      "pumpkin"
+    ],
+    [
+      "🎆",
+      "fireworks"
+    ],
+    [
+      "🏆",
+      "trophy"
+    ],
+    [
+      "🏅",
+      "medal"
+    ],
+    [
+      "⚽",
+      "football soccer"
+    ],
+    [
+      "🏀",
+      "basketball"
+    ],
+    [
+      "🎾",
+      "tennis"
+    ],
+    [
+      "🎯",
+      "target"
+    ],
+    [
+      "🎮",
+      "video game"
+    ],
+    [
+      "🎵",
+      "music note"
+    ],
+    [
+      "🎶",
+      "musical notes"
+    ],
+    [
+      "🎤",
+      "microphone"
+    ],
+    [
+      "🎸",
+      "guitar"
+    ],
+    [
+      "🎬",
+      "movie"
+    ],
+    [
+      "🎨",
+      "paint palette"
+    ],
+    [
+      "📷",
+      "camera"
+    ],
+    [
+      "🚀",
+      "rocket"
+    ],
+    [
+      "✈️",
+      "airplane"
+    ],
+    [
+      "🚗",
+      "car"
+    ],
+    [
+      "🏖️",
+      "beach"
+    ],
+    [
+      "🏡",
+      "home"
+    ],
+    [
+      "🌍",
+      "earth"
+    ],
+    [
+      "💡",
+      "idea"
+    ],
+    [
+      "💎",
+      "diamond"
+    ]
+  ],
+  "Symbols": [
+    [
+      "✅",
+      "check mark"
+    ],
+    [
+      "☑️",
+      "checked box"
+    ],
+    [
+      "❌",
+      "cross"
+    ],
+    [
+      "💯",
+      "hundred"
+    ],
+    [
+      "💥",
+      "explosion"
+    ],
+    [
+      "💫",
+      "dizzy"
+    ],
+    [
+      "💦",
+      "splash"
+    ],
+    [
+      "💬",
+      "speech bubble"
+    ],
+    [
+      "💭",
+      "thought bubble"
+    ],
+    [
+      "💤",
+      "sleep"
+    ],
+    [
+      "🔔",
+      "bell"
+    ],
+    [
+      "⚠️",
+      "warning"
+    ],
+    [
+      "❗",
+      "exclamation"
+    ],
+    [
+      "❓",
+      "question"
+    ],
+    [
+      "🆗",
+      "okay"
+    ],
+    [
+      "🆒",
+      "cool"
+    ],
+    [
+      "🆙",
+      "up"
+    ],
+    [
+      "♻️",
+      "recycle"
+    ],
+    [
+      "♾️",
+      "infinity"
+    ],
+    [
+      "⚡",
+      "lightning"
+    ],
+    [
+      "☮️",
+      "peace"
+    ],
+    [
+      "🏳️‍🌈",
+      "rainbow flag"
+    ],
+    [
+      "🇵🇭",
+      "Philippines flag"
+    ],
+    [
+      "🇮🇪",
+      "Ireland flag"
+    ],
+    [
+      "🇬🇧",
+      "UK flag"
+    ],
+    [
+      "🇺🇸",
+      "US flag"
+    ],
+    [
+      "1️⃣",
+      "number one"
+    ],
+    [
+      "#️⃣",
+      "hash keycap"
+    ]
+  ]
+}

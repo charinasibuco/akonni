@@ -9,6 +9,7 @@ import {
     Paperclip,
     Pencil,
     Send,
+    Smile,
     Trash2,
     X,
 } from 'lucide-react';
@@ -31,7 +32,11 @@ import {
 } from '@/components/photo-upload-feedback';
 import { destroy, index, react, store, update } from '@/routes/messages';
 import { show } from '@/routes/profiles';
-import { reactions, reactionTypes, type Reaction } from '@/lib/reactions';
+import { reactionInfo, type Reaction } from '@/lib/reactions';
+import {
+    ReactionBar,
+    positionReactionPopover,
+} from '@/components/reaction-picker';
 import ReactionIcon from '@/components/reaction-icon';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { isDesktopSubmitKey } from '@/lib/text-input';
@@ -77,7 +82,11 @@ export default function Conversation({
     const tools = useRef<HTMLDetailsElement>(null);
     const photo = usePhotoPreparation();
     const [editing, setEditing] = useState<number | null>(null);
-    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const [menu, setMenu] = useState<{
+        id: number;
+        kind: 'reactions' | 'actions';
+    } | null>(null);
+    const selectedId = menu?.id;
     const [reacting, setReacting] = useState(false);
     const [reactionError, setReactionError] = useState('');
     const actions = useRef<HTMLDivElement>(null);
@@ -98,68 +107,68 @@ export default function Conversation({
             `[data-message-id="${selectedId}"]`,
         );
         const anchor = row?.querySelector<HTMLButtonElement>(
-            '[data-message-options]',
+            menu?.kind === 'actions'
+                ? '[data-message-options]'
+                : '[data-message-reactions]',
         );
         if (!popup || !row || !anchor || !selected) return;
 
-        if (!popup.matches(':popover-open')) popup.showPopover();
-
-        function position() {
-            if (!popup || !anchor) return;
-            const bounds = anchor.getBoundingClientRect();
-            const left = Math.max(
-                8,
-                Math.min(
-                    bounds.left,
-                    window.innerWidth - popup.offsetWidth - 8,
-                ),
-            );
-            const above = bounds.top - popup.offsetHeight - 6;
-            const top = above >= 8 ? above : bounds.bottom + 6;
-            popup.style.left = `${left}px`;
-            popup.style.top = `${Math.max(8, Math.min(top, window.innerHeight - popup.offsetHeight - 8))}px`;
-        }
+        const stopPositioning = positionReactionPopover(popup, anchor);
 
         function dismissOutside(event: PointerEvent) {
             if (
                 !popup?.contains(event.target as Node) &&
-                !row?.contains(event.target as Node)
+                !anchor?.contains(event.target as Node)
             ) {
-                setSelectedId(null);
+                setMenu(null);
             }
         }
 
         function dismissEscape(event: KeyboardEvent) {
             if (event.key === 'Escape') {
-                setSelectedId(null);
+                setMenu(null);
                 anchor?.focus({ preventScroll: true });
             }
         }
 
-        position();
         if (keyboardOpen.current) {
             popup
                 .querySelector<HTMLButtonElement>('button')
                 ?.focus({ preventScroll: true });
             keyboardOpen.current = false;
         }
-        window.addEventListener('resize', position);
+
         document.addEventListener('pointerdown', dismissOutside);
         document.addEventListener('keydown', dismissEscape);
         return () => {
-            window.removeEventListener('resize', position);
+            stopPositioning();
             document.removeEventListener('pointerdown', dismissOutside);
             document.removeEventListener('keydown', dismissEscape);
-            if (popup.matches(':popover-open')) popup.hidePopover();
         };
-    }, [selectedId, selected]);
+    }, [menu, selectedId, selected]);
 
-    function openActions(id: number, keyboard = false) {
-        if (sessionIssue) return;
+    function openMenu(
+        id: number,
+        kind: 'reactions' | 'actions',
+        keyboard = false,
+    ) {
+        if (sessionIssue || reacting) return;
         cancelPress();
         keyboardOpen.current = keyboard;
         setReactionError('');
-        setSelectedId(id);
+        setMenu({ id, kind });
+    }
+
+    function toggleMenu(
+        id: number,
+        kind: 'reactions' | 'actions',
+        keyboard: boolean,
+    ) {
+        if (menu?.id === id && menu.kind === kind) {
+            setMenu(null);
+        } else {
+            openMenu(id, kind, keyboard);
+        }
     }
 
     function chooseReaction(type: Reaction) {
@@ -175,7 +184,9 @@ export default function Conversation({
                 headers: messageHeaders,
                 preserveScroll: true,
                 onSuccess: () =>
-                    setSelectedId((id) => (id === selected.id ? null : id)),
+                    setMenu((current) =>
+                        current?.id === selected.id ? null : current,
+                    ),
                 onError: () =>
                     setReactionError(
                         'Could not save your reaction. Try again.',
@@ -187,14 +198,11 @@ export default function Conversation({
 
     useLayoutEffect(() => {
         guarded.current =
-            selectedId !== null ||
-            editing !== null ||
-            photo.pending ||
-            reacting;
+            menu !== null || editing !== null || photo.pending || reacting;
         return () => {
             guarded.current = false;
         };
-    }, [guarded, selectedId, editing, photo.pending, reacting]);
+    }, [guarded, menu, editing, photo.pending, reacting]);
     const [attachment, setAttachment] = useState<{
         file: File;
         type: AttachmentType;
@@ -248,7 +256,7 @@ export default function Conversation({
                 onScroll={() => {
                     if (press.current) moved.current = true;
                     cancelPress();
-                    setSelectedId(null);
+                    setMenu(null);
                 }}
             >
                 {messages.length === 0 && (
@@ -281,7 +289,13 @@ export default function Conversation({
                                     x: event.clientX,
                                     y: event.clientY,
                                     timer: window.setTimeout(
-                                        () => openActions(message.id),
+                                        () =>
+                                            openMenu(
+                                                message.id,
+                                                message.isMine
+                                                    ? 'actions'
+                                                    : 'reactions',
+                                            ),
                                         500,
                                     ),
                                 };
@@ -309,12 +323,16 @@ export default function Conversation({
                             if (
                                 editing === message.id ||
                                 (event.target as Element).closest(
-                                    'audio, textarea, input, form',
+                                    'button, audio, textarea, input, form',
                                 )
                             )
                                 return;
                             event.preventDefault();
-                            if (!moved.current) openActions(message.id);
+                            if (!moved.current)
+                                openMenu(
+                                    message.id,
+                                    message.isMine ? 'actions' : 'reactions',
+                                );
                         }}
                         onClick={(event) => {
                             if (
@@ -326,37 +344,82 @@ export default function Conversation({
                             )
                                 return;
                             if (!window.getSelection()?.toString())
-                                openActions(message.id);
+                                openMenu(message.id, 'reactions');
                         }}
-                        className={`flex w-fit max-w-full touch-pan-y items-center gap-1 ${message.isMine ? 'ml-auto' : 'flex-row-reverse'}`}
+                        className={`flex w-fit max-w-full touch-pan-y items-center gap-2 ${message.isMine ? 'ml-auto' : 'flex-row-reverse'}`}
                     >
                         {editing !== message.id && (
-                            <button
-                                type="button"
-                                data-message-options
-                                disabled={!!sessionIssue}
-                                title="Message options"
-                                aria-label="Message options"
-                                aria-expanded={selectedId === message.id}
-                                aria-controls="message-options"
-                                onClick={(event) =>
-                                    selectedId === message.id
-                                        ? setSelectedId(null)
-                                        : openActions(
-                                              message.id,
-                                              event.detail === 0,
-                                          )
-                                }
-                                className="myvibe-muted grid size-7 shrink-0 place-items-center rounded-full border border-current/20 hover:bg-current/10 focus-visible:outline-2"
-                            >
-                                <EllipsisVertical
-                                    size={17}
-                                    aria-hidden="true"
-                                />
-                            </button>
+                            <div className="flex shrink-0 items-center gap-0.5">
+                                {message.isMine && (
+                                    <button
+                                        type="button"
+                                        data-message-options
+                                        disabled={!!sessionIssue || reacting}
+                                        title="Message options"
+                                        aria-label="Message options"
+                                        aria-expanded={
+                                            selectedId === message.id &&
+                                            menu?.kind === 'actions'
+                                        }
+                                        aria-controls={
+                                            selectedId === message.id &&
+                                            menu?.kind === 'actions'
+                                                ? 'message-options'
+                                                : undefined
+                                        }
+                                        onClick={(event) =>
+                                            toggleMenu(
+                                                message.id,
+                                                'actions',
+                                                event.detail === 0,
+                                            )
+                                        }
+                                        className="myvibe-muted grid size-8 place-items-center rounded-full border border-current/20 hover:bg-current/10 focus-visible:outline-2"
+                                    >
+                                        <EllipsisVertical
+                                            size={17}
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    data-message-reactions
+                                    disabled={!!sessionIssue || reacting}
+                                    title="React to message"
+                                    aria-label={
+                                        message.reaction
+                                            ? `React to message, ${reactionInfo(message.reaction).label} selected`
+                                            : 'React to message'
+                                    }
+                                    aria-expanded={
+                                        selectedId === message.id &&
+                                        menu?.kind === 'reactions'
+                                    }
+                                    aria-controls={
+                                        selectedId === message.id &&
+                                        menu?.kind === 'reactions'
+                                            ? 'message-reactions'
+                                            : undefined
+                                    }
+                                    onClick={(event) =>
+                                        toggleMenu(
+                                            message.id,
+                                            'reactions',
+                                            event.detail === 0,
+                                        )
+                                    }
+                                    className={`grid size-8 place-items-center rounded-full border border-current/20 hover:bg-current/10 focus-visible:outline-2 ${message.reaction ? 'myvibe-secondary' : 'myvibe-muted'}`}
+                                >
+                                    <Smile size={17} aria-hidden="true" />
+                                </button>
+                            </div>
                         )}
                         <div
-                            className={`min-w-0 ${message.attachment?.type === 'audio' ? 'flex-1' : ''} rounded-(--myvibe-panel-radius) px-3 py-2 text-sm wrap-anywhere sm:px-4 ${message.isMine ? 'bg-(--myvibe-button-background) text-(--myvibe-button-text)' : 'myvibe-secondary'}`}
+                            data-message-bubble={
+                                message.isMine ? 'outgoing' : 'incoming'
+                            }
+                            className={`min-w-0 ${message.attachment?.type === 'audio' ? 'flex-1' : ''} rounded-[min(var(--myvibe-panel-radius,1rem),1rem)]! px-3 py-2 text-sm wrap-anywhere sm:px-4 ${message.isMine ? 'bg-(--myvibe-button-background) text-(--myvibe-button-text)' : 'myvibe-secondary'}`}
                         >
                             <span className="sr-only">
                                 {message.isMine ? 'You' : contact.name}{' '}
@@ -463,60 +526,81 @@ export default function Conversation({
                                 <small className="text-xs opacity-85">
                                     {message.createdAt}
                                 </small>
-                                {message.isMine && (
-                                    <span
-                                        className="inline-flex items-center gap-0.5 text-xs opacity-90"
-                                        title={
-                                            message.readAt
-                                                ? 'Read by recipient'
-                                                : 'Sent'
-                                        }
-                                    >
-                                        {message.readAt ? (
-                                            <CheckCheck
-                                                size={15}
-                                                aria-hidden="true"
-                                            />
-                                        ) : (
-                                            <Check
-                                                size={14}
-                                                aria-hidden="true"
-                                            />
-                                        )}
-                                        {message.readAt ? 'Read' : 'Sent'}
-                                    </span>
-                                )}
-                                {(message.reaction ||
-                                    message.contactReaction) && (
-                                    <div className="flex items-center gap-1">
-                                        {[
-                                            {
-                                                type: message.reaction,
-                                                who: 'You',
-                                                id: 'mine',
-                                            },
-                                            {
-                                                type: message.contactReaction,
-                                                who: contact.name,
-                                                id: 'contact',
-                                            },
-                                        ].map(({ type, who, id }) => {
-                                            if (!type) return null;
-                                            const { label } = reactions[type];
-                                            return (
-                                                <span
-                                                    key={id}
-                                                    role="img"
-                                                    title={`${who}: ${label}`}
-                                                    aria-label={`${who}: ${label}`}
-                                                    className="grid size-6 place-items-center"
-                                                >
-                                                    <ReactionIcon type={type} />
-                                                </span>
-                                            );
-                                        })}
-                                    </div>
-                                )}
+                                <div className="ml-auto flex items-center gap-2 empty:hidden">
+                                    {(message.reaction ||
+                                        message.contactReaction) && (
+                                        <div className="flex items-center gap-1 [&_.reaction-symbol]:w-auto! [&_.reaction-symbol]:min-w-[1.35em]">
+                                            {(message.reaction &&
+                                            message.reaction ===
+                                                message.contactReaction
+                                                ? [
+                                                      {
+                                                          type: message.reaction,
+                                                          who: `You and ${contact.name}`,
+                                                          id: 'both',
+                                                      },
+                                                  ]
+                                                : [
+                                                      {
+                                                          type: message.reaction,
+                                                          who: 'You',
+                                                          id: 'mine',
+                                                      },
+                                                      {
+                                                          type: message.contactReaction,
+                                                          who: contact.name,
+                                                          id: 'contact',
+                                                      },
+                                                  ]
+                                            ).map(({ type, who, id }) => {
+                                                if (!type) return null;
+                                                const { label } =
+                                                    reactionInfo(type);
+                                                return (
+                                                    <span
+                                                        key={id}
+                                                        role="img"
+                                                        title={`${who}: ${label}`}
+                                                        aria-label={`${who}: ${label}`}
+                                                        className="inline-flex min-h-6 items-center gap-1"
+                                                    >
+                                                        <ReactionIcon
+                                                            type={type}
+                                                        />
+                                                        {id === 'both' && (
+                                                            <span className="text-xs">
+                                                                2
+                                                            </span>
+                                                        )}
+                                                    </span>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                    {message.isMine && (
+                                        <span
+                                            className="inline-flex min-h-6 items-center gap-0.5 text-xs opacity-90"
+                                            title={
+                                                message.readAt
+                                                    ? 'Read by recipient'
+                                                    : 'Sent'
+                                            }
+                                        >
+                                            {message.readAt ? (
+                                                <CheckCheck
+                                                    size={15}
+                                                    aria-hidden="true"
+                                                />
+                                            ) : (
+                                                <Check
+                                                    size={14}
+                                                    aria-hidden="true"
+                                                />
+                                            )}
+                                            {message.readAt ? 'Read' : 'Sent'}
+                                        </span>
+                                    )}
+                                </div>
                             </div>
                         </div>
                         <span
@@ -535,116 +619,100 @@ export default function Conversation({
                     </li>
                 ))}
             </ol>
-            <div
-                ref={actions}
-                id="message-options"
-                popover="manual"
-                role="group"
-                aria-label="Message options"
-                className="myvibe-panel fixed inset-auto m-0 w-max max-w-[calc(100vw-1rem)] rounded-2xl border p-1.5 text-start shadow-lg"
-            >
-                {selected && (
-                    <div className="grid gap-1">
-                        <div className="flex flex-wrap items-center gap-1">
-                            <div
-                                className="flex items-center gap-0.5"
-                                role="group"
-                                aria-label="React to message"
-                            >
-                                {reactionTypes.map((type) => {
-                                    const { label } = reactions[type];
-                                    return (
-                                        <button
-                                            key={type}
-                                            type="button"
-                                            disabled={
-                                                reacting || !!sessionIssue
-                                            }
-                                            aria-pressed={
-                                                selected.reaction === type
-                                            }
-                                            aria-label={
-                                                selected.reaction === type
-                                                    ? `Remove ${label} reaction`
-                                                    : `React with ${label}`
-                                            }
-                                            title={
-                                                selected.reaction === type
-                                                    ? `Remove ${label} reaction`
-                                                    : label
-                                            }
-                                            onClick={() => chooseReaction(type)}
-                                            className={`grid size-9 place-items-center rounded-full disabled:opacity-50 ${selected.reaction === type ? 'myvibe-secondary ring-2 ring-current' : 'hover:bg-current/5'}`}
-                                        >
-                                            <ReactionIcon
-                                                type={type}
-                                                size={24}
-                                            />
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                            {selected.isMine && (
-                                <div className="flex items-center gap-0.5 border-l border-current/15 pl-1">
-                                    <button
-                                        type="button"
-                                        disabled={reacting || !!sessionIssue}
-                                        aria-label="Edit message"
-                                        title="Edit message"
-                                        className="grid size-9 place-items-center rounded-full hover:bg-current/10"
-                                        onClick={() => {
-                                            setEditing(selected.id);
-                                            setSelectedId(null);
-                                        }}
-                                    >
-                                        <Pencil size={17} aria-hidden="true" />
-                                    </button>
-                                    <Form
-                                        action={destroy(selected.id)}
-                                        headers={messageHeaders}
-                                        options={{ preserveScroll: true }}
-                                        onBefore={() =>
-                                            !sessionIssue &&
-                                            window.confirm(
-                                                'Delete this message for everyone?',
-                                            )
-                                        }
-                                        onSuccess={() =>
-                                            setSelectedId((id) =>
-                                                id === selected.id ? null : id,
-                                            )
-                                        }
-                                    >
-                                        {({ processing }) => (
-                                            <button
-                                                type="submit"
-                                                disabled={
-                                                    processing ||
-                                                    reacting ||
-                                                    !!sessionIssue
-                                                }
-                                                aria-label="Delete message"
-                                                title="Delete message"
-                                                className="grid size-9 place-items-center rounded-full text-rose-600 hover:bg-current/10"
-                                            >
-                                                <Trash2
-                                                    size={17}
-                                                    aria-hidden="true"
-                                                />
-                                            </button>
-                                        )}
-                                    </Form>
-                                </div>
+            {selected && menu && (
+                <div
+                    ref={actions}
+                    id={
+                        menu.kind === 'reactions'
+                            ? 'message-reactions'
+                            : 'message-options'
+                    }
+                    popover="manual"
+                    role="group"
+                    aria-label={
+                        menu.kind === 'reactions'
+                            ? 'Message reactions'
+                            : 'Message options'
+                    }
+                    className={`myvibe-panel fixed inset-auto m-0 h-auto overflow-y-auto rounded-2xl border p-1.5 text-start shadow-lg ${menu.kind === 'reactions' ? 'w-[min(21rem,100vw-1rem)]' : 'w-40'}`}
+                >
+                    {menu.kind === 'reactions' ? (
+                        <>
+                            <ReactionBar
+                                message
+                                reaction={selected.reaction}
+                                choose={chooseReaction}
+                                busy={reacting || !!sessionIssue}
+                            />
+                            {reactionError && (
+                                <p
+                                    role="alert"
+                                    className="max-w-60 px-1 text-xs"
+                                >
+                                    {reactionError}
+                                </p>
                             )}
-                        </div>
-                        {reactionError && (
-                            <p role="alert" className="max-w-60 px-1 text-xs">
-                                {reactionError}
-                            </p>
-                        )}
-                    </div>
-                )}
-            </div>
+                        </>
+                    ) : (
+                        selected.isMine && (
+                            <div className="grid gap-1">
+                                <button
+                                    type="button"
+                                    disabled={reacting || !!sessionIssue}
+                                    aria-label="Edit message"
+                                    title="Edit message"
+                                    className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-current/10"
+                                    onClick={() => {
+                                        setEditing(selected.id);
+                                        setMenu(null);
+                                    }}
+                                >
+                                    <Pencil size={17} aria-hidden="true" />
+                                    Edit
+                                </button>
+                                <Form
+                                    action={destroy(selected.id)}
+                                    headers={messageHeaders}
+                                    options={{ preserveScroll: true }}
+                                    onBefore={() =>
+                                        !sessionIssue &&
+                                        window.confirm(
+                                            'Delete this message for everyone?',
+                                        )
+                                    }
+                                    onSuccess={() =>
+                                        setMenu((current) =>
+                                            current?.id === selected.id
+                                                ? null
+                                                : current,
+                                        )
+                                    }
+                                >
+                                    {({ processing }) => (
+                                        <button
+                                            type="submit"
+                                            disabled={
+                                                processing ||
+                                                reacting ||
+                                                !!sessionIssue
+                                            }
+                                            aria-label="Delete message"
+                                            title="Delete message"
+                                            className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-sm font-semibold text-rose-600 hover:bg-current/10"
+                                        >
+                                            <Trash2
+                                                size={17}
+                                                aria-hidden="true"
+                                            />
+                                            Delete
+                                        </button>
+                                    )}
+                                </Form>
+                            </div>
+                        )
+                    )}
+                </div>
+            )}
             <Form
                 action={store(contact.id)}
                 headers={messageHeaders}

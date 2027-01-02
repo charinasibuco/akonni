@@ -7,9 +7,9 @@ use App\Models\SlamBookAnswer;
 use App\Models\SlamBookEntry;
 use App\Models\SlamBookPreference;
 use App\Models\SlamBookSuggestion;
-use App\Models\Testimonial;
 use App\Models\User;
 use App\Notifications\SlamBookSignedNotification;
+use App\Services\ReactionCatalog;
 use App\Services\SlamBook;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -105,14 +105,16 @@ class SlamBookController extends Controller
     {
         $this->ensureEnabled();
         $validated = $request->validate([
-            'reaction' => ['required', 'string', Rule::in(Testimonial::REACTIONS)],
+            'reaction' => ['required', 'string', Rule::in(ReactionCatalog::types())],
         ]);
         DB::transaction(function () use ($entry, $validated): void {
             $current = SlamBookEntry::query()->lockForUpdate()->findOrFail($entry->id);
             Gate::authorize('react', $current);
-            $current->update([
-                'reaction' => $current->reaction === $validated['reaction'] ? null : $validated['reaction'],
-            ]);
+            $next = $current->reaction === $validated['reaction'] ? null : $validated['reaction'];
+            if ($next !== null) {
+                ReactionCatalog::ensureWritable($next, 'reaction');
+            }
+            $current->update(['reaction' => $next]);
         });
 
         return back();

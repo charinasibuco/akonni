@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Social;
 
 use App\Http\Controllers\Controller;
 use App\Models\DirectMessage;
-use App\Models\PostReaction;
 use App\Models\User;
 use App\Notifications\SocialActivityNotification;
 use App\Services\FriendDirectory;
 use App\Services\ProfileAccess;
+use App\Services\ReactionCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -179,7 +179,7 @@ class MessageController extends Controller
         abort_unless($access->canMessage($viewer, $contact), 403);
 
         $validated = $request->validate([
-            'type' => ['present', 'nullable', Rule::in(PostReaction::TYPES)],
+            'type' => ['present', Rule::requiredIf($request->input('type') !== null), 'nullable', 'string', Rule::in(ReactionCatalog::types())],
         ]);
 
         DB::transaction(function () use ($directMessage, $isSender, $validated, $viewer, $contact): void {
@@ -187,6 +187,9 @@ class MessageController extends Controller
             $column = $isSender ? 'sender_reaction' : 'recipient_reaction';
             $isNewReaction = $message->{$column} === null && $validated['type'] !== null;
 
+            if ($validated['type'] !== null) {
+                ReactionCatalog::ensureWritable($validated['type']);
+            }
             $message->update([$column => $validated['type']]);
 
             if ($isNewReaction) {

@@ -188,7 +188,7 @@ it('allows the recipient and author to discuss a Friend Note while preserving it
     $note = Testimonial::factory()->create(['profile_user_id' => $owner->id, 'author_id' => $friend->id]);
 
     $this->actingAs($owner)
-        ->post(route('testimonials.react', $note), ['reaction' => 'love'])
+        ->withHeader('X-Akonni-Reaction-Version', '1')->post(route('testimonials.react', $note), ['reaction' => 'love'])
         ->assertRedirect();
     $this->actingAs($owner)
         ->post(route('testimonials.comment', $note), ['body' => 'I remember that day!'])

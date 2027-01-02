@@ -21,6 +21,10 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
+beforeEach(function () {
+    $this->withHeader('X-Akonni-Reaction-Version', '1');
+});
+
 it('gives registered members a unique username and requires login to view their profile', function () {
     $first = User::create([
         'name' => 'Vibe Member',
