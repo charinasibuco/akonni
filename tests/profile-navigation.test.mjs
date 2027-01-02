@@ -18,8 +18,9 @@ const code = ts.transpile(source, {
 });
 
 // Inspect the real layout's React elements before the browser mounts their children.
-function layoutKeys(page, refs = []) {
+function layoutKeys(page, refs = [], soundOff = false, states = []) {
     let nextRef = 0;
+    let nextState = 0;
     const ProfileSoundtrackContext = createContext(null);
     const ProfileSoundtrackDock = () => null;
     const PollingContext = createContext(null);
@@ -32,7 +33,16 @@ function layoutKeys(page, refs = []) {
             useEffect: () => {},
             useLayoutEffect: (effect) => effect(),
             useCallback: (callback) => callback,
-            useState: (initial) => [initial, () => {}],
+            useState: (initial) => {
+                const index = nextState++;
+                if (!(index in states)) states[index] = initial;
+                return [
+                    states[index],
+                    (value) => {
+                        states[index] = value;
+                    },
+                ];
+            },
             useSyncExternalStore: (
                 _subscribe,
                 _getSnapshot,
@@ -46,6 +56,9 @@ function layoutKeys(page, refs = []) {
         '@inertiajs/react': { usePage: () => page },
         '@/components/profile-sidebar': { default: ProfileSidebar },
         '@/hooks/use-inbox': { useInbox: () => ({}) },
+        '@/hooks/use-message-sound': {
+            useMessageSound: () => ({ muted: soundOff }),
+        },
         '@/hooks/use-initials': { useInitials: () => () => 'V' },
         '@/hooks/use-mobile': { useIsDesktop: () => true },
         '@/hooks/use-polling-activity': {
@@ -85,6 +98,8 @@ function layoutKeys(page, refs = []) {
         provider: content.key,
         uploads: layout.key,
         dock: dock?.key,
+        dockProps: dock?.props,
+        setExpanded: content.props.children.props.value.setExpanded,
     };
 }
 
@@ -204,4 +219,115 @@ test('the same soundtrack survives authorized music settings but resets for a ne
         ).dock,
         undefined,
     );
+});
+
+test('muted disks stay draggable but cannot activate audio or video', () => {
+    const source = readFileSync(
+        new URL(
+            '../resources/js/components/soundtrack-player.tsx',
+            import.meta.url,
+        ),
+        'utf8',
+    );
+    const code = ts.transpile(source, {
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+        target: ts.ScriptTarget.ESNext,
+    });
+    const exports = {};
+    const onPointerDown = () => {};
+    const modules = {
+        'react/jsx-runtime': jsx,
+        'react-dom': { createPortal: (element) => element },
+        react: {
+            createContext,
+            useContext: () => ({}),
+            useState: (initial) => [initial ?? {}, () => {}],
+            useRef: (current) => ({ current }),
+            useEffect: () => {},
+            useCallback: (callback) => callback,
+            useSyncExternalStore: () => true,
+        },
+        '@/lib/history-privacy': { playbackAllowed: () => true },
+        '@/hooks/use-floating-video': {
+            useFloatingVideo: () => ({ record: { onPointerDown } }),
+        },
+        'lucide-react': { VolumeX: () => null },
+    };
+    runInNewContext(code, { exports, require: (name) => modules[name] ?? {} });
+
+    for (const youtubeId of [null, 'abcDEF12_-3']) {
+        const dock = exports.ProfileSoundtrackDock({
+            song: { tracks: [{ youtubeId }], autoplay: true, volume: 35 },
+            expanded: false,
+            soundOff: true,
+            onExpandedChange: () => assert.fail('Muted disk opened the player'),
+        });
+        assert.ok(!dock.props.hidden);
+        const [frame, disk, controls] = dock.props.children;
+        assert.ok(!frame);
+        assert.ok(!controls || controls.props.hidden);
+        const button = disk.type(disk.props);
+        assert.equal(button.props.onPointerDown, onPointerDown);
+        assert.equal(button.props['aria-disabled'], true);
+        assert.equal(button.props['aria-pressed'], false);
+        assert.equal(button.props['aria-expanded'], false);
+        assert.match(button.props['aria-label'], /Sound off/);
+        assert.equal(
+            button.props.children[2].props.children.type,
+            modules['lucide-react'].VolumeX,
+        );
+        button.props.onClick();
+    }
+});
+
+test('global sound collapses both docks and prevents video autoplay on re-enable', () => {
+    for (const youtubeId of [null, 'abcDEF12_-3']) {
+        const page = {
+            component: 'profiles/show',
+            url: '/members/owner',
+            props: {
+                auth: { user: { id: 1, username: 'owner' } },
+                profile: {
+                    id: 1,
+                    testimonials: [],
+                    playlists: [],
+                    soundtrack: {
+                        playlistId: 7,
+                        trackId: 12,
+                        tracks: [{ id: 12, url: '/media/audio/12', youtubeId }],
+                        autoplay: true,
+                    },
+                },
+                isOwner: true,
+            },
+        };
+        const refs = [];
+        const states = [];
+        const render = (off) => layoutKeys(page, refs, off, states);
+        const initial = render(false);
+        assert.equal(initial.dockProps.expanded, !!youtubeId);
+        initial.setExpanded(true);
+        assert.equal(render(false).dockProps.expanded, true);
+        for (let i = 0; i < 2; i++) {
+            const muted = render(true);
+            assert.equal(muted.dock, initial.dock);
+            assert.equal(muted.dockProps.soundOff, true);
+            assert.equal(muted.dockProps.expanded, false);
+            muted.setExpanded(true);
+            const restored = render(false);
+            assert.equal(restored.dock, initial.dock);
+            assert.equal(restored.dockProps.soundOff, false);
+            assert.equal(restored.dockProps.expanded, false);
+        }
+        const initiallyMuted = [];
+        assert.equal(
+            layoutKeys(page, [], true, initiallyMuted).dockProps.expanded,
+            false,
+        );
+        assert.equal(
+            layoutKeys(page, [], false, initiallyMuted).dockProps.expanded,
+            false,
+        );
+    }
 });

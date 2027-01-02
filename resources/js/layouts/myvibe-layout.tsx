@@ -39,6 +39,7 @@ import {
 } from '@/components/soundtrack-player';
 import { selectProfileSection } from '@/lib/profile-sections';
 import { useInbox } from '@/hooks/use-inbox';
+import { useMessageSound } from '@/hooks/use-message-sound';
 import {
     PollingContext,
     usePollingActivity,
@@ -187,6 +188,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
     const userId = previewing ? undefined : user?.id;
     const { activity, sessionIssue } = usePollingActivity(userId);
     const { inbox } = useInbox(userId, activity);
+    const { muted: soundOff } = useMessageSound(userId);
     const denied = useSyncExternalStore(
         subscribeRecovery,
         () => document.documentElement.hasAttribute('data-recovery'),
@@ -230,14 +232,21 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
         expanded: boolean;
     } | null>(null);
     const choice = dockChoice?.key === activeKey ? dockChoice : null;
-    if (dockChoice && !choice) setDockChoice(null);
+    if (soundOff && activeKey && choice?.expanded !== false) {
+        // Remember the collapse even when the video would normally autoplay.
+        setDockChoice({ key: activeKey, expanded: false });
+    } else if (dockChoice && !choice) {
+        setDockChoice(null);
+    }
     const expanded =
-        choice?.expanded ?? (!!song?.tracks[0]?.youtubeId && !!song.autoplay);
+        !soundOff &&
+        (choice?.expanded ?? (!!song?.tracks[0]?.youtubeId && !!song.autoplay));
     const setExpanded = useCallback(
         (next: boolean) => {
-            if (activeKey) setDockChoice({ key: activeKey, expanded: next });
+            if (activeKey && !soundOff)
+                setDockChoice({ key: activeKey, expanded: next });
         },
-        [activeKey],
+        [activeKey, soundOff],
     );
 
     const draft = useProfilePreview(previewing);
@@ -329,6 +338,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
                         key={activeKey}
                         song={song}
                         expanded={expanded}
+                        soundOff={soundOff}
                         manuallyOpened={choice?.expanded === true}
                         hasPresence={
                             isProfilePage && !!isOwner && !!onlineFriends

@@ -2,13 +2,14 @@ import { usePage } from '@inertiajs/react';
 import { useMessageSound } from '@/hooks/use-message-sound';
 import CompactAudioControls from '@/components/compact-audio-controls';
 import { setAudioPlayback } from '@/lib/audio-controls';
-import { Disc3, Music2, Move, Pause, Play, X } from 'lucide-react';
+import { Disc3, Music2, Move, Pause, Play, VolumeX, X } from 'lucide-react';
 import {
     createContext,
     useCallback,
     useContext,
     useEffect,
     useId,
+    useLayoutEffect,
     useRef,
     useState,
     useSyncExternalStore,
@@ -311,6 +312,7 @@ function SoundtrackDisk({
     playing,
     expanded,
     video = false,
+    soundOff,
     onClick,
     drag,
 }: {
@@ -318,6 +320,7 @@ function SoundtrackDisk({
     playing: boolean;
     expanded?: boolean;
     video?: boolean;
+    soundOff: boolean;
     onClick: () => void;
     drag?: DiskDragHandlers;
 }) {
@@ -326,6 +329,7 @@ function SoundtrackDisk({
             type="button"
             className="relative grid size-11 cursor-grab place-items-center rounded-full active:cursor-grabbing"
             aria-label={label}
+            aria-disabled={soundOff || undefined}
             aria-expanded={expanded}
             aria-pressed={playing}
             title={expanded === undefined ? label : 'Drag to move'}
@@ -348,7 +352,9 @@ function SoundtrackDisk({
                 aria-hidden="true"
                 className="absolute right-0 bottom-0 grid size-4 place-items-center rounded-full bg-slate-950 text-white"
             >
-                {(video ? expanded : playing) ? (
+                {soundOff ? (
+                    <VolumeX size={11} />
+                ) : (video ? expanded : playing) ? (
                     <Pause size={10} fill="currentColor" />
                 ) : (
                     <Play size={10} fill="currentColor" />
@@ -403,7 +409,7 @@ export default function SoundtrackPlayer({
     const count = song.tracks.length;
     const floatingAudio = !!onPlaybackToggleReady;
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const player = audio.current;
         if (!player || !allowed || !playbackAllowed()) return;
         if (player.readyState === 0 && state.seconds > 0)
@@ -525,7 +531,7 @@ export default function SoundtrackPlayer({
                         src={track.url}
                         loop={count === 1 && song.repeat}
                         onPlay={(e) => {
-                            if (!playbackAllowed()) {
+                            if (muted || !playbackAllowed()) {
                                 e.currentTarget.pause();
                                 return;
                             }
@@ -534,7 +540,8 @@ export default function SoundtrackPlayer({
                             setAutoplayBlocked(false);
                         }}
                         onPlaying={() => {
-                            if (playbackAllowed()) playbackChanged(true);
+                            if (!muted && playbackAllowed())
+                                playbackChanged(true);
                         }}
                         onWaiting={() => playbackChanged(false)}
                         onPause={(event) => {
@@ -543,7 +550,11 @@ export default function SoundtrackPlayer({
                                 !playbackAllowed()
                             )
                                 return;
-                            if (!muted && !event.currentTarget.ended)
+                            if (
+                                !muted &&
+                                event.currentTarget.paused &&
+                                !event.currentTarget.ended
+                            )
                                 state.play = false;
                             playbackChanged(false);
                         }}
@@ -572,6 +583,7 @@ export default function SoundtrackPlayer({
                         }}
                         onEnded={(event) => {
                             if (
+                                muted ||
                                 event.currentTarget !== audio.current ||
                                 !playbackAllowed()
                             )
@@ -652,12 +664,14 @@ export default function SoundtrackPlayer({
 export function ProfileSoundtrackDock({
     song,
     expanded,
+    soundOff,
     manuallyOpened,
     hasPresence,
     onExpandedChange,
 }: {
     song: Soundtrack;
     expanded: boolean;
+    soundOff: boolean;
     manuallyOpened: boolean;
     hasPresence: boolean;
     onExpandedChange: (expanded: boolean) => void;
@@ -696,7 +710,7 @@ export function ProfileSoundtrackDock({
 
     if (!host || !allowed) return null;
     function toggleRecord() {
-        if (!playbackAllowed()) return;
+        if (soundOff || !playbackAllowed()) return;
         if (video) {
             if (expanded) close();
             else onExpandedChange(true);
@@ -766,17 +780,20 @@ export function ProfileSoundtrackDock({
 
             <SoundtrackDisk
                 video={!!video}
+                soundOff={soundOff}
                 label={
-                    video
-                        ? expanded
-                            ? 'Close YouTube soundtrack'
-                            : 'Play YouTube soundtrack'
-                        : expanded
-                          ? 'Pause and hide audio controls'
-                          : 'Open audio controls'
+                    soundOff
+                        ? 'Sound off. Use the header Sound switch to enable playback.'
+                        : video
+                          ? expanded
+                              ? 'Close YouTube soundtrack'
+                              : 'Play YouTube soundtrack'
+                          : expanded
+                            ? 'Pause and hide audio controls'
+                            : 'Open audio controls'
                 }
                 expanded={expanded}
-                playing={playing}
+                playing={!soundOff && playing}
                 onClick={toggleRecord}
                 drag={floating.record}
             />
