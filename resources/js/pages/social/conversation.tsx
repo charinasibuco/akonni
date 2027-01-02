@@ -356,7 +356,7 @@ export default function Conversation({
                             </button>
                         )}
                         <div
-                            className={`min-w-0 rounded-(--myvibe-panel-radius) px-3 py-2 text-sm wrap-anywhere sm:px-4 ${message.isMine ? 'bg-(--myvibe-button-background) text-(--myvibe-button-text)' : 'myvibe-secondary'}`}
+                            className={`min-w-0 ${message.attachment?.type === 'audio' ? 'flex-1' : ''} rounded-(--myvibe-panel-radius) px-3 py-2 text-sm wrap-anywhere sm:px-4 ${message.isMine ? 'bg-(--myvibe-button-background) text-(--myvibe-button-text)' : 'myvibe-secondary'}`}
                         >
                             <span className="sr-only">
                                 {message.isMine ? 'You' : contact.name}{' '}
