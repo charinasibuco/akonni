@@ -13,6 +13,8 @@ export const PollingContext = createContext<{
     activity: Activity | null;
     sessionIssue?: ReturnType<Activity['getSessionIssue']>;
     inbox?: { messages: number };
+    unreadNotifications?: number;
+    syncUnreadNotifications?: (count: number) => void;
 }>({ activity: null });
 
 const noSessionIssue = () => undefined;

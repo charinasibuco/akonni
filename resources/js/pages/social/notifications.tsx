@@ -1,7 +1,8 @@
 import MemberAvatar from '@/components/member-avatar';
 import { Form, Link, router, useHttp } from '@inertiajs/react';
 import { Hand } from 'lucide-react';
-import { useState, type MouseEvent } from 'react';
+import { useContext, useLayoutEffect, useState, type MouseEvent } from 'react';
+import { PollingContext } from '@/hooks/use-polling-activity';
 import FriendRequestActions from '@/components/friend-request-actions';
 import { readOne } from '@/routes/notifications';
 import { poke } from '@/routes/profiles';
@@ -27,15 +28,20 @@ export default function Notifications({
     notifications: Notice[];
     unreadCount: number;
 }) {
-    const { submit, processing } = useHttp();
+    const { submit, processing } = useHttp<
+        Record<string, never>,
+        { readAt: string; unreadCount: number }
+    >();
+    const { unreadNotifications, syncUnreadNotifications } =
+        useContext(PollingContext);
     const [openingId, setOpeningId] = useState<string | null>(null);
     const [readIds, setReadIds] = useState<string[]>([]);
     const [viewError, setViewError] = useState(false);
-    const unread =
-        unreadCount -
-        notifications.filter(
-            (notice) => !notice.readAt && readIds.includes(notice.id),
-        ).length;
+    // The mark-all redirect and authorized history visits supply a fresh page.
+    useLayoutEffect(() => {
+        syncUnreadNotifications?.(unreadCount);
+        setReadIds([]);
+    }, [notifications, unreadCount, syncUnreadNotifications]);
 
     async function viewNotification(event: MouseEvent, notice: Notice) {
         if (notice.readAt || readIds.includes(notice.id) || !notice.data.url)
@@ -53,9 +59,9 @@ export default function Notifications({
         setViewError(false);
         setOpeningId(notice.id);
         try {
-            await submit(readOne(notice.id));
+            const result = await submit(readOne(notice.id));
+            syncUnreadNotifications?.(result.unreadCount);
             setReadIds((previous) => [...previous, notice.id]);
-            window.dispatchEvent(new Event('akonni:inbox-refresh'));
             if (openHere) router.visit(notice.data.url);
         } catch {
             setViewError(true);
@@ -66,7 +72,7 @@ export default function Notifications({
 
     return (
         <SocialPage title="Notifications">
-            <Card title={`${Math.max(0, unread)} unread`}>
+            <Card title={`${unreadNotifications ?? unreadCount} unread`}>
                 <Form
                     action="/notifications/read"
                     method="patch"

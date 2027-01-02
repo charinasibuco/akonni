@@ -187,7 +187,10 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
     const previewing = isProfilePage && page.props.previewing === true;
     const userId = previewing ? undefined : user?.id;
     const { activity, sessionIssue } = usePollingActivity(userId);
-    const { inbox } = useInbox(userId, activity);
+    const { inbox, unreadNotifications, syncUnreadNotifications } = useInbox(
+        userId,
+        activity,
+    );
     const { muted: soundOff } = useMessageSound(userId);
     const denied = useSyncExternalStore(
         subscribeRecovery,
@@ -277,7 +280,7 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
             : []),
         {
             label: 'Notifications',
-            unread: inbox?.notifications,
+            unread: unreadNotifications,
             href: notificationsIndex.url(),
             icon: Bell,
             active: inSection(notificationsIndex.url()),
@@ -327,7 +330,13 @@ export default function MyVibeLayout({ children }: AppLayoutProps) {
     const content = (
         <PollingContext.Provider
             key={userId}
-            value={{ activity, inbox, sessionIssue }}
+            value={{
+                activity,
+                inbox,
+                sessionIssue,
+                unreadNotifications,
+                syncUnreadNotifications,
+            }}
         >
             <ProfileSoundtrackContext.Provider
                 value={{ expanded, setExpanded }}

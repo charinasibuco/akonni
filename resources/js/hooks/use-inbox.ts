@@ -1,6 +1,12 @@
 import { useMessageSound } from '@/hooks/use-message-sound';
 import { fetchPoll, startPolling, type Activity } from '@/lib/polling';
-import { useEffect, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 import { counts } from '@/routes/notifications';
 
 type Inbox = {
@@ -32,7 +38,33 @@ export function useInbox(
     userId: number | undefined,
     activity: Activity | null,
 ) {
-    const [snapshot, setSnapshot] = useState<Inbox & { userId: number }>();
+    const [snapshot, setSnapshot] = useState<
+        Omit<Inbox, 'notifications'> & { userId: number }
+    >();
+    const [unread, setUnread] = useState<{ userId: number; count: number }>();
+    const activeUser = useRef(userId);
+    const notificationRevision = useRef(0);
+    useLayoutEffect(() => {
+        activeUser.current = userId;
+        return () => {
+            activeUser.current = undefined;
+        };
+    }, [userId]);
+
+    const syncUnreadNotifications = useCallback(
+        (count: number) => {
+            if (
+                !userId ||
+                activeUser.current !== userId ||
+                !Number.isSafeInteger(count) ||
+                count < 0
+            )
+                return;
+            notificationRevision.current++;
+            setUnread({ userId, count });
+        },
+        [userId],
+    );
     const latest = useRef<{ userId: number; id: number } | null>(null);
     const audio = useRef<AudioContext | null>(null);
     const { muted } = useMessageSound(userId);
@@ -67,6 +99,7 @@ export function useInbox(
             activity,
             interval: 60_000,
             async request(signal) {
+                const revision = notificationRevision.current;
                 const inbox = await fetchPoll<Inbox>(
                     counts.url(),
                     signal,
@@ -75,7 +108,16 @@ export function useInbox(
                 if (signal.aborted || !activity.check()) return;
                 const previous = latest.current;
                 latest.current = { userId, id: inbox.latest };
-                setSnapshot({ ...inbox, userId });
+                setSnapshot({
+                    userId,
+                    messages: inbox.messages,
+                    latest: inbox.latest,
+                    profileVisits: inbox.profileVisits,
+                });
+                // A read or fresh page may have supplied a newer total during this poll.
+                if (revision === notificationRevision.current) {
+                    setUnread({ userId, count: inbox.notifications });
+                }
                 if (
                     previous !== null &&
                     previous.userId === userId &&
@@ -87,14 +129,13 @@ export function useInbox(
                 }
             },
         });
-        window.addEventListener('akonni:inbox-refresh', poll.refresh);
-        return () => {
-            window.removeEventListener('akonni:inbox-refresh', poll.refresh);
-            poll.stop();
-        };
+        return () => poll.stop();
     }, [userId, activity]);
 
     return {
         inbox: snapshot?.userId === userId ? snapshot : undefined,
+        unreadNotifications:
+            unread?.userId === userId ? unread?.count : undefined,
+        syncUnreadNotifications,
     };
 }

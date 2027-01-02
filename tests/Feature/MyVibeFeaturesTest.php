@@ -266,6 +266,42 @@ it('counts only incoming unread messages and keeps notification reads separate',
         ->where('messages.0.isMine', true)->where('messages.0.readAt', $message->read_at->toISOString()));
 });
 
+it('returns the authoritative total on the notifications page after marking all fourteen as read', function () {
+    [$recipient, $sender] = User::factory()->count(2)->create();
+    foreach (range(1, 14) as $number) {
+        $recipient->notify(new SocialActivityNotification('message', $sender, "Notice {$number}"));
+    }
+
+    $this->actingAs($recipient)->get(route('notifications.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('unreadCount', 14));
+    $this->from(route('notifications.index'))->patch(route('notifications.read'))
+        ->assertRedirect(route('notifications.index'));
+    $this->get(route('notifications.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('unreadCount', 0));
+
+    // A notification arriving between the write and its redirected GET must survive.
+    $recipient->notify(new SocialActivityNotification('message', $sender, 'New notice'));
+    $this->get(route('notifications.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('unreadCount', 1));
+});
+
+it('includes a notification arriving during an individual read in the returned total', function () {
+    [$recipient, $sender] = User::factory()->count(2)->create();
+    $recipient->notify(new SocialActivityNotification('message', $sender, 'Original'));
+    $notice = $recipient->notifications()->sole();
+    $arrived = false;
+    DB::listen(function ($query) use ($recipient, $sender, &$arrived): void {
+        if (! $arrived && preg_match('/^update ["`]?notifications\b/i', $query->sql)) {
+            $arrived = true;
+            $recipient->notify(new SocialActivityNotification('message', $sender, 'New notice'));
+        }
+    });
+
+    $this->actingAs($recipient)->patchJson(route('notifications.read-one', $notice->id))
+        ->assertOk()->assertJsonPath('unreadCount', 1);
+    expect($recipient->unreadNotifications()->sole()->data['message'])->toBe('New notice');
+});
+
 it('marks only the selected notification as read when opened', function () {
     [$recipient, $sender, $other] = User::factory()->count(3)->create();
     $destination = route('profiles.show', $recipient->username).'#profile-testimonials';
@@ -278,7 +314,7 @@ it('marks only the selected notification as read when opened', function () {
     $this->actingAs($other)->patchJson($url)->assertNotFound();
     $this->actingAs($recipient)->getJson(route('notifications.counts'))->assertJsonPath('notifications', 2);
 
-    $this->patchJson($url)->assertOk();
+    $this->patchJson($url)->assertOk()->assertJsonPath('unreadCount', 1);
     $notice->refresh();
     expect($notice->read_at)->not->toBeNull()
         ->and($notice->data['url'])->toBe($destination);
@@ -286,7 +322,7 @@ it('marks only the selected notification as read when opened', function () {
     expect($recipient->unreadNotifications()->sole()->data['activity'])->toBe('poke');
 
     $this->travel(1)->minute();
-    $this->patchJson($url)->assertOk()->assertJsonPath('readAt', $notice->read_at->toIso8601String());
+    $this->patchJson($url)->assertOk()->assertJsonPath('readAt', $notice->read_at->toIso8601String())->assertJsonPath('unreadCount', 1);
     $this->getJson(route('notifications.counts'))->assertJsonPath('notifications', 1);
 });
 

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { getEventListeners } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import ts from 'typescript';
 import test from 'node:test';
 import {
     createActivity,
@@ -908,4 +911,124 @@ void test('a different account ends the old polling session and cancels pending 
     assert.equal(router.requests.length, 1);
     poll.stop();
     notifications.stop();
+});
+
+// Exercise the actual inbox hook with the existing fake clock and polling transport.
+function mountInbox(t) {
+    const cleanups = [];
+    t.after(() => {
+        for (const cleanup of cleanups) cleanup();
+    });
+    const { activity, advance } = browser(t);
+    const source = readFileSync(
+        new URL('../resources/js/hooks/use-inbox.ts', import.meta.url),
+        'utf8',
+    );
+    const code = ts.transpile(source, {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ESNext,
+    });
+    const exports = {};
+    const slots = [];
+    let index = 0;
+    const effect = (setup) => {
+        if (slots[index++] === undefined) {
+            const cleanup = setup();
+            if (cleanup) cleanups.push(cleanup);
+            slots[index - 1] = true;
+        }
+    };
+    const modules = {
+        react: {
+            useRef: (current) => (slots[index++] ??= { current }),
+            useState: () => {
+                const position = index++;
+                return [
+                    slots[position],
+                    (next) => {
+                        slots[position] = next;
+                    },
+                ];
+            },
+            useCallback: (callback) => callback,
+            useEffect: effect,
+            useLayoutEffect: effect,
+        },
+        '@/hooks/use-message-sound': {
+            useMessageSound: () => ({ muted: true }),
+        },
+        '@/lib/polling': { fetchPoll, startPolling },
+        '@/routes/notifications': {
+            counts: { url: () => '/notifications/counts' },
+        },
+    };
+    runInNewContext(code, {
+        exports,
+        window,
+        require: (name) => modules[name],
+    });
+    const render = () => {
+        index = 0;
+        return exports.useInbox(activity.userId, activity);
+    };
+    return { render, advance };
+}
+
+test('mark-all clears 14 immediately, ignores an older poll and accepts the next new notification', async (t) => {
+    const response = (notifications, messages, profileVisits) =>
+        Response.json({ notifications, messages, profileVisits, latest: 7 });
+    let finishOldPoll;
+    const oldPoll = new Promise((resolve) => {
+        finishOldPoll = resolve;
+    });
+    const fetch = t.mock.method(globalThis, 'fetch', async () => {
+        if (fetch.mock.callCount() === 0) return response(14, 5, 2);
+        if (fetch.mock.callCount() === 1) return oldPoll;
+        return response(1, 6, 3);
+    });
+    const { render, advance } = mountInbox(t);
+    render();
+    await settle();
+    assert.equal(render().unreadNotifications, 14);
+    await advance(60_000);
+    assert.equal(fetch.mock.callCount(), 2);
+
+    render().syncUnreadNotifications(0);
+    assert.equal(render().unreadNotifications, 0);
+    assert.equal(render().inbox.messages, 5);
+    assert.equal(render().inbox.profileVisits, 2);
+    assert.equal(fetch.mock.callCount(), 2);
+
+    finishOldPoll(response(14, 6, 3));
+    await settle();
+    assert.equal(render().unreadNotifications, 0);
+    assert.equal(render().inbox.messages, 6);
+    assert.equal(render().inbox.profileVisits, 3);
+    await advance(59_999);
+    assert.equal(fetch.mock.callCount(), 2);
+    await advance(1);
+    assert.equal(render().unreadNotifications, 1);
+    assert.equal(fetch.mock.callCount(), 3);
+});
+
+test('an individual read uses the returned count when a notification arrives during the write', async (t) => {
+    const fetch = t.mock.method(globalThis, 'fetch', async () =>
+        Response.json({
+            notifications: 1,
+            messages: 2,
+            profileVisits: 3,
+            latest: 7,
+        }),
+    );
+    const { render } = mountInbox(t);
+    render();
+    await settle();
+    assert.equal(render().unreadNotifications, 1);
+    render().syncUnreadNotifications(1);
+    assert.equal(render().unreadNotifications, 1);
+    render().syncUnreadNotifications(0);
+    assert.equal(render().unreadNotifications, 0);
+    assert.equal(render().inbox.messages, 2);
+    assert.equal(render().inbox.profileVisits, 3);
+    assert.equal(fetch.mock.callCount(), 1);
 });

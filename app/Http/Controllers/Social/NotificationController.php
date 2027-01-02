@@ -71,7 +71,10 @@ class NotificationController extends Controller
         $notice = $request->user()->notifications()->whereKey($notification)->firstOrFail();
         $notice->markAsRead();
 
-        return response()->json(['readAt' => $notice->read_at->toIso8601String()]);
+        return response()->json([
+            'readAt' => $notice->read_at->toIso8601String(),
+            'unreadCount' => $request->user()->unreadNotifications()->count(),
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function markProfileVisitsRead(Request $request): RedirectResponse
